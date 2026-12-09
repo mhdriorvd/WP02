@@ -403,7 +403,7 @@ Isi dan efek bagian ini usulan [USUL-OK]: CTA besar, magnetic, IG/WA/email.
   - Split text pada judul (baris atau kata).
   - **Magnetic** [USUL-OK; maksimal 2 elemen per layar: tombol WhatsApp dan tautan Instagram, email tidak]: elemen bergeser ke arah pointer saat pointer berada dalam radius sekitar 1,4× ukuran elemen, maksimal 30% jarak (kira-kira 12–20 px). Label di dalam tombol bergeser tambahan sekitar 10%. Saat pointer keluar, elemen kembali dengan `elastic.out(1, 0.4)` selama 0,6 detik. Gunakan `gsap.quickTo`. Hanya aktif di `(hover: hover) and (pointer: fine)` dan tanpa reduced motion. Area klik tidak berubah. Fokus keyboard tidak menggerakkan elemen; ring fokusnya tegas.
 - **Form**: [TERBUKA §14 Q9]. Default sementara: tanpa backend. Tautan langsung, ditambah form singkat opsional (nama, jenis acara, tanggal, lokasi) yang menyusun pesan WhatsApp (memakai ulang logika compose di `ContactSection.tsx` WP01). Form diaktifkan lewat toggle CMS, default mati.
-- **Footer**: nama dan ©tahun (di situs demo ditambah "Situs demo: nama, foto, dan angka adalah contoh."; statistik dikosongkan saat `client:new`) [OWNER], tautan menu ringkas, "Kembali ke atas", tautan Admin opsional (`showFooterAdminLink` dari WP01, default mati). Kredit pembuat: [TERBUKA Q15].
+- **Footer**: nama dan ©tahun. Isi awal template berisi catatan "Situs demo: nama, foto, dan angka adalah contoh."; `client:new` menggantinya dengan `© {year} <nama klien>` dan mengosongkan statistik [OWNER], tautan menu ringkas, "Kembali ke atas", tautan Admin opsional (`showFooterAdminLink` dari WP01, default mati). Kredit pembuat: [TERBUKA Q15].
 
 ### 9.9 Split text (aturan global) [OWNER] efek; [USUL-OK] SplitText resmi
 - Hanya untuk nama hero dan judul ≤ 8 kata, tidak untuk paragraf [USUL-OK].
@@ -720,7 +720,7 @@ Dua pilihan per klien:
 4. Buat passcode dan session secret dengan crypto acak.
 5. `npm ci`, `npm run build`, dan unit test cepat.
 6. **Deploy pertama** dengan `wrangler deploy` (agar Worker ada dan secret bisa dipasang), lalu pasang kedua secret. Sebelum secret terpasang, `/api/cms/auth` mengembalikan 503 (perilaku WP01: gagal dalam keadaan tertutup).
-7. Seed konten: tulis konten demo yang sudah dipersonalisasi (nama, kontak, bahasa; foto tetap demo) ke R2 `cms/content.json`. File di repo tidak diubah, sehingga reset ke demo tetap mengembalikan demo generik.
+7. Konten awal klien: bangun dari isi awal template + data intake klien, lalu tulis ke R2 sebagai `cms/content.json` **dan** `cms/starter.json`. File di repo tidak diubah (merge dari upstream tetap bersih). **Tidak ada teks persona Raka yang boleh tersisa di situs klien**: nama, kota, kontak, judul dan deskripsi situs, footer, tagline, bio, deskripsi seri, dan paket/harga diisi dari intake; statistik dikosongkan. Foto tetap foto contoh AI sampai klien menggantinya (§14.0 Q6). Format intake dan perilaku untuk isian yang tidak diberikan klien ditetapkan di Plan 5. Reset di CMS mengembalikan ke `cms/starter.json` (Plan 1 Task 8), bukan ke persona Raka.
 8. Buat repo GitHub privat `wp02-<slug>` (`gh repo create --private`), commit, dan push. Hubungkan ke Workers Builds: otomatis lewat API Cloudflare bila tersedia (builder memeriksa); bila tidak, cetak langkah manual (§12.3 langkah 3) dan tunggu.
 9. Smoke test: `GET /` mengembalikan 200 dan memuat nama klien; `GET /api/cms/status` mengembalikan `writable: true` dan versi template; `POST /api/cms/auth` dengan passcode mengembalikan 200.
 10. Tambahkan klien ke `clients.json`. Cetak ringkasan dan pesan serah terima.
@@ -835,7 +835,8 @@ Chrome Android dan Samsung Internet versi terbaru, Safari iOS 16 ke atas, serta 
 | Q3 Custom domain | Standar owner: **`<namaklien>.my.id` yang dibeli owner**, atau subdomain `cvwp.workers.dev`. | §12.2 |
 | Deploy | **Lewat GitHub**, satu repo per klien, seperti WP01. | §12.1, §12.4, §12.5 |
 | Parallax cards di HP | **Pakai versi ringan di HP**; desktop versi penuh. Alasan owner: pembeli (klien) memakai HP, HRD memakai laptop. | §3.2, §3.3, §9.5, §9.12, §10.1, §13.5 |
-| Q6 Foto demo | **Buatan AI, di-generate owner.** Dipakai di situs demo **dan** sebagai foto awal situs pembeli sampai diganti (CMS mengingatkan). Foto AI juga dipakai untuk prototipe uji rasa Plan 2, menggantikan placeholder kotak. Syarat: lisensi tool AI mengizinkan pemakaian komersial dan distribusi di dalam produk; tidak ada wajah yang menyerupai orang nyata. Spesifikasi pengambilan di §14.2. (2026-12-09) | §9, §13.8, Plan 2 |
+| Q6 Foto awal | **Buatan AI, di-generate owner.** Dipakai untuk pengembangan dan prototipe uji rasa Plan 2, **dan** sebagai foto awal setiap situs klien saat diserahkan; klien menggantinya sendiri lewat CMS. Selama foto contoh masih tampil, CMS memberi peringatan jelas (Beranda dan header admin). Syarat: lisensi tool AI mengizinkan pemakaian komersial dan distribusi di dalam produk; tidak ada wajah yang menyerupai orang nyata. Spesifikasi di §14.2. (2026-12-09) | §9, §10.3, §12.4, §13.8 |
+| Situs demo | **Tidak ada situs demo.** Template langsung dijual; setiap penjualan menjadi situs klien lewat `client:new`. Persona "Raka Pradipta" hanya isi awal template untuk pengembangan dan dasar `client:new`, tidak pernah tampil di situs klien. Q12 ditutup. (2026-12-09) | §9.8, §12.4, Plan 1 Task 8 |
 
 ### 14.1 Masih terbuka
 
@@ -854,7 +855,7 @@ Butuh keputusan owner. Rekomendasi di bawah **belum diputuskan**. Kolom "Default
 | Q9 | **Kontak**: tautan langsung saja (WA/IG/email), form yang menyusun pesan WA, atau form email sungguhan (butuh layanan pengirim email dan anti-spam seperti Turnstile)? | Form email sungguhan menambah backend, biaya, dan masalah spam. | Tautan langsung, ditambah form susun-WA opsional (tanpa backend, tanpa spam). | Tautan langsung; form susun-WA di balik toggle `contact.quickForm` (default mati). |
 | Q10 | **Passcode pembeli**: boleh diganti sendiri dari CMS? Bagaimana alur lupa passcode? | Mengganti sendiri butuh penyimpanan hash passcode di R2 dan alur tambahan. | v1: passcode diganti owner lewat `client:rotate-passcode`; layar login menampilkan kontak owner. | Seperti rekomendasi. |
 | Q11 | **Masa hosting dan akhir layanan**: berapa lama owner meng-host? Bila pembeli berhenti: takedown, ekspor konten dan foto, atau pindah ke akun pembeli? | Menentukan perlunya skrip ekspor dan hapus. | Tetapkan masa layanan di perjanjian dan sediakan ekspor. | Sediakan `client:backup`; `client:remove` opsional. |
-| Q12 | **Demo untuk prospek**: bolehkah prospek mencoba `/admin` di situs demo? | CMS adalah nilai jual utama, tetapi akses tulis publik ke demo berisiko (konten tidak pantas, kuota). | "Mode demo" (`DEMO_MODE=true`): passcode demo dibagikan, perubahan hanya tersimpan di browser prospek (pola draft `localStorage` WP01), dan foto diproses di browser tanpa dikirim ke R2. | Tidak dibangun di v1 kecuali ada waktu; owner mendemokan sendiri. |
+| Q12 | ~~Ditutup: tidak ada situs demo, lihat §14.0.~~ | | | |
 | Q13 | **Proteksi foto**: apakah pembeli akan meminta watermark atau blokir klik kanan? | Sering diminta fotografer, tetapi tidak efektif dan mengganggu pengunjung. | Tidak dibangun. Resolusi maksimal yang tampil 2400 px, teks hak cipta di footer. | Tidak dibangun. |
 | Q14 | **Analitik**: perlukah statistik pengunjung untuk pembeli (misalnya Cloudflare Web Analytics, gratis, tanpa cookie)? | Fotografer ingin tahu efek promosi Instagram. | Opsional, aktif per klien. | Tidak dipasang; sediakan slot token di config. |
 | Q15 | **Kredit pembuat**: perlu tulisan "Website oleh <brand owner>" dengan tautan di footer? Boleh dimatikan pembeli? | Sarana pemasaran owner, tetapi sebagian pembeli tidak suka. | Diatur di config (bukan di CMS), sesuai paket. | Field `credit` di `client.config.json`, kosong. |
@@ -878,9 +879,10 @@ Butuh keputusan owner. Rekomendasi di bawah **belum diputuskan**. Kolom "Default
 - **Konsistensi:** warna alami yang sedikit hangat dan agak gelap (cocok dengan latar charcoal), tidak jenuh, tanpa tampilan HDR atau neon. Satu "gaya fotografer" untuk semua foto.
 - **Hindari:** teks, logo, atau watermark di foto; wajah yang mirip tokoh atau orang nyata; wajah yang sama berulang di banyak foto; tangan atau wajah yang cacat (ciri khas AI).
 - **Konteks:** Indonesia, khususnya Bandung dan adat Sunda atau Jawa untuk wedding.
+- **Dipakai di:** prototipe dan pengembangan, serta foto awal setiap situs klien sampai diganti klien (tidak ada situs demo).
 - **Penyerahan:** taruh di `demo-source/` di root repo (di-gitignore; hanya varian hasil proses yang di-commit), dengan nama `hero.jpg`, `about.jpg`, `wedding-01.jpg` … `commercial-06.jpg`. Skrip `make-demo.mjs` diperluas di awal Plan 2: bila `demo-source/` berisi foto, ia membuat 3 varian WebP dan warna dominan dari foto itu, bila tidak, tetap membuat placeholder.
 - **Ukuran repo:** foto asli menaikkan `public/images/demo/` dari sekitar 0,8 MB menjadi sekitar 15–25 MB per repo klien. Batas 6 MB di Plan 1 Task 4 diganti menjadi ≤ 30 MB, dengan target lg ≤ 900 KB per foto.
-- **Kejujuran:** catatan footer demo menyebut foto adalah contoh (§9.8). Owner memutuskan apakah perlu ditambah "dibuat dengan AI".
+- **Kejujuran:** alt text foto contoh menyebut "Foto contoh…". [USUL, menunggu owner] Selama satu atau lebih foto contoh masih tampil di situs klien, footer publik otomatis menambahkan satu baris kecil "Sebagian foto di situs ini adalah contoh.", yang hilang sendiri setelah semua foto contoh diganti.
 
 ## 15. Yang diserahkan ke builder
 
