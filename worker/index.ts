@@ -3,6 +3,7 @@ import { applySecurityHeaders, imageBaseFrom, jsonResponse } from './lib/http';
 import { handleStatus } from './routes/status';
 import { handleLogin, handleLogout } from './routes/auth';
 import { handleGetContent, handleSaveContent } from './routes/content';
+import { handleUpload } from './routes/upload';
 
 type Handler = (request: Request, env: Env, ctx: ExecutionContext) => Promise<Response>;
 
@@ -18,6 +19,7 @@ const CMS_ROUTES = new Map<string, ReadonlyMap<string, Handler>>([
       ['POST', handleSaveContent],
     ]),
   ],
+  ['/api/cms/upload', new Map<string, Handler>([['POST', handleUpload]])],
 ]);
 
 /** `/content.json` ada di `run_worker_first`: konten aktif dari R2 (atau seed), sama dengan GET `/api/cms/content`. */

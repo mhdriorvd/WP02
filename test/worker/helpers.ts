@@ -99,3 +99,19 @@ export async function login(): Promise<string> {
   if (res.status !== 200 || !setCookie) throw new Error(`Login tes gagal: HTTP ${res.status}`);
   return setCookie.split(';')[0];
 }
+
+/**
+ * Gambar palsu sepanjang `bytes` byte: header magic byte yang benar untuk `kind`, sisanya nol.
+ * WebP: `RIFF` + ukuran (LE) + `WEBP`. JPEG: SOI + APP0 (`FF D8 FF E0`).
+ */
+export function fakeImage(kind: 'webp' | 'jpg', bytes: number): Uint8Array {
+  const out = new Uint8Array(bytes);
+  if (kind === 'webp') {
+    out.set([0x52, 0x49, 0x46, 0x46], 0);
+    new DataView(out.buffer).setUint32(4, Math.max(0, bytes - 8), true);
+    out.set([0x57, 0x45, 0x42, 0x50], 8);
+  } else {
+    out.set([0xff, 0xd8, 0xff, 0xe0], 0);
+  }
+  return out;
+}

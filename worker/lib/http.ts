@@ -70,32 +70,33 @@ export function applySecurityHeaders(h: Headers, imageBaseUrl: string): void {
   );
 }
 
-export type BoundedText = { ok: true; text: string } | { ok: false; status: 400 | 413; error: string };
+type BoundedFailure = { ok: false; status: 400 | 413; error: string };
+export type BoundedBytes = { ok: true; bytes: Uint8Array } | BoundedFailure;
+export type BoundedText = { ok: true; text: string } | BoundedFailure;
 
 // Objek hasil dibuat baru per panggilan, supaya tidak ada objek modul yang bisa diubah pemanggil.
-const tooLarge = (): BoundedText => ({ ok: false, status: 413, error: 'Ukuran data melebihi batas.' });
-const unreadable = (): BoundedText => ({ ok: false, status: 400, error: 'Data permintaan tidak bisa dibaca.' });
-const notUtf8 = (): BoundedText => ({ ok: false, status: 400, error: 'Data permintaan bukan teks UTF-8 yang valid.' });
+const tooLarge = (): BoundedFailure => ({ ok: false, status: 413, error: 'Ukuran data melebihi batas.' });
+const unreadable = (): BoundedFailure => ({ ok: false, status: 400, error: 'Data permintaan tidak bisa dibaca.' });
+const notUtf8 = (): BoundedFailure => ({ ok: false, status: 400, error: 'Data permintaan bukan teks UTF-8 yang valid.' });
 
 /**
  * Baca body sebagai stream dengan penghitung byte dan berhenti (413) begitu melewati `max`, termasuk saat
  * `Content-Length` tidak ada atau tidak jujur. `Content-Length` yang sudah lebih besar dari `max` ditolak
- * sebelum membaca. UTF-8 yang tidak valid → 400.
+ * sebelum membaca. Stream yang gagal dibaca (misalnya klien memutus koneksi) → 400.
  */
-export async function readBoundedText(req: Request, max: number): Promise<BoundedText> {
+export async function readBoundedBytes(req: Request, max: number): Promise<BoundedBytes> {
   const declared = req.headers.get('Content-Length');
   if (declared !== null && Number(declared) > max) return tooLarge();
-  if (req.body === null) return { ok: true, text: '' };
+  if (req.body === null) return { ok: true, bytes: new Uint8Array(0) };
 
   const reader: ReadableStreamDefaultReader<Uint8Array> = req.body.getReader();
   // Berhenti membaca: sisa body dibatalkan (dan ditunggu) sebelum hasil dikembalikan.
-  const stop = async (result: BoundedText): Promise<BoundedText> => {
+  const stop = async (result: BoundedFailure): Promise<BoundedFailure> => {
     await reader.cancel().catch(() => undefined);
     return result;
   };
-  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false });
+  const chunks: Uint8Array[] = [];
   let total = 0;
-  let text = '';
   for (;;) {
     let chunk: ReadableStreamReadResult<Uint8Array>;
     try {
@@ -107,18 +108,61 @@ export async function readBoundedText(req: Request, max: number): Promise<Bounde
     if (!(chunk.value instanceof Uint8Array)) return stop(unreadable());
     total += chunk.value.byteLength;
     if (total > max) return stop(tooLarge());
-    try {
-      text += decoder.decode(chunk.value, { stream: true });
-    } catch {
-      return stop(notUtf8());
-    }
+    chunks.push(chunk.value);
   }
+  if (chunks.length === 1) return { ok: true, bytes: chunks[0] };
+  // Satu salinan untuk menyatukan chunk; tidak ada salinan lain.
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const part of chunks) {
+    bytes.set(part, offset);
+    offset += part.byteLength;
+  }
+  return { ok: true, bytes };
+}
+
+/** `readBoundedBytes` lalu decode UTF-8 ketat: UTF-8 yang tidak valid atau terpotong → 400. */
+export async function readBoundedText(req: Request, max: number): Promise<BoundedText> {
+  const read = await readBoundedBytes(req, max);
+  if (!read.ok) return read;
   try {
-    text += decoder.decode();
+    return { ok: true, text: new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(read.bytes) };
   } catch {
     return notUtf8();
   }
-  return { ok: true, text };
+}
+
+/** Jenis gambar dari magic byte (minimal 12 byte pertama). Disalin dari WP01 `functions/_shared/cms.ts`. */
+export function detectImageMimeFromBytes(bytes: Uint8Array): 'image/jpeg' | 'image/png' | 'image/webp' | null {
+  if (bytes.length < 12) return null;
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  return null;
 }
 
 /** `Sec-Fetch-Site` dan `Origin` (bila ada) harus menunjuk origin yang sama dengan request. */
