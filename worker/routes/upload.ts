@@ -83,7 +83,9 @@ async function matchesExt(file: Blob, ext: Ext): Promise<boolean> {
 
 /**
  * Jumlah foto unggahan = jumlah file `-lg` di bawah `images/uploads/`. Berhenti begitu kuota tercapai.
- * Dua upload yang benar-benar bersamaan bisa sama-sama lolos di batas kuota; dapat diterima untuk CMS satu pemilik.
+ * Cek ini tidak atomik: upload yang berjalan paralel (PRD §10.4 langkah 7: 2 file sekaligus di desktop) bisa
+ * sama-sama lolos di batas kuota, jadi kuota bisa terlampaui sebanyak jumlah upload paralel. Editor Plan 4
+ * mengunggah satu per satu bila sisa kuota (dari `/api/cms/media`) lebih kecil dari jumlah antrean.
  */
 async function quotaReached(env: Env, maxPhotos: number): Promise<boolean> {
   let count = 0;

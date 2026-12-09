@@ -89,7 +89,7 @@ function streamedMultipart(fileBytes: number) {
 /** Bungkus bucket R2 tes: catat panggilan, dengan `list`/`put` yang bisa diganti. */
 function spyBucket(over: { list?: (opts: any) => Promise<any>; put?: (n: number, args: any[]) => Promise<any> } = {}) {
   const real = env.CMS_BUCKET;
-  const calls = { list: 0, put: 0, delete: [] as any[] };
+  const calls = { list: 0, put: 0, putKeys: [] as string[], delete: [] as any[] };
   const bucket: any = {
     get: (key: string) => real.get(key),
     head: (key: string) => real.head(key),
@@ -99,6 +99,7 @@ function spyBucket(over: { list?: (opts: any) => Promise<any>; put?: (n: number,
     },
     put: (...args: any[]) => {
       calls.put += 1;
+      calls.putKeys.push(args[0]);
       return over.put ? over.put(calls.put, args) : (real.put as any)(...args);
     },
     delete: (keys: any) => {
@@ -381,5 +382,43 @@ describe('readBoundedBytes', () => {
     const declared = new Request(ORIGIN + '/x', { method: 'POST', headers: { 'Content-Length': '9999' }, body: 'x' });
     expect(await readBoundedBytes(declared, 4096)).toMatchObject({ ok: false, status: 413 });
     expect(declared.bodyUsed).toBe(false);
+  });
+});
+
+describe('upload: review fixes (Task 7)', () => {
+  it('writes sm, md, then lg, so an interrupted upload never counts against the quota', async () => {
+    const { bucket, calls } = spyBucket();
+    const r = await call('/api/cms/upload', { method: 'POST', headers: { Cookie: await login() }, body: form() }, { CMS_BUCKET: bucket });
+    expect(r.status).toBe(200);
+    expect(calls.putKeys.map((k) => k.replace(/^images\/uploads\/ph-[0-9a-f]{12}-/, ''))).toEqual(['sm.webp', 'md.webp', 'lg.webp']);
+  });
+  it('422 when only md has the wrong format (under its size limit)', async () => {
+    const r = await upload(form({ md: fakeImage('jpg', 250_000) }));
+    expect(r.status).toBe(422);
+    expect(await errorOf(r)).toBe('Isi file md tidak cocok dengan format webp.');
+    expect(await stored()).toEqual([]);
+  });
+  it('a throwing list() gives JSON 500 and writes nothing', async () => {
+    const { bucket, calls } = spyBucket({
+      list: async () => {
+        throw new Error('R2 list failed');
+      },
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = await call('/api/cms/upload', { method: 'POST', headers: { Cookie: await login() }, body: form() }, { CMS_BUCKET: bucket });
+    expect(r.status).toBe(500);
+    expect(r.headers.get('Content-Type')).toContain('application/json');
+    expect(calls.put).toBe(0);
+    expect(await stored()).toEqual([]);
+  });
+  it('400 for multipart/form-data without a boundary', async () => {
+    const r = await call('/api/cms/upload', {
+      method: 'POST',
+      headers: { Cookie: await login(), 'Content-Type': 'multipart/form-data' },
+      body: 'ini bukan multipart',
+    });
+    expect(r.status).toBe(400);
+    expect(await errorOf(r)).toBe('Data upload tidak lengkap.');
+    expect(await stored()).toEqual([]);
   });
 });
