@@ -8,6 +8,11 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** Ringkasan error untuk log terstruktur: nama + pesan, tanpa stack atau isi data. */
+export function describeError(error: unknown): string {
+  return error instanceof Error ? `${error.name}: ${error.message}` : 'Non-Error value thrown';
+}
+
 /**
  * Respons JSON tanpa cache. Header keamanan dipasang router (`worker/index.ts`) pada setiap respons API,
  * karena CSP membutuhkan origin gambar dari env.

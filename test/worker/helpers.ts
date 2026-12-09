@@ -46,12 +46,25 @@ const seedFiles = import.meta.glob<string>('../../public/content.json', {
 });
 const SEED_JSON: string | undefined = Object.values(seedFiles)[0];
 
-/** Pengganti binding ASSETS: `/` dan `/index.html` dari INDEX_HTML, `/content.json` dari public/. */
+/** ETag aset INDEX_HTML di `fakeAssets()`. */
+export const INDEX_HTML_ETAG = '"asset-index-v1"';
+
+/**
+ * Pengganti binding ASSETS: `/` dan `/index.html` dari INDEX_HTML, `/content.json` dari public/. Seperti ASSETS
+ * sungguhan, HTML membawa `ETag` dan menjawab 304 bila `If-None-Match` cocok.
+ */
 export function fakeAssets(): Fetcher {
   const fetchAsset = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const { pathname } = new URL(new Request(input, init).url);
+    const request = new Request(input, init);
+    const { pathname } = new URL(request.url);
     if (pathname === '/' || pathname === '/index.html') {
-      return new Response(INDEX_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+      const headers = {
+        'Content-Type': 'text/html; charset=utf-8',
+        ETag: INDEX_HTML_ETAG,
+        'Last-Modified': 'Wed, 09 Dec 2026 00:00:00 GMT',
+      };
+      if (request.headers.get('If-None-Match') === INDEX_HTML_ETAG) return new Response(null, { status: 304, headers });
+      return new Response(request.method === 'HEAD' ? null : INDEX_HTML, { headers });
     }
     if (pathname === '/content.json' && SEED_JSON !== undefined) {
       return new Response(SEED_JSON, { headers: { 'Content-Type': 'application/json' } });

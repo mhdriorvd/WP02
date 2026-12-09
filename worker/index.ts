@@ -1,5 +1,6 @@
 import type { Env } from './env';
-import { applySecurityHeaders, imageBaseFrom, jsonResponse } from './lib/http';
+import { applySecurityHeaders, describeError, imageBaseFrom, jsonResponse } from './lib/http';
+import { isHtmlResponse, rewriteHtml } from './lib/html';
 import { handleStatus } from './routes/status';
 import { handleLogin, handleLogout } from './routes/auth';
 import { handleGetContent, handleSaveContent } from './routes/content';
@@ -101,15 +102,39 @@ function withSecurityHeaders(response: Response, imageBaseUrl: string): Response
 }
 
 /**
- * Aset statis (rute `run_worker_first` lain dan fallback SPA). Seam Task 9: respons `text/html` untuk `/`,
- * `/index.html`, `/admin`, dan `/admin/*` akan dilewatkan ke `rewriteHtml` di sini.
+ * Header permintaan yang bisa membuat ASSETS menjawab 304, 206, atau 412. HTML yang ditulis ulang berubah bersama
+ * konten di R2, bukan bersama aset, jadi ASSETS tidak boleh memutuskan bahwa salinan browser masih segar.
  */
-async function serveAsset(request: Request, env: Env): Promise<Response> {
-  return env.ASSETS.fetch(request);
+const CONDITIONAL_HEADERS = ['If-None-Match', 'If-Modified-Since', 'If-Match', 'If-Unmodified-Since', 'If-Range', 'Range'];
+const HAS_FILE_EXTENSION = /\.[a-z0-9]+$/i;
+
+/** Salinan GET/HEAD tanpa header kondisional dan `Range`, untuk `pathname` lain bila diberikan (tanpa query). */
+function assetRequest(request: Request, pathname?: string): Request {
+  const headers = new Headers(request.headers);
+  for (const name of CONDITIONAL_HEADERS) headers.delete(name);
+  const url = pathname === undefined ? request.url : new URL(pathname, request.url).href;
+  return new Request(url, { method: request.method, headers });
 }
 
-function describeError(error: unknown): string {
-  return error instanceof Error ? `${error.name}: ${error.message}` : 'Non-Error value thrown';
+/**
+ * Aset statis untuk rute `run_worker_first` yang tersisa: `/`, `/index.html`, `/admin`, dan `/admin/*`. Pola SPA
+ * WP01: navigasi tanpa ekstensi file yang 404 dijawab dengan index.html (diambil lewat `/`, karena ASSETS
+ * mengalihkan `/index.html` ke `/`). Respons 200 `text/html` ditulis ulang oleh `rewriteHtml`; respons lain
+ * diteruskan apa adanya plus header keamanan. Header kondisional selalu dibuang: di produksi hanya rute HTML di
+ * atas yang sampai di sini, jadi aset lain tidak kehilangan 304.
+ */
+async function serveAsset(request: Request, env: Env): Promise<Response> {
+  const imageBase = imageBaseFrom(env);
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return withSecurityHeaders(await env.ASSETS.fetch(request), imageBase);
+  }
+  let response = await env.ASSETS.fetch(assetRequest(request));
+  if (response.status === 404 && !HAS_FILE_EXTENSION.test(new URL(request.url).pathname)) {
+    await response.body?.cancel();
+    response = await env.ASSETS.fetch(assetRequest(request, '/'));
+  }
+  if (response.status !== 200 || !isHtmlResponse(response)) return withSecurityHeaders(response, imageBase);
+  return rewriteHtml(response, request, env);
 }
 
 export default {
