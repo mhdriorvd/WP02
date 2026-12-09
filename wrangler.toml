@@ -1,6 +1,6 @@
 name = "wp02-dev"
 main = "worker/index.ts"
-compatibility_date = "2026-12-01"
+compatibility_date = "2026-12-09"
 upload_source_maps = true
 
 # assets.directory sengaja tidak diisi: @cloudflare/vite-plugin mengarahkannya ke
@@ -20,3 +20,23 @@ IMAGE_BASE_URL = ""
 MAX_PHOTOS = "200"
 MAX_HISTORY = "10"
 SUPPORT_CONTACT = ""
+
+# Secret tidak pernah ditulis di file ini. Daftar ini membuat `wrangler types` mengetik keduanya,
+# memperingatkan saat dev bila belum ada di .dev.vars, dan membuat deploy GAGAL bila belum di-set
+# (`wrangler secret put CMS_PASSCODE` / `CMS_SESSION_SECRET`). Situs tidak bisa live tanpa passcode.
+[secrets]
+required = ["CMS_PASSCODE", "CMS_SESSION_SECRET"]
+
+# Log dan trace untuk melihat error dan CPU time per request di dashboard. Kuota Free: 0,5 GB/hari
+# dibagi semua Worker di akun, retensi 7 hari; bila habis, pencatatan berhenti, situs tetap jalan.
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.05

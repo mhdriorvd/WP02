@@ -23,7 +23,7 @@
 - Ukuran JSON konten maksimal `512 * 1024` byte (PRD §10.2).
 - Upload: lg ≤ 4 MB, md ≤ 1,5 MB, sm ≤ 300 KB; magic byte harus cocok dengan `ext`; id server `ph-<12 hex>`; `Cache-Control: public, max-age=31536000, immutable` (PRD §10.4).
 - **Key R2 foto = path tanpa slash depan**: `images/uploads/ph-<12hex>-<sm|md|lg>.<webp|jpg>`. Ini menyelesaikan beda antara PRD §10.4 (`uploads/…`) dan §5.1 (key sama dengan path, agar custom domain `img.<domain>` bisa menyajikan langsung). Konsekuensinya, custom domain R2 juga membuka `cms/content.json` dan `cms/history/*`. Itu aman karena konten tidak berisi rahasia (passcode tidak pernah disimpan di konten).
-- **Flake lingkungan yang dikenal:** `npm run test:unit` kadang gagal sebelum tes berjalan dengan `Vitest failed to find the current suite` / "Tests no tests", biasanya pada run pertama setelah file diubah. Jalankan ulang sekali; bila lolos, itu bukan kegagalan kode. Laporkan bila muncul lebih dari dua kali berturut-turut.
+- **Flake lingkungan yang dikenal:** `npm run test:unit` kadang gagal sebelum tes berjalan dengan `Vitest failed to find the current suite` / "Tests no tests", biasanya pada run pertama setelah file diubah. Pemicu yang terbukti (2026-12-09): menjalankan tes bergantian dari PowerShell (cwd `c:\\…`) dan Git Bash (cwd `C:/…`); beberapa run setelah pindah shell gagal, lalu pulih sendiri. Mematikan `fsModuleCache` tidak menolong. **Jalankan semua perintah npm/tes dari Bash saja.** Bila tetap muncul, jalankan ulang sampai dua kali; bila lolos, itu bukan kegagalan kode.
 - `IMAGE_BASE_URL` hanya dipakai untuk `src` yang diawali `/images/uploads/`; foto demo (`/images/demo/`) selalu dari origin situs (PRD §5.1).
 - Riwayat: `MAX_HISTORY` dari env (10 di Free); indeks di `cms/history/index.json` (PRD §5.1 aturan 4, §10.8).
 - Pesan error API untuk pengguna berbahasa Indonesia (PRD §10.2).
@@ -31,7 +31,7 @@
 - Skrip harus jalan di PowerShell Windows: pakai Node, bukan bash (PRD §5).
 - Penggunaan GSAP: versi ≥ 3.13 (PRD §5).
 - **`@cloudflare/vite-plugin` ditahan di `^1.72.x`** (keputusan setelah review Task 1, 2026-12-09). Versi 2.x menolak `wrangler.toml` dan meminta migrasi `npx cf migrate` ke `cloudflare.config.ts`. Jalur 1.x tidak menerima perbaikan lagi dan membawa wrangler/miniflare-nya sendiri, jadi **migrasi ke 2.x wajib dilakukan sebelum skrip deploy Plan 5 ditulis**, supaya skrip itu langsung memakai format config akhir.
-- Tipe Worker dibuat dengan `npm run cf-typegen` (output `worker/worker-configuration.d.ts`, di-commit, interface global `WranglerEnv`). Jalankan ulang setiap kali `wrangler.toml` berubah, **tanpa** `.dev.vars` di folder, agar hasilnya sama dengan CI.
+- Tipe Worker dibuat dengan `npm run cf-typegen` (output `worker/worker-configuration.d.ts`, di-commit, interface global `WranglerEnv`). Jalankan ulang setiap kali `wrangler.toml` berubah. Sejak `[secrets] required` ditambahkan (2026-12-09), `.dev.vars` tidak lagi memengaruhi hasil typegen, jadi hasilnya sama dengan CI. `worker/env.ts` berisi `export type Env = WranglerEnv;`.
 
 ## Aturan Workers (dari `/workers-best-practices` + dokumen Cloudflare, 2026-12-09)
 
