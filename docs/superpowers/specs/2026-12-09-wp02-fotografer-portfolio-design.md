@@ -835,6 +835,7 @@ Chrome Android dan Samsung Internet versi terbaru, Safari iOS 16 ke atas, serta 
 | Q3 Custom domain | Standar owner: **`<namaklien>.my.id` yang dibeli owner**, atau subdomain `cvwp.workers.dev`. | §12.2 |
 | Deploy | **Lewat GitHub**, satu repo per klien, seperti WP01. | §12.1, §12.4, §12.5 |
 | Parallax cards di HP | **Pakai versi ringan di HP**; desktop versi penuh. Alasan owner: pembeli (klien) memakai HP, HRD memakai laptop. | §3.2, §3.3, §9.5, §9.12, §10.1, §13.5 |
+| Q6 Foto demo | **Buatan AI, di-generate owner.** Dipakai di situs demo **dan** sebagai foto awal situs pembeli sampai diganti (CMS mengingatkan). Foto AI juga dipakai untuk prototipe uji rasa Plan 2, menggantikan placeholder kotak. Syarat: lisensi tool AI mengizinkan pemakaian komersial dan distribusi di dalam produk; tidak ada wajah yang menyerupai orang nyata. Spesifikasi pengambilan di §14.2. (2026-12-09) | §9, §13.8, Plan 2 |
 
 ### 14.1 Masih terbuka
 
@@ -847,7 +848,7 @@ Butuh keputusan owner. Rekomendasi di bawah **belum diputuskan**. Kolom "Default
 | Q3 | ~~Diputuskan, lihat §14.0.~~ | | | |
 | Q4 | **Distribusi perbaikan ke klien lama**: apakah semua klien otomatis menerima update (gratis), hanya perbaikan keamanan, atau berbayar? Seberapa sering? | Menentukan beban kerja owner dan janji kepada pembeli. | Perbaikan keamanan dan bug selalu dikirim ke semua klien; fitur baru mengikuti kebijakan owner. | Bangun skrip `clients:update-all`; kebijakan diatur di luar kode. |
 | Q5 | **Batas penyimpanan per klien**: berapa maksimal foto atau MB? Apa yang terjadi bila penuh? | R2 gratis 10 GB per akun dibagi semua klien. Satu foto (3 varian) sekitar 0,6–1,2 MB. | 200 foto per situs (sekitar 120–240 MB), 8 seri, dengan pesan jelas saat penuh. | `maxPhotos = 200`, `maxSeries = 8`, bisa diubah per klien lewat `client.config.json`. |
-| Q6 | **Foto demo**: dari mana asalnya dan bagaimana lisensinya? Foto milik owner, stok berlisensi (boleh didistribusikan di template dan di situs pembeli?), atau AI-generated? Apakah ada model release untuk orang di foto? | Foto demo tampil di situs pembeli sampai diganti. Foto AI di portfolio fotografer bisa dianggap menyesatkan; orang yang bisa dikenali butuh izin. | Pakai foto asli dengan izin tertulis untuk demo dan situs pembeli. Bila AI, jangan dibiarkan lama di situs live pembeli; CMS menandai foto demo. | Foto demo di `public/images/demo/` (ditandai lewat path), pengingat di Beranda admin. Builder memakai placeholder netral sampai owner menyerahkan foto. |
+| Q6 | ~~Diputuskan, lihat §14.0.~~ | | | |
 | Q7 | **Tier harga**: apakah ada paket (misalnya Basic tanpa Layanan atau domain, Pro dengan semua fitur)? Fitur apa yang dibedakan? | Menentukan perlu tidaknya feature flag. | Satu kode, dengan feature flag di `client.config.json` bila diperlukan. | Semua fitur aktif; tidak ada flag. |
 | Q8 | **Bahasa situs**: Indonesia, Inggris, atau bilingual (dua versi teks)? | Bilingual menggandakan model konten dan layar CMS. | v1 satu bahasa per situs, dipilih di CMS (`meta.lang`). Bilingual menjadi fitur lanjutan. | `meta.lang` id/en untuk label UI; konten demo berbahasa Indonesia. |
 | Q9 | **Kontak**: tautan langsung saja (WA/IG/email), form yang menyusun pesan WA, atau form email sungguhan (butuh layanan pengirim email dan anti-spam seperti Turnstile)? | Form email sungguhan menambah backend, biaya, dan masalah spam. | Tautan langsung, ditambah form susun-WA opsional (tanpa backend, tanpa spam). | Tautan langsung; form susun-WA di balik toggle `contact.quickForm` (default mati). |
@@ -861,6 +862,25 @@ Butuh keputusan owner. Rekomendasi di bawah **belum diputuskan**. Kolom "Default
 | Q16 | **Identitas produk dan persona demo**: nama template, nama fotografer fiktif untuk demo, kota, dan jenis fotografi yang ditonjolkan (wedding, street, atau komersial)? | Menentukan copy demo, seri demo, dan foto yang harus disiapkan owner. | Persona fiktif pria Indonesia dengan seri Wedding, Portrait, Street, Commercial. | Nama "Raka Pradipta" di dokumen ini hanya placeholder; builder memakai placeholder yang jelas fiktif sampai owner memutuskan. |
 
 ---
+
+### 14.2 Spesifikasi foto demo buatan AI (Q6)
+
+| Slot | Jumlah | Rasio | Isi yang disarankan |
+|---|---|---|---|
+| Hero | 1 | 3:2 lanskap | Momen pernikahan yang lebar (misalnya pasangan di gedung atau taman saat senja), dengan area tenang di kiri bawah untuk nama besar |
+| Potret fotografer (Tentang) | 1 | 4:5 potret | Persona "Raka" memegang kamera, cahaya alami |
+| Wedding | 6 | 3:2 lanskap | Akad, detail cincin atau tangan, siger/kebaya/beskap, keluarga, resepsi, candid tamu |
+| Portrait | 6 | 4:5 potret | Potret profil kerja, keluarga, musisi lokal; studio dan luar ruang |
+| Street | 6 | 3:2 lanskap | Jalanan Bandung pagi, pasar, pedagang, orang bekerja |
+| Commercial | 6 | berselang 3:2 dan 4:5 | Produk, interior kafe, fesyen, katalog UMKM |
+
+- **Resolusi:** sisi panjang ≥ 2400 px (upscale bila perlu). JPEG kualitas tinggi atau PNG.
+- **Konsistensi:** warna alami yang sedikit hangat dan agak gelap (cocok dengan latar charcoal), tidak jenuh, tanpa tampilan HDR atau neon. Satu "gaya fotografer" untuk semua foto.
+- **Hindari:** teks, logo, atau watermark di foto; wajah yang mirip tokoh atau orang nyata; wajah yang sama berulang di banyak foto; tangan atau wajah yang cacat (ciri khas AI).
+- **Konteks:** Indonesia, khususnya Bandung dan adat Sunda atau Jawa untuk wedding.
+- **Penyerahan:** taruh di `demo-source/` di root repo (di-gitignore; hanya varian hasil proses yang di-commit), dengan nama `hero.jpg`, `about.jpg`, `wedding-01.jpg` … `commercial-06.jpg`. Skrip `make-demo.mjs` diperluas di awal Plan 2: bila `demo-source/` berisi foto, ia membuat 3 varian WebP dan warna dominan dari foto itu, bila tidak, tetap membuat placeholder.
+- **Ukuran repo:** foto asli menaikkan `public/images/demo/` dari sekitar 0,8 MB menjadi sekitar 15–25 MB per repo klien. Batas 6 MB di Plan 1 Task 4 diganti menjadi ≤ 30 MB, dengan target lg ≤ 900 KB per foto.
+- **Kejujuran:** catatan footer demo menyebut foto adalah contoh (§9.8). Owner memutuskan apakah perlu ditambah "dibuat dengan AI".
 
 ## 15. Yang diserahkan ke builder
 
