@@ -1,0 +1,105 @@
+// test/shared/validate.test.ts
+import { describe, it, expect } from 'vitest';
+import { validateContent } from '../../shared';
+import { validContent } from './fixtures';
+
+const bad = (mutate: (c: any) => void) => { const c: any = validContent(); mutate(c); return validateContent(c); };
+
+describe('validateContent', () => {
+  it('accepts the fixture', () => expect(validateContent(validContent()).ok).toBe(true));
+  it('drops unknown keys and trims strings', () => {
+    const r = validateContent({ ...validContent(), extra: 1, hero: { ...validContent().hero, tagline: '  hai  ' } });
+    expect(r.ok && 'extra' in r.content).toBe(false);
+    expect(r.ok && r.content.hero.tagline).toBe('hai');
+  });
+  it('rejects prototype keys', () => {
+    const r = validateContent(JSON.parse('{"__proto__":{"x":1}}'));
+    expect(r).toEqual({ ok: false, error: '(root): berisi nama properti terlarang.' });
+  });
+  it('enforces nameLine1 max 16', () => expect(bad(c => { c.hero.nameLine1 = 'A'.repeat(17); })).toEqual({ ok: false, error: 'hero.nameLine1: maksimal 16 karakter.' }));
+  it('rejects unknown accent', () => expect(bad(c => { c.theme.accent = 'pink'; }).ok).toBe(false));
+  it('rejects hero photo that does not exist', () => expect(bad(c => { c.hero.photoId = 'ph-zzz'; })).toMatchObject({ ok: false, error: expect.stringMatching(/^hero\.photoId:/) }));
+  it('rejects foreign image path', () => expect(bad(c => { c.photos[0].src = '/images/../secret'; }).ok).toBe(false));
+  it('rejects https image src', () => expect(bad(c => { c.photos[0].src = 'https://evil.test/x'; }).ok).toBe(false));
+  it('rejects 37 marquee photos', () => expect(bad(c => {
+    c.photos = Array.from({ length: 37 }, (_, i) => ({ ...c.photos[1], id: `ph-m${i}`, inMarquee: true, seriesId: null }));
+    c.hero.photoId = 'ph-m0'; c.about.portraitPhotoId = 'ph-m0'; c.work.series = [];
+  }).ok).toBe(false));
+  it('rejects photos above maxPhotos', () => expect(validateContent(validContent(), { maxPhotos: 1 }).ok).toBe(false));
+  it('rejects two highlighted packages', () => expect(bad(c => { c.services.packages = [c.services.packages[0], { ...c.services.packages[0], id: 'pk2' }]; c.services.packages.forEach((p: any) => p.highlighted = true); }).ok).toBe(false));
+  it('rejects cover photo from another series', () => expect(bad(c => { c.photos[0].seriesId = null; }).ok).toBe(false));
+  it('rejects variants where sm > md', () => expect(bad(c => { c.photos[0].variants = { sm: 900, md: 800, lg: c.photos[0].w }; }).ok).toBe(false));
+  it('rejects whatsapp with letters', () => expect(bad(c => { c.contact.whatsappNumber = '0812abc'; }).ok).toBe(false));
+  it('accepts empty series list (section auto-hides)', () => expect(bad(c => { c.work.series = []; c.photos.forEach((p: any) => p.seriesId = null); }).ok).toBe(true));
+});
+
+// Tes tambahan: memastikan tes di atas gagal karena aturan yang dimaksud, dan mengunci format pesan.
+describe('validateContent (detail)', () => {
+  const marquee = (n: number) => (c: any) => {
+    c.photos = Array.from({ length: n }, (_, i) => ({ ...c.photos[1], id: `ph-m${i}`, inMarquee: true, seriesId: null }));
+    c.hero.photoId = 'ph-m0'; c.about.portraitPhotoId = 'ph-m0'; c.work.series = [];
+  };
+
+  it('accepts exactly 36 marquee photos', () => expect(bad(marquee(36)).ok).toBe(true));
+  it('names the marquee limit', () => expect(bad(marquee(37))).toEqual({ ok: false, error: 'photos: maksimal 36 foto di marquee.' }));
+  it('names the photo count limit', () => expect(validateContent(validContent(), { maxPhotos: 1 })).toEqual({ ok: false, error: 'photos: maksimal 1 item.' }));
+  it('falls back to the default limit for an invalid maxPhotos', () => expect(validateContent(validContent(), { maxPhotos: Number('x') }).ok).toBe(true));
+
+  it('rejects forbidden keys at any depth, even inside unknown keys', () => {
+    expect(bad(c => { c.extra = JSON.parse('{"a":[{"constructor":1}]}'); })).toEqual({ ok: false, error: '(root): berisi nama properti terlarang.' });
+    expect(bad(c => { c.photos[1].prototype = 1; })).toEqual({ ok: false, error: '(root): berisi nama properti terlarang.' });
+  });
+  it('rejects non-object input', () => {
+    expect(validateContent(null)).toEqual({ ok: false, error: '(root): harus berupa objek.' });
+    expect(validateContent([])).toEqual({ ok: false, error: '(root): harus berupa objek.' });
+  });
+  it('rejects another schemaVersion', () => expect(bad(c => { c.schemaVersion = 2; })).toEqual({ ok: false, error: 'schemaVersion: harus 1.' }));
+
+  it('requires fullName after trim', () => expect(bad(c => { c.meta.fullName = '   '; })).toEqual({ ok: false, error: 'meta.fullName: wajib diisi.' }));
+  it('rejects missing string fields', () => expect(bad(c => { delete c.hero.tagline; })).toEqual({ ok: false, error: 'hero.tagline: harus berupa teks.' }));
+  it('counts emoji as one character', () => expect(bad(c => { c.hero.nameLine1 = '\u{1F600}'.repeat(16); }).ok).toBe(true));
+  it('lists the allowed values', () => expect(bad(c => { c.theme.accent = 'pink'; })).toEqual({ ok: false, error: 'theme.accent: harus salah satu dari: tungsten, safelight, olive, steel, bone.' }));
+  it('trims enum values', () => {
+    const r = bad(c => { c.theme.accent = ' olive '; });
+    expect(r.ok && r.content.theme.accent).toBe('olive');
+  });
+  it('rejects non-boolean flags', () => expect(bad(c => { c.gallery.visible = 'true'; })).toEqual({ ok: false, error: 'gallery.visible: harus true atau false.' }));
+  it('rejects string gallery rows', () => expect(bad(c => { c.gallery.rows = '3'; }).ok).toBe(false));
+
+  it('rejects non-http URLs', () => {
+    expect(bad(c => { c.contact.instagramUrl = 'javascript:alert(1)'; })).toEqual({ ok: false, error: 'contact.instagramUrl: URL harus diawali http:// atau https://.' });
+    expect(bad(c => { c.meta.cv.url = 'ftp://x.test/cv.pdf'; })).toMatchObject({ ok: false, error: expect.stringMatching(/^meta\.cv\.url:/) });
+  });
+  it('accepts http(s) URLs and empty', () => expect(bad(c => { c.meta.siteUrl = 'https://raka.my.id'; c.contact.tiktokUrl = 'http://tiktok.com/@raka'; c.meta.cv.url = ''; }).ok).toBe(true));
+
+  it('uses bracket paths for array items', () => expect(bad(c => { c.photos[1].color = 'red'; })).toMatchObject({ ok: false, error: expect.stringMatching(/^photos\[1\]\.color:/) }));
+  it('rejects duplicate photo ids', () => expect(bad(c => { c.photos[1].id = 'ph-a'; })).toEqual({ ok: false, error: 'photos[1].id: harus unik.' }));
+  it('rejects duplicate series slugs', () => expect(bad(c => { c.work.series.push({ ...c.work.series[0], id: 'se-y', coverPhotoId: '' }); })).toEqual({ ok: false, error: 'work.series[1].slug: harus unik.' }));
+  it('rejects lg width different from w', () => expect(bad(c => { c.photos[0].w = 2000; })).toEqual({ ok: false, error: 'photos[0].variants.lg: harus sama dengan w.' }));
+  it('rejects non-integer dimensions', () => expect(bad(c => { c.photos[0].h = 1600.5; }).ok).toBe(false));
+  it('rejects unknown seriesId on a photo', () => expect(bad(c => { c.photos[1].seriesId = 'se-nope'; })).toEqual({ ok: false, error: 'photos[1].seriesId: seri tidak ditemukan.' }));
+  it('rejects cover photo outside the series with a clear message', () => expect(bad(c => { c.photos[0].seriesId = null; })).toEqual({ ok: false, error: 'work.series[0].coverPhotoId: foto bukan bagian dari seri ini.' }));
+  it('accepts an empty cover photo', () => expect(bad(c => { c.work.series[0].coverPhotoId = ''; }).ok).toBe(true));
+  it('rejects ogPhotoId that does not exist', () => expect(bad(c => { c.meta.ogPhotoId = 'ph-zzz'; })).toEqual({ ok: false, error: 'meta.ogPhotoId: foto tidak ditemukan.' }));
+  it('rejects focus outside 0..100', () => expect(bad(c => { c.photos[0].focusY = 101; })).toEqual({ ok: false, error: 'photos[0].focusY: harus antara 0 dan 100.' }));
+
+  it('rejects stat value above 10 million', () => expect(bad(c => { c.about.stats[0].value = 10_000_001; })).toEqual({ ok: false, error: 'about.stats[0].value: harus antara 0 dan 10.000.000.' }));
+  it('rejects a fifth stat', () => expect(bad(c => { c.about.stats = Array.from({ length: 5 }, (_, i) => ({ ...c.about.stats[0], id: `st${i}` })); })).toEqual({ ok: false, error: 'about.stats: maksimal 4 item.' }));
+  it('requires at least one paragraph', () => expect(bad(c => { c.about.paragraphs = []; })).toEqual({ ok: false, error: 'about.paragraphs: minimal 1 item.' }));
+  it('rejects a ninth package feature', () => expect(bad(c => { c.services.packages[0].features = Array.from({ length: 9 }, () => 'x'); })).toEqual({ ok: false, error: 'services.packages[0].features: maksimal 8 item.' }));
+  it('names the highlighted rule', () => expect(bad(c => { c.services.packages = [c.services.packages[0], { ...c.services.packages[0], id: 'pk2' }]; })).toEqual({ ok: false, error: 'services.packages: maksimal satu paket yang disorot.' }));
+  it('allows contact heading up to 50 only', () => expect(bad(c => { c.contact.heading = 'A'.repeat(51); })).toEqual({ ok: false, error: 'contact.heading: maksimal 50 karakter.' }));
+
+  it('validates email and instagram handle', () => {
+    expect(bad(c => { c.contact.email = 'bukan email'; }).ok).toBe(false);
+    expect(bad(c => { c.contact.email = ''; c.contact.instagramHandle = ''; c.contact.whatsappNumber = ''; }).ok).toBe(true);
+    expect(bad(c => { c.contact.instagramHandle = '@raka'; }).ok).toBe(false);
+  });
+
+  it('returns a rebuilt object, not the input', () => {
+    const input = validContent();
+    const r = validateContent(input);
+    expect(r.ok && r.content).toEqual(input);
+    expect(r.ok && r.content !== input && r.content.photos[0] !== input.photos[0]).toBe(true);
+  });
+});
