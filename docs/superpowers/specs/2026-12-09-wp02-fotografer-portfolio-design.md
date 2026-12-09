@@ -720,7 +720,7 @@ Dua pilihan per klien:
 4. Buat passcode dan session secret dengan crypto acak.
 5. `npm ci`, `npm run build`, dan unit test cepat.
 6. **Deploy pertama** dengan `wrangler deploy` (agar Worker ada dan secret bisa dipasang), lalu pasang kedua secret. Sebelum secret terpasang, `/api/cms/auth` mengembalikan 503 (perilaku WP01: gagal dalam keadaan tertutup).
-7. Konten awal klien: bangun dari isi awal template + data intake klien, lalu tulis ke R2 sebagai `cms/content.json` **dan** `cms/starter.json`. File di repo tidak diubah (merge dari upstream tetap bersih). **Tidak ada teks persona Raka yang boleh tersisa di situs klien**: nama, kota, kontak, judul dan deskripsi situs, footer, tagline, bio, deskripsi seri, dan paket/harga diisi dari intake; statistik dikosongkan. Foto tetap foto contoh AI sampai klien menggantinya (§14.0 Q6). Format intake dan perilaku untuk isian yang tidak diberikan klien ditetapkan di Plan 5. Reset di CMS mengembalikan ke `cms/starter.json` (Plan 1 Task 8), bukan ke persona Raka.
+7. Konten awal klien: bangun dari isi awal template + data intake klien, lalu tulis ke R2 sebagai `cms/content.json` **dan** `cms/starter.json`. File di repo tidak diubah (merge dari upstream tetap bersih). **Tidak ada teks persona Raka yang boleh tersisa di situs klien**: nama, kota, kontak, judul dan deskripsi situs, footer, tagline, bio, deskripsi seri, dan paket/harga diisi dari intake; statistik dikosongkan. Foto awal tetap dipakai sampai klien menggantinya (§14.0 Q6). Format intake dan perilaku untuk isian yang tidak diberikan klien ditetapkan di Plan 5. Reset di CMS mengembalikan ke `cms/starter.json` (Plan 1 Task 8), bukan ke persona Raka.
 8. Buat repo GitHub privat `wp02-<slug>` (`gh repo create --private`), commit, dan push. Hubungkan ke Workers Builds: otomatis lewat API Cloudflare bila tersedia (builder memeriksa); bila tidak, cetak langkah manual (§12.3 langkah 3) dan tunggu.
 9. Smoke test: `GET /` mengembalikan 200 dan memuat nama klien; `GET /api/cms/status` mengembalikan `writable: true` dan versi template; `POST /api/cms/auth` dengan passcode mengembalikan 200.
 10. Tambahkan klien ke `clients.json`. Cetak ringkasan dan pesan serah terima.
@@ -835,7 +835,7 @@ Chrome Android dan Samsung Internet versi terbaru, Safari iOS 16 ke atas, serta 
 | Q3 Custom domain | Standar owner: **`<namaklien>.my.id` yang dibeli owner**, atau subdomain `cvwp.workers.dev`. | §12.2 |
 | Deploy | **Lewat GitHub**, satu repo per klien, seperti WP01. | §12.1, §12.4, §12.5 |
 | Parallax cards di HP | **Pakai versi ringan di HP**; desktop versi penuh. Alasan owner: pembeli (klien) memakai HP, HRD memakai laptop. | §3.2, §3.3, §9.5, §9.12, §10.1, §13.5 |
-| Q6 Foto awal | **Buatan AI, di-generate owner.** Dipakai untuk pengembangan dan prototipe uji rasa Plan 2, **dan** sebagai foto awal setiap situs klien saat diserahkan; klien menggantinya sendiri lewat CMS. Selama foto contoh masih tampil, CMS memberi peringatan jelas (Beranda dan header admin). Syarat: lisensi tool AI mengizinkan pemakaian komersial dan distribusi di dalam produk; tidak ada wajah yang menyerupai orang nyata. Spesifikasi di §14.2. (2026-12-09) | §9, §10.3, §12.4, §13.8 |
+| Q6 Foto awal | **Disediakan owner** (AI atau bukan, urusan owner dan klien). Dipakai untuk pengembangan dan prototipe uji rasa Plan 2, dan sebagai foto awal situs klien sampai klien menggantinya lewat CMS (Beranda CMS menampilkannya sebagai tugas, §10.3). Template tidak menambahkan catatan apa pun tentang asal foto di situs publik. Spesifikasi teknis di §14.2. (2026-12-09) | §9, §10.3, §12.4, §13.8 |
 | Situs demo | **Tidak ada situs demo.** Template langsung dijual; setiap penjualan menjadi situs klien lewat `client:new`. Persona "Raka Pradipta" hanya isi awal template untuk pengembangan dan dasar `client:new`, tidak pernah tampil di situs klien. Q12 ditutup. (2026-12-09) | §9.8, §12.4, Plan 1 Task 8 |
 
 ### 14.1 Masih terbuka
@@ -864,7 +864,7 @@ Butuh keputusan owner. Rekomendasi di bawah **belum diputuskan**. Kolom "Default
 
 ---
 
-### 14.2 Spesifikasi foto demo buatan AI (Q6)
+### 14.2 Spesifikasi teknis foto awal (Q6)
 
 | Slot | Jumlah | Rasio | Isi yang disarankan |
 |---|---|---|---|
@@ -877,12 +877,12 @@ Butuh keputusan owner. Rekomendasi di bawah **belum diputuskan**. Kolom "Default
 
 - **Resolusi:** sisi panjang ≥ 2400 px (upscale bila perlu). JPEG kualitas tinggi atau PNG.
 - **Konsistensi:** warna alami yang sedikit hangat dan agak gelap (cocok dengan latar charcoal), tidak jenuh, tanpa tampilan HDR atau neon. Satu "gaya fotografer" untuk semua foto.
-- **Hindari:** teks, logo, atau watermark di foto; wajah yang mirip tokoh atau orang nyata; wajah yang sama berulang di banyak foto; tangan atau wajah yang cacat (ciri khas AI).
+- **Hindari:** teks, logo, atau watermark di foto (bertabrakan dengan teks situs).
 - **Konteks:** Indonesia, khususnya Bandung dan adat Sunda atau Jawa untuk wedding.
 - **Dipakai di:** prototipe dan pengembangan, serta foto awal setiap situs klien sampai diganti klien (tidak ada situs demo).
 - **Penyerahan:** taruh di `demo-source/` di root repo (di-gitignore; hanya varian hasil proses yang di-commit), dengan nama `hero.jpg`, `about.jpg`, `wedding-01.jpg` … `commercial-06.jpg`. Skrip `make-demo.mjs` diperluas di awal Plan 2: bila `demo-source/` berisi foto, ia membuat 3 varian WebP dan warna dominan dari foto itu, bila tidak, tetap membuat placeholder.
 - **Ukuran repo:** foto asli menaikkan `public/images/demo/` dari sekitar 0,8 MB menjadi sekitar 15–25 MB per repo klien. Batas 6 MB di Plan 1 Task 4 diganti menjadi ≤ 30 MB, dengan target lg ≤ 900 KB per foto.
-- **Kejujuran:** alt text foto contoh menyebut "Foto contoh…". [USUL, menunggu owner] Selama satu atau lebih foto contoh masih tampil di situs klien, footer publik otomatis menambahkan satu baris kecil "Sebagian foto di situs ini adalah contoh.", yang hilang sendiri setelah semua foto contoh diganti.
+- **Asal dan lisensi foto** adalah urusan owner dan klien (keputusan owner 2026-12-09). Usulan catatan otomatis di footer **ditolak**.
 
 ## 15. Yang diserahkan ke builder
 
