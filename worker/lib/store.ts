@@ -48,19 +48,31 @@ export interface HistoryEntry {
 export type ContentSource = 'r2' | 'starter' | 'seed';
 /**
  * `r2Present`: `cms/content.json` ada di R2, walau isinya rusak (`source` bukan `r2`). Hapus media memakainya
- * untuk 409.
+ * untuk 409. `starter`: isi `cms/starter.json` bila sudah dibaca di jalur cadangan (tidak ada bila `source: 'r2'`),
+ * supaya pemanggil tidak membacanya lagi.
  */
-export type StoredContent = { content: PortfolioContent; etag: string; source: ContentSource; r2Present: boolean };
+export type StoredContent = {
+  content: PortfolioContent;
+  etag: string;
+  source: ContentSource;
+  r2Present: boolean;
+  starter?: StarterContent;
+};
 export type WriteResult = { ok: true; etag: string } | { ok: false; status: 409 };
 /**
  * Isi `cms/starter.json`. `invalid` membawa id foto yang bisa dibaca dari teksnya (toleran), supaya hapus media
- * tetap melindungi foto yang dirujuk starter yang rusak.
+ * tetap melindungi foto yang dirujuk starter yang tidak lolos validasi. `parseable: false` berarti teksnya bukan
+ * JSON sama sekali, jadi tidak ada id yang bisa dilindungi (hapus media menolak 409).
  */
 export type StarterContent =
   | { state: 'absent' }
-  | { state: 'invalid'; reason: string; photoIds: string[] }
+  | { state: 'invalid'; reason: string; parseable: boolean; photoIds: string[] }
   | { state: 'valid'; content: PortfolioContent };
-export type ResetResult = { ok: true; etag: string; source: 'starter' | 'seed' } | { ok: false; reason: string };
+/** `starter-unreadable`: starter ada tetapi rusak. `conflict`: `cms/content.json` berubah di tengah reset. */
+export type ResetResult =
+  | { ok: true; etag: string; source: 'starter' | 'seed' }
+  | { ok: false; reason: 'starter-unreadable'; detail: string }
+  | { ok: false; reason: 'conflict' };
 
 /** Id riwayat: ISO timestamp dengan `:` diganti `-`, plus `-<n>` bila id yang sama sudah ada. */
 const HISTORY_ID_RE = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})\.(\d{3})Z(?:-(\d{1,4}))?$/;
@@ -87,20 +99,32 @@ export function maxHistoryFrom(env: Env): number {
   return Math.min(wholeNumberFrom(env.MAX_HISTORY) ?? DEFAULT_MAX_HISTORY, MAX_HISTORY_CAP);
 }
 
-/** Parse + migrasi + validasi. Tidak pernah melempar error untuk teks apa pun. */
-function parseContent(text: string, maxPhotos: number): { ok: true; content: PortfolioContent } | { ok: false; error: string } {
-  let raw: unknown;
+type ParsedContent = { ok: true; content: PortfolioContent } | { ok: false; error: string };
+const NOT_JSON = 'JSON tidak valid';
+
+/** JSON mentah, atau `{ ok: false }` bila teks bukan JSON. */
+function parseJson(text: string): { ok: true; raw: unknown } | { ok: false } {
   try {
-    raw = JSON.parse(text);
+    return { ok: true, raw: JSON.parse(text) };
   } catch {
-    return { ok: false, error: 'JSON tidak valid' };
+    return { ok: false };
   }
+}
+
+/** Migrasi + validasi data yang sudah di-parse. */
+function checkContent(raw: unknown, maxPhotos: number): ParsedContent {
   const migrated = migrateContent(raw);
   if (!migrated.ok) return migrated;
   return validateContent(migrated.content, { maxPhotos });
 }
 
-async function readSeed(env: Env, origin: string, r2Present: boolean): Promise<StoredContent> {
+/** Parse + migrasi + validasi. Tidak pernah melempar error untuk teks apa pun. */
+function parseContent(text: string, maxPhotos: number): ParsedContent {
+  const parsed = parseJson(text);
+  return parsed.ok ? checkContent(parsed.raw, maxPhotos) : { ok: false, error: NOT_JSON };
+}
+
+async function readSeed(env: Env, origin: string, r2Present: boolean, starter: StarterContent): Promise<StoredContent> {
   const response = await env.ASSETS.fetch(origin + '/content.json');
   if (!response.ok) {
     await response.body?.cancel();
@@ -109,16 +133,18 @@ async function readSeed(env: Env, origin: string, r2Present: boolean): Promise<S
   const parsed = parseContent(await response.text(), READ_MAX_PHOTOS);
   // Seed adalah bagian dari build; bila rusak, itu kesalahan rilis dan memang harus jadi 500.
   if (!parsed.ok) throw new Error(`Seed content.json tidak valid: ${parsed.error}`);
-  return { content: parsed.content, etag: SEED_ETAG, source: 'seed', r2Present };
+  return { content: parsed.content, etag: SEED_ETAG, source: 'seed', r2Present, starter };
 }
 
 /** `cms/starter.json`: tidak ada, tidak terbaca, atau konten yang sudah dimigrasi dan lolos validasi. */
 export async function readStarter(env: Env): Promise<StarterContent> {
   const object = await env.CMS_BUCKET.get(STARTER_KEY);
   if (!object) return { state: 'absent' };
-  const text = await object.text();
-  const parsed = parseContent(text, READ_MAX_PHOTOS);
-  return parsed.ok ? { state: 'valid', content: parsed.content } : { state: 'invalid', reason: parsed.error, photoIds: photoIdsOf(text) };
+  const json = parseJson(await object.text());
+  if (!json.ok) return { state: 'invalid', reason: NOT_JSON, parseable: false, photoIds: [] };
+  const checked = checkContent(json.raw, READ_MAX_PHOTOS);
+  if (checked.ok) return { state: 'valid', content: checked.content };
+  return { state: 'invalid', reason: checked.error, parseable: true, photoIds: photoIdsFromRaw(json.raw) };
 }
 
 /**
@@ -135,11 +161,11 @@ export async function readContent(env: Env, origin: string): Promise<StoredConte
     console.warn(JSON.stringify({ message: 'cms content in R2 unreadable, using fallback', key: CONTENT_KEY, reason: parsed.error }));
   }
   const starter = await readStarter(env);
-  if (starter.state === 'valid') return { content: starter.content, etag: SEED_ETAG, source: 'starter', r2Present };
+  if (starter.state === 'valid') return { content: starter.content, etag: SEED_ETAG, source: 'starter', r2Present, starter };
   if (starter.state === 'invalid') {
     console.warn(JSON.stringify({ message: 'cms starter in R2 unreadable, serving bundled seed', key: STARTER_KEY, reason: starter.reason }));
   }
-  return readSeed(env, origin, r2Present);
+  return readSeed(env, origin, r2Present, starter);
 }
 
 function historyKey(id: string): string {
@@ -169,16 +195,16 @@ function idSuffix(id: string): number {
   return m && m[6] !== undefined ? Number(m[6]) : 0;
 }
 
-/** Id foto dari teks konten mentah; toleran terhadap JSON rusak atau bentuk yang tidak dikenal. */
-function photoIdsOf(text: string): string[] {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return [];
-  }
+/** Id foto dari JSON mentah; toleran terhadap bentuk yang tidak dikenal. */
+function photoIdsFromRaw(raw: unknown): string[] {
   if (!isRecord(raw) || !Array.isArray(raw.photos)) return [];
   return [...collectPhotoIds({ photos: raw.photos })];
+}
+
+/** Id foto dari teks konten mentah; toleran terhadap JSON rusak atau bentuk yang tidak dikenal. */
+function photoIdsOf(text: string): string[] {
+  const parsed = parseJson(text);
+  return parsed.ok ? photoIdsFromRaw(parsed.raw) : [];
 }
 
 function isHistoryEntry(value: unknown): value is HistoryEntry {
@@ -222,7 +248,11 @@ async function deleteKeys(env: Env, keys: string[]): Promise<void> {
 
 /**
  * Pemulihan: bangun indeks dari daftar file riwayat. Hanya `MAX_HISTORY` versi terbaru yang dibaca (satu `get`
- * per versi, agar jumlah subrequest terbatas); file riwayat lain yang lebih lama dihapus, sama seperti pemangkasan.
+ * per versi, agar jumlah subrequest terbatas); file riwayat lain yang lebih lama dihapus, sama seperti pemangkasan,
+ * dengan paling banyak satu `delete(keys[])` (1000 key). Sisa di atas 1000 tidak tercatat di indeks, jadi baru
+ * terhapus pada pemulihan berikutnya; ini hanya terjadi bila riwayat pernah rusak dengan ribuan file.
+ *
+ * Subrequest kasus terburuk: 1 get indeks (di `readHistoryIndex`) + 5 list + 20 get + 1 put indeks + 1 delete = 28.
  */
 async function rebuildHistoryIndex(env: Env, reason: 'missing' | 'corrupt'): Promise<HistoryEntry[]> {
   const found: Array<{ id: string; archivedAt: string }> = [];
@@ -253,7 +283,8 @@ async function rebuildHistoryIndex(env: Env, reason: 'missing' | 'corrupt'): Pro
     versions.push({ id, savedAt: isIsoTimestamp(stored) ? stored : archivedAt, photoIds: photoIdsOf(await object.text()) });
   }
   await writeHistoryIndex(env, versions);
-  await deleteKeys(env, found.slice(max).map((entry) => historyKey(entry.id)));
+  const strays = found.slice(max, max + R2_DELETE_BATCH).map((entry) => historyKey(entry.id));
+  if (strays.length > 0) await env.CMS_BUCKET.delete(strays);
   // Situs baru (belum ada riwayat sama sekali) juga lewat sini; itu bukan pemulihan, jadi tidak dicatat.
   if (reason === 'corrupt' || found.length > 0) {
     const pruned = Math.max(0, found.length - max);
@@ -296,11 +327,15 @@ async function archiveText(env: Env, text: string, savedAt: string): Promise<voi
   await deleteKeys(env, pruned.map((entry) => historyKey(entry.id)));
 }
 
-/** Bila `cms/content.json` ada, salin ke riwayat (dipakai simpan dan reset). */
-export async function archiveCurrent(env: Env): Promise<void> {
+/**
+ * Bila `cms/content.json` ada, salin ke riwayat (dipakai reset). Mengembalikan etag R2 (tanpa tanda kutip) objek
+ * yang diarsipkan, untuk tulis/hapus bersyarat sesudahnya, atau `null` bila `cms/content.json` tidak ada.
+ */
+export async function archiveCurrent(env: Env): Promise<string | null> {
   const current = await env.CMS_BUCKET.get(CONTENT_KEY);
-  if (!current) return;
+  if (!current) return null;
   await archiveText(env, await current.text(), current.uploaded.toISOString());
+  return current.etag;
 }
 
 /**
@@ -339,17 +374,39 @@ export async function writeContent(env: Env, content: PortfolioContent, ifMatch:
  * bawaan yang tampil (etag `"seed"`). Starter yang ada tetapi rusak → gagal tanpa mengubah apa pun: jatuh ke seed
  * bawaan di situs klien akan memunculkan persona demo. File foto unggahan tidak disentuh.
  *
- * Subrequest kasus terburuk: 1 get starter + `archiveCurrent` (1 get konten + `readHistoryIndex` ≤ 32 saat indeks
- * dibangun ulang + 1 put arsip + 1 put indeks + 1 delete pangkasan) + 1 put/delete konten = 38 (Free: 50).
+ * Tulis dan hapus bersyarat etag versi yang diarsipkan: bila `cms/content.json` berubah di antara arsip dan langkah
+ * akhir, hasilnya `conflict` dan perubahan itu tetap ada (entri arsipnya tetap di riwayat, sama dengan
+ * `writeContent`).
+ *
+ * Subrequest kasus terburuk: 1 get starter + `archiveCurrent` (1 get konten + `readHistoryIndex` 28 saat indeks
+ * dibangun ulang + 1 put arsip + 1 put indeks + 1 delete pangkasan) + head dan delete konten 2 = 35 (Free: 50).
  */
 export async function resetContent(env: Env): Promise<ResetResult> {
   const starter = await readStarter(env);
-  if (starter.state === 'invalid') return { ok: false, reason: starter.reason };
-  await archiveCurrent(env);
+  if (starter.state === 'invalid') return { ok: false, reason: 'starter-unreadable', detail: starter.reason };
+  const archivedEtag = await archiveCurrent(env);
+
   if (starter.state === 'valid') {
-    const written = await env.CMS_BUCKET.put(CONTENT_KEY, JSON.stringify(starter.content, null, 2), { httpMetadata: JSON_METADATA });
+    const text = JSON.stringify(starter.content, null, 2);
+    if (archivedEtag === null) {
+      // Belum ada konten: `put` tanpa syarat. Syarat create-only (`If-None-Match: *`) belum terbukti di R2
+      // produksi (lihat `writeContent`), jadi reset yang bersamaan dengan simpan pertama bisa saling menimpa.
+      const written = await env.CMS_BUCKET.put(CONTENT_KEY, text, { httpMetadata: JSON_METADATA });
+      return { ok: true, etag: written.httpEtag, source: 'starter' };
+    }
+    const written = await env.CMS_BUCKET.put(CONTENT_KEY, text, { httpMetadata: JSON_METADATA, onlyIf: { etagMatches: archivedEtag } });
+    if (!written) return { ok: false, reason: 'conflict' };
     return { ok: true, etag: written.httpEtag, source: 'starter' };
   }
-  await env.CMS_BUCKET.delete(CONTENT_KEY);
+
+  // Tanpa starter. Bila tidak ada yang diarsipkan, tidak ada yang dihapus: konten yang baru muncul sesudah arsip
+  // (belum masuk riwayat) tidak boleh hilang.
+  if (archivedEtag !== null) {
+    // R2 `delete` tidak punya `onlyIf`: etag dicek dengan `head` tepat sebelum menghapus. Celah kecil di antara
+    // keduanya tetap ada.
+    const now = await env.CMS_BUCKET.head(CONTENT_KEY);
+    if (now && now.etag !== archivedEtag) return { ok: false, reason: 'conflict' };
+    if (now) await env.CMS_BUCKET.delete(CONTENT_KEY);
+  }
   return { ok: true, etag: SEED_ETAG, source: 'seed' };
 }

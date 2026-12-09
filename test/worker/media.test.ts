@@ -8,6 +8,9 @@ import { UPLOADED_SIZES } from './helpers';
 import { isHistoryId } from '../../worker/lib/store';
 import { MEDIA_LIST_MAX_PAGES } from '../../worker/routes/media';
 import { UPLOAD_QUOTA_MAX_PAGES } from '../../worker/routes/upload';
+import { fakeAssets } from './helpers';
+import { archiveCurrent, readHistoryIndex } from '../../worker/lib/store';
+import type { Env } from '../../worker/env';
 beforeEach(resetBucket);
 
 const authed = async (path: string, body?: unknown) => call(path, body === undefined
@@ -319,7 +322,8 @@ describe('media list: details', () => {
     const j: any = await r.json();
     expect(calls.uploadLists).toBe(MEDIA_LIST_MAX_PAGES);
     expect(j.truncated).toBe(true);
-    expect(j.count).toBe(MEDIA_LIST_MAX_PAGES);
+    // Id terakhir yang terlihat dianggap belum terlihat (varian lainnya bisa ada di luar batas halaman).
+    expect(j.count).toBe(MEDIA_LIST_MAX_PAGES - 1);
     // Sama dengan kuota upload, supaya hitungan di layar media dan 409 upload selalu sepakat.
     expect(MEDIA_LIST_MAX_PAGES).toBe(UPLOAD_QUOTA_MAX_PAGES);
   });
@@ -567,6 +571,321 @@ describe('history API: details', () => {
     for (const ok of ['2026-12-09T10-00-00.000Z', '2026-12-09T10-00-00.000Z-1', '2026-12-09T10-00-00.000Z-9999']) expect(isHistoryId(ok), ok).toBe(true);
     for (const bad of ['', 'index', '2026-12-09T10:00:00.000Z', '2026-12-09T10-00-00.000Z-', '2026-12-09T10-00-00.000Z-12345', '2026-12-09T10-00-00Z', '../2026-12-09T10-00-00.000Z', '2026-12-09T10-00-00.000Z.json']) {
       expect(isHistoryId(bad), bad).toBe(false);
+    }
+  });
+});
+
+// ---------- Review fixes (Task 8) ----------
+
+const INDEX_KEY = 'cms/history/index.json';
+const CONFLICT = 'Konten diubah di tempat lain. Muat ulang?';
+const uploadId = (n: number) => `ph-${String(n).padStart(12, '0')}`;
+const resetNow = (over: Partial<Env> = {}) =>
+  login().then((cookie) => call('/api/cms/reset', { method: 'POST', headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: 'RESET' }) }, over));
+const mediaList = async (over: Partial<Env> = {}) => call('/api/cms/media', { headers: { Cookie: await login() } }, over);
+const mediaDelete = async (ids: string[], over: Partial<Env> = {}) =>
+  call('/api/cms/media/delete', { method: 'POST', headers: { Cookie: await login(), 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) }, over);
+const historyIds = async () => ((await (await env.CMS_BUCKET.get(INDEX_KEY))!.json()) as any).versions.map((v: any) => v.id) as string[];
+const silence = () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  vi.spyOn(console, 'log').mockImplementation(() => undefined);
+};
+
+/**
+ * Listing foto yang terpotong di tengah foto: halaman 1 = id 1 lengkap + lg id 2; halaman n = md, sm id n + lg id
+ * n+1. Setelah batas halaman, id 1…cap lengkap dan id cap+1 hanya lg-nya yang terlihat.
+ */
+const midPhotoListing = () => {
+  let page = 0;
+  return async () => {
+    page += 1;
+    const names =
+      page === 1
+        ? [`${uploadId(1)}-lg.webp`, `${uploadId(1)}-md.webp`, `${uploadId(1)}-sm.webp`, `${uploadId(2)}-lg.webp`]
+        : [`${uploadId(page)}-md.webp`, `${uploadId(page)}-sm.webp`, `${uploadId(page + 1)}-lg.webp`];
+    return { objects: names.map((n) => ({ key: UPLOADS + n, size: 1 })), truncated: true, cursor: `c${page}`, delimitedPrefixes: [] };
+  };
+};
+
+/** Bucket yang menulis `cms/content.json` dari "tab lain" tepat sebelum `put` atau `head` pertama ke key itu. */
+function racingBucket(trigger: 'put' | 'head') {
+  const real = env.CMS_BUCKET;
+  let raced = false;
+  const deleted: any[] = [];
+  const race = async (key: string, at: 'put' | 'head') => {
+    if (at !== trigger || key !== 'cms/content.json' || raced) return;
+    raced = true;
+    await real.put('cms/content.json', 'diubah tab lain');
+  };
+  const bucket: any = {
+    get: (key: string, opts?: any) => real.get(key, opts),
+    list: (opts: any) => real.list(opts),
+    head: async (key: string) => {
+      await race(key, 'head');
+      return real.head(key);
+    },
+    put: async (...args: any[]) => {
+      await race(args[0], 'put');
+      return (real.put as any)(...args);
+    },
+    delete: (keys: any) => {
+      deleted.push(keys);
+      return real.delete(keys);
+    },
+  };
+  return { bucket, deleted, raced: () => raced };
+}
+
+describe('review fix 1: reset race', () => {
+  it('starter branch: content.json changed between archive and put → 409, the other write survives', async () => {
+    await putStarter();
+    await saveWith([]);
+    const { bucket, raced } = racingBucket('put');
+    const r = await resetNow({ CMS_BUCKET: bucket });
+    expect(raced()).toBe(true);
+    expect(r.status).toBe(409);
+    expect(await errorOf(r)).toBe(CONFLICT);
+    expect(await (await env.CMS_BUCKET.get('cms/content.json'))!.text()).toBe('diubah tab lain');
+  });
+  it('no-starter branch: content.json changed between archive and delete → 409, nothing deleted', async () => {
+    await saveWith([]);
+    const { bucket, deleted, raced } = racingBucket('head');
+    const r = await resetNow({ CMS_BUCKET: bucket });
+    expect(raced()).toBe(true);
+    expect(r.status).toBe(409);
+    expect(await errorOf(r)).toBe(CONFLICT);
+    expect(await (await env.CMS_BUCKET.get('cms/content.json'))!.text()).toBe('diubah tab lain');
+    expect(deleted.flat()).not.toContain('cms/content.json');
+  });
+  it('archiveCurrent returns the archived etag, or null when content.json is absent', async () => {
+    const e: Env = { ...(env as Env) };
+    expect(await archiveCurrent(e)).toBeNull();
+    const put = (await env.CMS_BUCKET.put('cms/content.json', JSON.stringify(seedContent())))!;
+    expect(await archiveCurrent(e)).toBe(put.etag);
+  });
+  it('reset over a corrupt content.json archives the corrupt text, then writes the starter', async () => {
+    const starter = await putStarter();
+    await env.CMS_BUCKET.put('cms/content.json', '{"rusak":');
+    const r = await reset();
+    expect(r.status).toBe(200);
+    const [id] = await historyIds();
+    expect(await (await env.CMS_BUCKET.get(`cms/history/${id}.json`))!.text()).toBe('{"rusak":');
+    expect(await (await env.CMS_BUCKET.get('cms/content.json'))!.text()).toBe(JSON.stringify(starter, null, 2));
+  });
+});
+
+function reset() {
+  return resetNow();
+}
+
+describe('review fix 2: review focus 4 × 5 (history index missing or corrupt)', () => {
+  for (const mode of ['missing', 'corrupt'] as const) {
+    const breakIndex = async () => {
+      if (mode === 'missing') await env.CMS_BUCKET.delete(INDEX_KEY);
+      else await env.CMS_BUCKET.put(INDEX_KEY, 'not json');
+    };
+    /** `old` hanya dirujuk riwayat; indeks lalu dirusak. */
+    const historyOnlyPhoto = async () => {
+      const old = await uploadPhoto();
+      const etag = await saveWith([old]);
+      await saveWith([], etag);
+      await breakIndex();
+      return old;
+    };
+
+    it(`index ${mode}: media list still marks a history-only photo`, async () => {
+      silence();
+      const old = await historyOnlyPhoto();
+      const j: any = await (await mediaList()).json();
+      expect(j.items.find((i: any) => i.id === old.id)).toMatchObject({ referenced: true, historyOnly: true });
+    });
+    it(`index ${mode}: media delete skips a history-only photo and keeps its files`, async () => {
+      silence();
+      const old = await historyOnlyPhoto();
+      expect(await (await mediaDelete([old.id])).json()).toEqual({ deleted: [], skipped: [old.id] });
+      expect(await uploadKeys()).toEqual(keysOf(old.id).sort());
+    });
+    it(`index ${mode}: reset succeeds; the rebuilt index holds the earlier versions plus the new one`, async () => {
+      silence();
+      let etag = await saveWith([]);
+      etag = await saveWith([], etag);
+      await saveWith([], etag);
+      const before = await historyIds();
+      expect(before).toHaveLength(2);
+      await breakIndex();
+      expect((await reset()).status).toBe(200);
+      const after = await historyIds();
+      expect(after).toHaveLength(3);
+      expect(after.slice(1)).toEqual(before);
+      expect(isHistoryId(after[0])).toBe(true);
+      expect(before).not.toContain(after[0]);
+    });
+  }
+});
+
+describe('review fixes 3–5: starter state in media', () => {
+  it('delete → 409 when cms/starter.json exists but is not JSON; files kept', async () => {
+    silence();
+    const p = await uploadPhoto();
+    await env.CMS_BUCKET.put(STARTER_KEY, '{"rusak":');
+    const r = await mediaDelete([p.id]);
+    expect(r.status).toBe(409);
+    expect(await errorOf(r)).toBe('Konten awal situs tidak terbaca. Perbaiki dulu sebelum menghapus foto.');
+    expect(await uploadKeys()).toEqual(keysOf(p.id).sort());
+  });
+  it('media reads cms/starter.json once, reusing what readContent already read', async () => {
+    silence();
+    await env.CMS_BUCKET.put(STARTER_KEY, JSON.stringify({ schemaVersion: 1, photos: [] }));
+    for (const withContent of [false, true]) {
+      if (withContent) await env.CMS_BUCKET.put('cms/content.json', JSON.stringify(seedContent()));
+      const { bucket, calls } = spyBucket();
+      expect((await mediaList({ CMS_BUCKET: bucket })).status).toBe(200);
+      expect(calls.get.filter((k) => k === STARTER_KEY), `content.json present: ${withContent}`).toHaveLength(1);
+      const del = spyBucket();
+      await mediaDelete([uploadId(1)], { CMS_BUCKET: del.bucket });
+      expect(del.calls.get.filter((k) => k === STARTER_KEY)).toHaveLength(1);
+    }
+  });
+  it('media list reports contentReadable and starterReadable', async () => {
+    silence();
+    const flags = async () => {
+      const j: any = await (await mediaList()).json();
+      return { contentReadable: j.contentReadable, starterReadable: j.starterReadable };
+    };
+    expect(await flags()).toEqual({ contentReadable: true, starterReadable: true });
+    await env.CMS_BUCKET.put(STARTER_KEY, JSON.stringify({ schemaVersion: 1, photos: [] })); // JSON, tetapi tidak valid
+    expect(await flags()).toEqual({ contentReadable: true, starterReadable: true });
+    await env.CMS_BUCKET.put(STARTER_KEY, '{"rusak":');
+    expect(await flags()).toEqual({ contentReadable: true, starterReadable: false });
+    await putStarter();
+    await env.CMS_BUCKET.put('cms/content.json', '{"rusak":');
+    expect(await flags()).toEqual({ contentReadable: false, starterReadable: true });
+    await env.CMS_BUCKET.put('cms/content.json', JSON.stringify(seedContent()));
+    expect(await flags()).toEqual({ contentReadable: true, starterReadable: true });
+  });
+});
+
+describe('review fix 6: a capped listing that ends mid-photo', () => {
+  it('list leaves out the last id seen', async () => {
+    silence();
+    const { bucket } = spyBucket({ uploadList: midPhotoListing() });
+    const j: any = await (await mediaList({ CMS_BUCKET: bucket })).json();
+    expect(j.truncated).toBe(true);
+    expect(j.count).toBe(MEDIA_LIST_MAX_PAGES);
+    expect(j.items.map((i: any) => i.id)).toEqual(Array.from({ length: MEDIA_LIST_MAX_PAGES }, (_, i) => uploadId(i + 1)));
+    expect(j.totalBytes).toBe(3 * MEDIA_LIST_MAX_PAGES);
+  });
+  it('delete skips the last id seen and never deletes its visible variant', async () => {
+    silence();
+    const cut = uploadId(MEDIA_LIST_MAX_PAGES + 1);
+    const { bucket, calls } = spyBucket({ uploadList: midPhotoListing() });
+    expect(await (await mediaDelete([cut, uploadId(5)], { CMS_BUCKET: bucket })).json()).toEqual({ deleted: [uploadId(5)], skipped: [cut] });
+    expect(calls.delete).toHaveLength(1);
+    expect([...calls.delete[0]].sort()).toEqual(keysOf(uploadId(5)).sort());
+  });
+});
+
+describe('review fix 7: If-None-Match: * on GET', () => {
+  it('uses head(), never get()', async () => {
+    const p = await uploadPhoto();
+    const { bucket, calls } = spyBucket();
+    const r = await call(`/images/uploads/${p.id}-lg.webp`, { headers: { 'If-None-Match': '*' } }, { CMS_BUCKET: bucket });
+    expect(r.status).toBe(304);
+    expect(calls.get).toEqual([]);
+    expect(calls.head).toEqual([`images/uploads/${p.id}-lg.webp`]);
+    const missing = await call('/images/uploads/ph-aaaaaaaaaaaa-lg.webp', { headers: { 'If-None-Match': '*' } }, { CMS_BUCKET: bucket });
+    expect(missing.status).toBe(404);
+    expect(calls.get).toEqual([]);
+  });
+});
+
+describe('review fix 8: one delete batch per history rebuild', () => {
+  it('deletes at most 1000 stray history files per rebuild, with one call', async () => {
+    silence();
+    const real = env.CMS_BUCKET;
+    const strays = Array.from({ length: 1500 }, (_, i) => `cms/history/2025-01-01T00-00-00.000Z-${i + 1}.json`);
+    const deletes: string[][] = [];
+    const bucket: any = {
+      get: (key: string) => real.get(key),
+      put: (...args: any[]) => (real.put as any)(...args),
+      head: (key: string) => real.head(key),
+      delete: (keys: any) => (deletes.push(keys), real.delete(keys)),
+      list: async (opts: any) => {
+        const page = opts.cursor === undefined ? 0 : Number(opts.cursor);
+        const slice = strays.slice(page * 1000, page * 1000 + 1000);
+        const more = (page + 1) * 1000 < strays.length;
+        return { objects: slice.map((key) => ({ key })), truncated: more, cursor: more ? String(page + 1) : undefined, delimitedPrefixes: [] };
+      },
+    };
+    await readHistoryIndex({ ...(env as Env), CMS_BUCKET: bucket });
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0]).toHaveLength(1000);
+  });
+});
+
+describe('review fix 9: subrequest budget (Free: 50 per invocation)', () => {
+  const BUDGET = 45;
+
+  /**
+   * Kasus terburuk: `MAX_HISTORY=20`, indeks riwayat hilang, 20 file riwayat sungguhan (terbaru) ditambah file
+   * lama lain di 5 halaman listing yang semuanya terpotong, dan listing foto yang terpotong di batas halaman.
+   * Setiap panggilan R2 dan fetch ASSETS dihitung.
+   */
+  async function worstCase() {
+    silence();
+    const real = env.CMS_BUCKET;
+    const recent = Array.from({ length: 20 }, (_, i) => `cms/history/2026-12-09T10-${String(i).padStart(2, '0')}-00.000Z.json`);
+    for (const key of recent) await real.put(key, JSON.stringify(seedContent()));
+    let historyPage = 0;
+    const historyList = async () => {
+      historyPage += 1;
+      const old = Array.from({ length: 10 }, (_, i) => `cms/history/2025-01-01T00-00-00.000Z-${historyPage * 10 + i}.json`);
+      const keys = historyPage === 1 ? [...recent, ...old] : old;
+      return { objects: keys.map((key) => ({ key })), truncated: true, cursor: `h${historyPage}`, delimitedPrefixes: [] };
+    };
+    const uploadList = midPhotoListing();
+    const calls: string[] = [];
+    const bucket: any = {
+      get: (key: string, opts?: any) => (calls.push(`get ${key}`), real.get(key, opts)),
+      head: (key: string) => (calls.push(`head ${key}`), real.head(key)),
+      put: (...args: any[]) => (calls.push(`put ${args[0]}`), (real.put as any)(...args)),
+      delete: (keys: any) => (calls.push('delete'), real.delete(keys)),
+      list: (opts: any) => {
+        calls.push(`list ${opts?.prefix}`);
+        if (opts?.prefix === 'cms/history/') return historyList();
+        if (opts?.prefix === UPLOADS) return uploadList();
+        return real.list(opts);
+      },
+    };
+    const assets = fakeAssets();
+    const countingAssets: any = { fetch: (input: any, init?: any) => (calls.push('assets'), assets.fetch(input, init)) };
+    return { over: { CMS_BUCKET: bucket, ASSETS: countingAssets, MAX_HISTORY: '20' } as Partial<Env>, calls };
+  }
+
+  it('media list (content.json corrupt, no starter): 41', async () => {
+    await env.CMS_BUCKET.put('cms/content.json', '{"rusak":');
+    const { over, calls } = await worstCase();
+    expect((await mediaList(over)).status).toBe(200);
+    expect(calls).toHaveLength(41);
+    expect(calls.length).toBeLessThanOrEqual(BUDGET);
+  });
+  it('media delete (no content.json, no starter): 42', async () => {
+    const { over, calls } = await worstCase();
+    const r = await mediaDelete([uploadId(1), uploadId(2)], over);
+    expect(await r.json()).toEqual({ deleted: [uploadId(1), uploadId(2)], skipped: [] });
+    expect(calls.filter((c) => c === 'delete')).toHaveLength(2); // pemulihan riwayat + hapus foto
+    expect(calls).toHaveLength(42);
+    expect(calls.length).toBeLessThanOrEqual(BUDGET);
+  });
+  it('reset without a starter: 35; with a starter: 34', async () => {
+    for (const withStarter of [false, true]) {
+      await resetBucket();
+      if (withStarter) await putStarter();
+      await env.CMS_BUCKET.put('cms/content.json', JSON.stringify(seedContent()));
+      const { over, calls } = await worstCase();
+      expect((await resetNow(over)).status).toBe(200);
+      expect(calls, `starter: ${withStarter}`).toHaveLength(withStarter ? 34 : 35);
+      expect(calls.length).toBeLessThanOrEqual(BUDGET);
     }
   });
 });

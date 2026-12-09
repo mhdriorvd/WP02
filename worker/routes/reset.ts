@@ -17,7 +17,8 @@ function isConfirmed(text: string): boolean {
 
 /**
  * Auth → JSON → body terbatas → `{ confirm: 'RESET' }` (selain itu 400). Versi aktif masuk riwayat, jadi reset
- * bisa dibatalkan dengan memuat versi itu. Foto unggahan tidak disentuh. Starter yang rusak → 409 tanpa perubahan.
+ * bisa dibatalkan dengan memuat versi itu. Foto unggahan tidak disentuh. Starter yang rusak → 409 tanpa perubahan;
+ * `cms/content.json` yang berubah di tengah reset → 409 konflik, perubahan itu tetap ada.
  */
 export async function handleReset(request: Request, env: Env): Promise<Response> {
   const denied = await requireAuth(request, env);
@@ -28,8 +29,12 @@ export async function handleReset(request: Request, env: Env): Promise<Response>
   if (!isConfirmed(body.text)) return jsonResponse({ error: 'Ketik RESET untuk konfirmasi.' }, 400);
 
   const result = await resetContent(env);
+  if (!result.ok && result.reason === 'conflict') {
+    console.log(JSON.stringify({ message: 'cms reset conflict' }));
+    return jsonResponse({ error: 'Konten diubah di tempat lain. Muat ulang?' }, 409);
+  }
   if (!result.ok) {
-    console.warn(JSON.stringify({ message: 'cms reset refused, starter unreadable', reason: result.reason }));
+    console.warn(JSON.stringify({ message: 'cms reset refused, starter unreadable', reason: result.detail }));
     return jsonResponse({ error: 'Konten awal situs tidak terbaca. Hubungi pengelola situs.' }, 409);
   }
   console.log(JSON.stringify({ message: 'cms content reset', source: result.source, etag: result.etag }));

@@ -72,8 +72,8 @@ function notFound(isHead: boolean): Response {
 /**
  * Nama file harus lolos `parseUploadFileName` (juga setelah decode, jadi `..%2F`, `%5C`, dan path bersarang
  * ditolak); key R2 disusun dari hasil parse, bukan dari input. Path lain di bawah `/images/uploads/` → 404 JSON,
- * tidak pernah fallback SPA. GET mengalirkan `object.body`; HEAD memakai `head()`. `If-None-Match` yang cocok
- * (lemah atau daftar) → 304 tanpa body. Satu subrequest R2 per request.
+ * tidak pernah fallback SPA. GET mengalirkan `object.body`; HEAD (dan GET dengan `If-None-Match: *`) memakai
+ * `head()`. `If-None-Match` yang cocok (lemah, daftar, atau `*`) → 304 tanpa body. Satu subrequest R2 per request.
  */
 export async function handleUploadedImage(request: Request, env: Env, pathname: string): Promise<Response> {
   const isHead = request.method === 'HEAD';
@@ -86,9 +86,10 @@ export async function handleUploadedImage(request: Request, env: Env, pathname: 
   const key = `${UPLOAD_KEY_PREFIX}${file.id}-${file.variant}.${file.ext}`;
   const wanted = ifNoneMatch(request);
 
-  if (isHead) {
+  // HEAD, dan GET dengan `If-None-Match: *` (cocok untuk objek apa pun yang ada): cukup `head()`, tanpa body.
+  if (isHead || wanted?.any === true) {
     const object = await env.CMS_BUCKET.head(key);
-    if (!object) return notFound(true);
+    if (!object) return notFound(isHead);
     if (matches(wanted, object)) return notModified(object, file.ext);
     return new Response(null, { status: 200, headers: imageHeaders(object, file.ext) });
   }

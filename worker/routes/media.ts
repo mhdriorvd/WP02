@@ -2,18 +2,19 @@
 import type { Env } from '../env';
 import { UPLOAD_ID_RE, UPLOAD_KEY_PREFIX, collectPhotoIds, parseUploadFileName, type Variant } from '../../shared';
 import { isRecord, jsonResponse, readBoundedText, requireAuth, requireJsonContentType } from '../lib/http';
-import { maxPhotosFrom, readContent, readHistoryIndex, readStarter, type StoredContent } from '../lib/store';
+import { maxPhotosFrom, readContent, readHistoryIndex, readStarter, type StarterContent, type StoredContent } from '../lib/store';
 import { UPLOAD_QUOTA_MAX_PAGES } from './upload';
 
 /**
  * Batas halaman `list` (1000 key per halaman), sama dengan kuota upload supaya `count` di layar media dan 409
  * upload selalu sepakat. Bila daftar masih berlanjut setelah batas ini, respons membawa `truncated: true`.
  *
- * Subrequest kasus terburuk (paket Free: 50 per invocation), dengan fetch seed ke ASSETS ikut dihitung:
- * - daftar: `readContent` 3 (get konten + get starter + seed) + get starter 1 + `readHistoryIndex` 32 (indeks
- *   hilang: get + 5 list + 20 get + put + 5 delete) + 10 list = 46.
- * - hapus: sama dengan daftar + 1 `delete(keys[])` = 47.
- * Jalur biasa (indeks riwayat utuh, satu halaman foto): 4 untuk daftar, 5 untuk hapus.
+ * Subrequest kasus terburuk (paket Free: 50 per invocation), dengan fetch seed ke ASSETS ikut dihitung; diuji di
+ * `test/worker/media.test.ts` ("subrequest budget"):
+ * - daftar: `readContent` 3 (get konten + get starter + seed; starter dipakai ulang) + `readHistoryIndex` 28
+ *   (indeks hilang: get + 5 list + 20 get + put + 1 delete) + 10 list = 41.
+ * - hapus: sama dengan daftar + 1 `delete(keys[])` = 42.
+ * Jalur biasa (konten valid, indeks riwayat utuh, satu halaman foto): 4 untuk daftar, 5 untuk hapus.
  */
 export const MEDIA_LIST_MAX_PAGES = UPLOAD_QUOTA_MAX_PAGES;
 /** Maksimal id per permintaan hapus. Tiap id paling banyak 6 file (3 varian × 2 ekstensi): ≤ 600 key, satu batch. */
@@ -23,6 +24,7 @@ const DELETE_BODY_MAX_BYTES = 8 * 1024;
 
 const INVALID_IDS = 'Daftar foto yang akan dihapus tidak valid.';
 const CONTENT_UNREADABLE = 'Konten situs tidak terbaca. Pulihkan dari riwayat dulu sebelum menghapus foto.';
+const STARTER_UNREADABLE = 'Konten awal situs tidak terbaca. Perbaiki dulu sebelum menghapus foto.';
 
 interface UploadFile {
   key: string;
@@ -35,6 +37,10 @@ interface UploadFile {
 /**
  * File foto unggahan dari `list` berhalaman. Key yang namanya tidak lolos `parseUploadFileName` diabaikan (tidak
  * bisa disajikan maupun dihapus lewat API).
+ *
+ * Bila daftar terpotong di batas halaman, file id terakhir yang terlihat ikut dibuang: key terurut leksikografis,
+ * jadi varian satu id selalu berdampingan, dan batas halaman bisa jatuh di antara varian itu. Id tersebut
+ * diperlakukan seperti belum terlihat (tidak dihitung, tidak dihapus sebagian).
  */
 async function listUploads(env: Env): Promise<{ files: UploadFile[]; truncated: boolean }> {
   const files: UploadFile[] = [];
@@ -50,7 +56,8 @@ async function listUploads(env: Env): Promise<{ files: UploadFile[]; truncated: 
     cursor = listing.cursor;
   }
   console.warn(JSON.stringify({ message: 'cms media listing hit page cap', pages: MEDIA_LIST_MAX_PAGES, files: files.length }));
-  return { files, truncated: true };
+  const lastId = files.at(-1)?.id;
+  return { files: files.filter((file) => file.id !== lastId), truncated: true };
 }
 
 /** `live`: id di konten aktif atau starter. `history`: id di `photoIds` salah satu versi riwayat. */
@@ -59,15 +66,17 @@ interface References {
   history: Set<string>;
 }
 
-async function readReferences(env: Env, stored: StoredContent): Promise<References> {
+/** Starter yang ada tetapi bukan JSON: tidak ada id foto yang bisa dilindungi. */
+function starterUnparseable(starter: StarterContent): boolean {
+  return starter.state === 'invalid' && !starter.parseable;
+}
+
+/** Konten aktif + starter + riwayat. `starter` sudah dibaca pemanggil (dari `readContent` bila tersedia). */
+async function readReferences(env: Env, stored: StoredContent, starter: StarterContent): Promise<References> {
   const live = collectPhotoIds(stored.content);
-  // Starter yang sedang disajikan sudah tercakup konten aktif; selain itu dibaca sendiri. Starter yang rusak tetap
-  // melindungi id yang bisa dibaca dari teksnya.
-  if (stored.source !== 'starter') {
-    const starter = await readStarter(env);
-    const ids = starter.state === 'valid' ? collectPhotoIds(starter.content) : starter.state === 'invalid' ? starter.photoIds : [];
-    for (const id of ids) live.add(id);
-  }
+  // Starter yang tidak lolos validasi tetap melindungi id yang bisa dibaca dari JSON-nya.
+  const starterIds = starter.state === 'valid' ? collectPhotoIds(starter.content) : starter.state === 'invalid' ? starter.photoIds : [];
+  for (const id of starterIds) live.add(id);
   const history = new Set<string>();
   for (const entry of await readHistoryIndex(env)) for (const id of entry.photoIds) history.add(id);
   return { live, history };
@@ -85,12 +94,14 @@ interface MediaItem {
  * GET /api/cms/media. `items` mencakup setiap id yang punya file unggahan, termasuk upload setengah jadi (tanpa
  * `lg`). `count` = jumlah id dengan file `lg` (aturan kuota upload). `referenced` = dirujuk konten aktif, starter,
  * atau riwayat; `historyOnly` = hanya lewat riwayat (CMS menjelaskan kenapa belum bisa dihapus).
+ * `contentReadable`/`starterReadable` = false bila hapus akan ditolak 409, supaya CMS bisa memberi peringatan.
  */
 export async function handleMediaList(request: Request, env: Env): Promise<Response> {
   const denied = await requireAuth(request, env);
   if (denied) return denied;
   const stored = await readContent(env, new URL(request.url).origin);
-  const refs = await readReferences(env, stored);
+  const starter = stored.starter ?? (await readStarter(env));
+  const refs = await readReferences(env, stored, starter);
   const { files, truncated } = await listUploads(env);
 
   const byId = new Map<string, MediaItem>();
@@ -109,7 +120,15 @@ export async function handleMediaList(request: Request, env: Env): Promise<Respo
     totalBytes += file.size;
     if (file.variant === 'lg') count++;
   }
-  return jsonResponse({ items: [...byId.values()], count, totalBytes, maxPhotos: maxPhotosFrom(env), truncated });
+  return jsonResponse({
+    items: [...byId.values()],
+    count,
+    totalBytes,
+    maxPhotos: maxPhotosFrom(env),
+    truncated,
+    contentReadable: !(stored.r2Present && stored.source !== 'r2'),
+    starterReadable: !starterUnparseable(starter),
+  });
 }
 
 /** `{ ids }` berisi 1–100 id `ph-<12 hex>`; duplikat dibuang (urutan pertama dipertahankan). Selain itu `null`. */
@@ -132,12 +151,13 @@ function parseIds(text: string): string[] | null {
 }
 
 /**
- * POST /api/cms/media/delete. Id yang dirujuk (konten aktif, starter, atau riwayat) masuk `skipped`. Key yang
- * dihapus diambil dari daftar R2 (nama yang lolos `parseUploadFileName` dengan id yang diminta), tidak pernah
- * disusun dari input, lalu dihapus dengan satu `delete(keys[])`. Id tanpa file sama sekali masuk `deleted`
- * (hapus idempoten: hasil akhirnya sama, tidak ada file), kecuali daftar terpotong di batas halaman: id yang
- * tidak terlihat masuk `skipped`, karena filenya mungkin ada di luar halaman yang dibaca. Kedua daftar mengikuti
- * urutan permintaan.
+ * POST /api/cms/media/delete. Ditolak 409 bila `cms/content.json` ada tetapi tidak terbaca, atau `cms/starter.json`
+ * ada tetapi bukan JSON: foto yang dirujuknya akan tampak tak terpakai. Id yang dirujuk (konten aktif, starter,
+ * atau riwayat) masuk `skipped`. Key yang dihapus diambil dari daftar R2 (nama yang lolos `parseUploadFileName`
+ * dengan id yang diminta), tidak pernah disusun dari input, lalu dihapus dengan satu `delete(keys[])`. Id tanpa
+ * file sama sekali masuk `deleted` (hapus idempoten: hasil akhirnya sama, tidak ada file), kecuali daftar
+ * terpotong di batas halaman: id yang tidak terlihat masuk `skipped`, karena filenya mungkin ada di luar halaman
+ * yang dibaca. Kedua daftar mengikuti urutan permintaan.
  */
 export async function handleMediaDelete(request: Request, env: Env): Promise<Response> {
   const denied = await requireAuth(request, env);
@@ -149,9 +169,10 @@ export async function handleMediaDelete(request: Request, env: Env): Promise<Res
   if (!ids) return jsonResponse({ error: INVALID_IDS }, 400);
 
   const stored = await readContent(env, new URL(request.url).origin);
-  // Konten yang tidak terbaca membuat semua foto unggahan tampak tak terpakai.
   if (stored.r2Present && stored.source !== 'r2') return jsonResponse({ error: CONTENT_UNREADABLE }, 409);
-  const refs = await readReferences(env, stored);
+  const starter = stored.starter ?? (await readStarter(env));
+  if (starterUnparseable(starter)) return jsonResponse({ error: STARTER_UNREADABLE }, 409);
+  const refs = await readReferences(env, stored, starter);
   const isReferenced = (id: string) => refs.live.has(id) || refs.history.has(id);
   const candidates = new Set(ids.filter((id) => !isReferenced(id)));
 
