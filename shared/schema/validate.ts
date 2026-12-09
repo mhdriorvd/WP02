@@ -14,9 +14,7 @@ import {
   SLUG_RE,
   WHATSAPP_RE,
 } from './limits';
-
-// Task 3 menggantinya dengan CURRENT_SCHEMA_VERSION dari ./migrate.
-const SCHEMA_VERSION = 1;
+import { CURRENT_SCHEMA_VERSION } from './migrate';
 
 export type ValidationResult = { ok: true; content: PortfolioContent } | { ok: false; error: string };
 
@@ -445,14 +443,14 @@ export function validateContent(input: unknown, opts: { maxPhotos?: number } = {
   try {
     if (hasForbiddenKey(input)) fail('', 'berisi nama properti terlarang.');
     const f = fields(input, '');
-    if (f.raw('schemaVersion') !== SCHEMA_VERSION) fail('schemaVersion', `harus ${SCHEMA_VERSION}.`);
+    if (f.raw('schemaVersion') !== CURRENT_SCHEMA_VERSION) fail('schemaVersion', `harus ${CURRENT_SCHEMA_VERSION}.`);
 
     const requested = opts.maxPhotos;
     const maxPhotos =
       typeof requested === 'number' && Number.isInteger(requested) && requested > 0 ? requested : LIMITS.photosDefault;
 
     const content: PortfolioContent = {
-      schemaVersion: SCHEMA_VERSION,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       meta: f.sub('meta', readMeta),
       theme: f.sub('theme', readTheme),
       intro: f.sub('intro', readIntro),

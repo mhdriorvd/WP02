@@ -1,0 +1,45 @@
+/**
+ * Versi skema konten yang dipahami template ini. Saat bentuk `PortfolioContent` berubah, naikkan
+ * angka ini dan daftarkan migrasi dari versi lama di `MIGRATIONS`.
+ */
+export const CURRENT_SCHEMA_VERSION = 1;
+
+/** Mengubah konten versi N menjadi bentuk versi N + 1. Kembalikan objek baru; jangan ubah masukan. */
+export type Migration = (content: Record<string, unknown>) => Record<string, unknown>;
+
+export type MigrationResult = { ok: true; content: unknown } | { ok: false; error: string };
+
+/**
+ * Registry migrasi, kunci = versi asal. Kosong di v1. `schemaVersion` hasil tiap langkah ditulis
+ * oleh `migrateContent`, jadi migrasi tidak perlu mengisinya.
+ */
+export const MIGRATIONS: Record<number, Migration> = {};
+
+const UNKNOWN_VERSION: MigrationResult = { ok: false, error: 'schemaVersion: tidak dikenal.' };
+
+/**
+ * Membawa konten mentah (hasil `JSON.parse`) ke `CURRENT_SCHEMA_VERSION`. Isi konten tidak
+ * divalidasi: jalankan `validateContent` pada hasilnya. Tidak pernah melempar error.
+ * Konten yang sudah versi terkini dikembalikan apa adanya (objek yang sama).
+ */
+export function migrateContent(raw: unknown): MigrationResult {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, error: '(root): harus berupa objek.' };
+  }
+  let content = raw as Record<string, unknown>;
+  const declared = Object.hasOwn(content, 'schemaVersion') ? content.schemaVersion : undefined;
+  if (typeof declared !== 'number' || !Number.isInteger(declared)) return UNKNOWN_VERSION;
+  if (declared > CURRENT_SCHEMA_VERSION) {
+    return { ok: false, error: 'schemaVersion: versi konten lebih baru dari template.' };
+  }
+
+  for (let version = declared; version < CURRENT_SCHEMA_VERSION; version++) {
+    if (!Object.hasOwn(MIGRATIONS, version)) return UNKNOWN_VERSION;
+    try {
+      content = { ...MIGRATIONS[version](content), schemaVersion: version + 1 };
+    } catch {
+      return { ok: false, error: `schemaVersion: migrasi dari versi ${version} gagal.` };
+    }
+  }
+  return { ok: true, content };
+}
