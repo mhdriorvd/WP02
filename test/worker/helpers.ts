@@ -3,6 +3,8 @@ import { env } from 'cloudflare:workers';
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import worker from '../../worker/index';
 import type { Env } from '../../worker/env';
+import type { PortfolioContent } from '../../shared';
+import seedJson from '../../public/content.json';
 
 export const ORIGIN = 'https://site.test';
 export const PASSCODE = 'test-passcode-123';
@@ -57,6 +59,11 @@ export function fakeAssets(): Fetcher {
     return new Response('Not found', { status: 404 });
   };
   return { fetch: fetchAsset } as unknown as Fetcher;
+}
+
+/** Salinan baru konten seed (`public/content.json`); aman diubah per tes. */
+export function seedContent(): PortfolioContent {
+  return structuredClone(seedJson) as PortfolioContent;
 }
 
 /** Hapus semua objek R2. Dipanggil lewat `beforeEach(resetBucket)` di setiap file tes Worker. */

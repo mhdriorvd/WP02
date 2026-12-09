@@ -2,6 +2,7 @@ import type { Env } from './env';
 import { applySecurityHeaders, imageBaseFrom, jsonResponse } from './lib/http';
 import { handleStatus } from './routes/status';
 import { handleLogin, handleLogout } from './routes/auth';
+import { handleGetContent, handleSaveContent } from './routes/content';
 
 type Handler = (request: Request, env: Env, ctx: ExecutionContext) => Promise<Response>;
 
@@ -10,7 +11,18 @@ const CMS_ROUTES = new Map<string, ReadonlyMap<string, Handler>>([
   ['/api/cms/status', new Map<string, Handler>([['GET', handleStatus]])],
   ['/api/cms/auth', new Map<string, Handler>([['POST', handleLogin]])],
   ['/api/cms/logout', new Map<string, Handler>([['POST', handleLogout]])],
+  [
+    '/api/cms/content',
+    new Map<string, Handler>([
+      ['GET', handleGetContent],
+      ['POST', handleSaveContent],
+    ]),
+  ],
 ]);
+
+/** `/content.json` ada di `run_worker_first`: konten aktif dari R2 (atau seed), sama dengan GET `/api/cms/content`. */
+const CONTENT_JSON_PATH = '/content.json';
+const CONTENT_JSON_ROUTE: ReadonlyMap<string, Handler> = new Map<string, Handler>([['GET', handleGetContent]]);
 
 function isCmsPath(pathname: string): boolean {
   return pathname === '/api/cms' || pathname.startsWith('/api/cms/');
@@ -24,7 +36,16 @@ function isApiPath(pathname: string): boolean {
 async function routeCms(request: Request, env: Env, ctx: ExecutionContext, pathname: string): Promise<Response> {
   const methods = CMS_ROUTES.get(pathname);
   if (!methods) return jsonResponse({ error: 'Endpoint CMS tidak dikenal.' }, 404);
+  return dispatch(methods, request, env, ctx);
+}
 
+/** Pilih handler menurut method: 405 + `Allow` bila tidak ada, `HEAD` lewat handler `GET` tanpa body. */
+async function dispatch(
+  methods: ReadonlyMap<string, Handler>,
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+): Promise<Response> {
   const isHead = request.method === 'HEAD';
   const handler = methods.get(isHead ? 'GET' : request.method);
   if (!handler) {
@@ -65,6 +86,9 @@ export default {
       }
       if (isApiPath(pathname)) {
         return withSecurityHeaders(jsonResponse({ error: 'Endpoint API tidak dikenal.' }, 404), imageBaseFrom(env));
+      }
+      if (pathname === CONTENT_JSON_PATH) {
+        return withSecurityHeaders(await dispatch(CONTENT_JSON_ROUTE, request, env, ctx), imageBaseFrom(env));
       }
       return await serveAsset(request, env);
     } catch (error) {
