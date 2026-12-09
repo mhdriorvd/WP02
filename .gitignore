@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Production build & TypeScript incremental cache
+dist/
+*.tsbuildinfo
+
+# Local environment & Cloudflare Wrangler files
+.env
+.env.local
+.env.*.local
+.dev.vars*
+!.dev.vars.example
+.wrangler/
+
+# Logs
+npm-debug.log*
+*.log
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db

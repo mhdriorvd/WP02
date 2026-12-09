@@ -1,0 +1,22 @@
+name = "wp02-dev"
+main = "worker/index.ts"
+compatibility_date = "2026-12-01"
+upload_source_maps = true
+
+# assets.directory sengaja tidak diisi: @cloudflare/vite-plugin mengarahkannya ke
+# output client (dist/client) dan menulis wrangler.json hasil generate saat build.
+[assets]
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/", "/index.html", "/admin", "/admin/*", "/api/*", "/content.json", "/images/uploads/*"]
+
+[[r2_buckets]]
+binding = "CMS_BUCKET"
+bucket_name = "wp02-dev-cms"
+
+[vars]
+TEMPLATE_VERSION = "0.1.0"
+IMAGE_BASE_URL = ""
+MAX_PHOTOS = "200"
+MAX_HISTORY = "10"
+SUPPORT_CONTACT = ""

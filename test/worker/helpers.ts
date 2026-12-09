@@ -1,0 +1,94 @@
+/// <reference types="vite/client" />
+import { env } from 'cloudflare:workers';
+import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
+import worker from '../../worker/index';
+import type { Env } from '../../worker/env';
+
+export const ORIGIN = 'https://site.test';
+export const PASSCODE = 'test-passcode-123';
+
+/** Kerangka HTML seperti index.html: semua tag meta yang ditulis ulang Worker (Task 9). */
+export const INDEX_HTML = `<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0E0E0E" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Portfolio Fotografer</title>
+    <meta name="description" content="" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="" />
+    <meta property="og:description" content="" />
+    <meta property="og:image" content="" />
+    <meta property="og:image:alt" content="" />
+    <meta property="og:url" content="" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="" />
+    <meta name="twitter:description" content="" />
+    <meta name="twitter:image" content="" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/assets/index.js"></script>
+  </body>
+</html>
+`;
+
+// public/content.json baru dibuat skrip demo (Task 4). Glob mengembalikan objek kosong bila
+// file belum ada, sehingga /content.json di aset palsu menjadi 404 sampai saat itu.
+const seedFiles = import.meta.glob<string>('../../public/content.json', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+});
+const SEED_JSON: string | undefined = Object.values(seedFiles)[0];
+
+/** Pengganti binding ASSETS: `/` dan `/index.html` dari INDEX_HTML, `/content.json` dari public/. */
+export function fakeAssets(): Fetcher {
+  const fetchAsset = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const { pathname } = new URL(new Request(input, init).url);
+    if (pathname === '/' || pathname === '/index.html') {
+      return new Response(INDEX_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    }
+    if (pathname === '/content.json' && SEED_JSON !== undefined) {
+      return new Response(SEED_JSON, { headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response('Not found', { status: 404 });
+  };
+  return { fetch: fetchAsset } as unknown as Fetcher;
+}
+
+/** Hapus semua objek R2. Dipanggil lewat `beforeEach(resetBucket)` di setiap file tes Worker. */
+export async function resetBucket(): Promise<void> {
+  for (;;) {
+    const page = await env.CMS_BUCKET.list();
+    if (page.objects.length === 0) return;
+    await env.CMS_BUCKET.delete(page.objects.map((o) => o.key));
+  }
+}
+
+/** Panggil Worker langsung dengan env tes, ASSETS palsu, dan Origin otomatis untuk method selain GET. */
+export async function call(path: string, init: RequestInit = {}, overrides: Partial<Env> = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const method = (init.method ?? 'GET').toUpperCase();
+  if (method !== 'GET' && !headers.has('Origin')) headers.set('Origin', ORIGIN);
+  const request = new Request(ORIGIN + path, { ...init, headers });
+  const testEnv: Env = { ...(env as unknown as Env), ASSETS: fakeAssets(), ...overrides };
+  const ctx = createExecutionContext();
+  const response = await worker.fetch(request, testEnv, ctx);
+  await waitOnExecutionContext(ctx);
+  return response;
+}
+
+/** Login dengan PASSCODE dan kembalikan cookie sesi dalam bentuk `name=value`. */
+export async function login(): Promise<string> {
+  const res = await call('/api/cms/auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ passcode: PASSCODE }),
+  });
+  const setCookie = res.headers.get('Set-Cookie');
+  if (res.status !== 200 || !setCookie) throw new Error(`Login tes gagal: HTTP ${res.status}`);
+  return setCookie.split(';')[0];
+}
