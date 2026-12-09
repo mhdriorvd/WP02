@@ -238,7 +238,7 @@ Preset aksen (nama diambil dari kosakata fotografi):
 | `steel` | Steel | `#7FA7C9` |
 | `bone` | Bone (nuansa monokrom) | `#D9CBB0` |
 
-Aturan: setiap preset wajib punya kontras ≥ 4,5:1 terhadap `--bg` dan `--bg-2` (karena aksen juga dipakai untuk teks kecil). Ini diverifikasi unit test memakai `contrastRatio()` dari WP01. Contoh: merah gelap `#E0482F` gagal (sekitar 3,8:1), karena itu Safelight memakai `#FF5A3C`. Builder boleh mengganti hex selama lolos test.
+Aturan: setiap preset wajib punya kontras ≥ 4,5:1 terhadap `--bg` dan `--bg-2` (karena aksen juga dipakai untuk teks kecil). Ini diverifikasi unit test memakai `contrastRatio()` dari WP01. Contoh: merah gelap `#E0482F` nyaris gagal (4,7:1 di `--bg` tetapi 4,47:1 di `--bg-2`), karena itu Safelight memakai `#FF5A3C`; merah tua `#C0392B` (≈ 3,4–3,6:1) dipakai sebagai penjaga di unit test. Builder boleh mengganti hex selama lolos test.
 
 ### 8.2 Tipografi [USUL-OK]
 - **Display**: **Archivo** variable dengan sumbu `wdth` sempit dan `wght` 800–900 untuk nama di hero, judul bagian, dan angka counter. Huruf kapital, tracking sedikit rapat.

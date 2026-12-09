@@ -23,6 +23,7 @@
 - Ukuran JSON konten maksimal `512 * 1024` byte (PRD §10.2).
 - Upload: lg ≤ 4 MB, md ≤ 1,5 MB, sm ≤ 300 KB; magic byte harus cocok dengan `ext`; id server `ph-<12 hex>`; `Cache-Control: public, max-age=31536000, immutable` (PRD §10.4).
 - **Key R2 foto = path tanpa slash depan**: `images/uploads/ph-<12hex>-<sm|md|lg>.<webp|jpg>`. Ini menyelesaikan beda antara PRD §10.4 (`uploads/…`) dan §5.1 (key sama dengan path, agar custom domain `img.<domain>` bisa menyajikan langsung). Konsekuensinya, custom domain R2 juga membuka `cms/content.json` dan `cms/history/*`. Itu aman karena konten tidak berisi rahasia (passcode tidak pernah disimpan di konten).
+- **Flake lingkungan yang dikenal:** `npm run test:unit` kadang gagal sebelum tes berjalan dengan `Vitest failed to find the current suite` / "Tests no tests", biasanya pada run pertama setelah file diubah. Jalankan ulang sekali; bila lolos, itu bukan kegagalan kode. Laporkan bila muncul lebih dari dua kali berturut-turut.
 - `IMAGE_BASE_URL` hanya dipakai untuk `src` yang diawali `/images/uploads/`; foto demo (`/images/demo/`) selalu dari origin situs (PRD §5.1).
 - Riwayat: `MAX_HISTORY` dari env (10 di Free); indeks di `cms/history/index.json` (PRD §5.1 aturan 4, §10.8).
 - Pesan error API untuk pengguna berbahasa Indonesia (PRD §10.2).
@@ -351,7 +352,7 @@ git commit -m "feat(shared): content schema types and validator"
   - `photoSrcSet(photo: Photo, imageBaseUrl: string, vs?: Variant[]): string`. Default `['sm','md','lg']`, format `"<url> <lebar>w, …"`.
   - `collectPhotoIds(content: Pick<PortfolioContent,'photos'>): Set<string>`
   - `parseUploadFileName(name: string): { id: string; variant: Variant; ext: 'webp'|'jpg' } | null` dengan regex `^(ph-[0-9a-f]{12})-(sm|md|lg)\.(webp|jpg)$`.
-  - `UPLOAD_KEY_PREFIX = 'images/uploads/'`.
+  - `UPLOAD_KEY_PREFIX = 'images/uploads/'`; `UPLOAD_ID_RE = /^ph-[0-9a-f]{12}$/` (satu sumber pola id unggahan untuk Task 7 dan 8).
 
 - [ ] **Step 1: Tulis tes yang gagal**
 
@@ -365,7 +366,10 @@ for (const [id, p] of Object.entries(ACCENT_PRESETS)) {
     expect(contrastRatio(p.hex, '#151515')).toBeGreaterThanOrEqual(4.5);
   });
 }
-it('dark red fails (guards the test itself)', () => expect(contrastRatio('#E0482F', '#151515')).toBeLessThan(4.5));
+it('dark red fails on both backgrounds (guards the test itself)', () => {
+  expect(contrastRatio('#C0392B', '#0E0E0E')).toBeLessThan(4.5); // 3,55
+  expect(contrastRatio('#C0392B', '#151515')).toBeLessThan(4.5); // 3,36
+});
 ```
 ```ts
 // test/shared/photos.test.ts
@@ -459,7 +463,7 @@ git commit -m "feat(demo): placeholder demo photos and seed content"
 - Test: `test/worker/auth.test.ts`
 
 **Interfaces:**
-- Produces (`http.ts`, port dari `WP01/functions/_shared/cms.ts`): `jsonResponse(data: unknown, status?: number, extra?: Record<string,string>): Response`, `applySecurityHeaders(h: Headers, imageBaseUrl: string): void`, `readBoundedText(req: Request, max: number)`, `isSameOriginRequest(req: Request): boolean`, `requireJsonContentType(req: Request): boolean`, `requireAuth(req: Request, env: Env): Promise<Response | null>` (mengembalikan 401/403 atau `null` bila lolos; mencakup cek same-origin untuk method selain GET/HEAD).
+- Produces (`http.ts`, port dari `WP01/functions/_shared/cms.ts`): `jsonResponse(data: unknown, status?: number, extra?: Record<string,string>): Response`, `applySecurityHeaders(h: Headers, imageBaseUrl: string): void`, `readBoundedText(req: Request, max: number)`, `isSameOriginRequest(req: Request): boolean`, `requireJsonContentType(req: Request): boolean`, `requireAuth(req: Request, env: Env): Promise<Response | null>` (mengembalikan 401/403 atau `null` bila lolos; mencakup cek same-origin untuk method selain GET/HEAD), `imageBaseFrom(env: Env): string` (trim `IMAGE_BASE_URL`, parse dengan `new URL`, wajib `https:` (atau `http:` untuk localhost), kembalikan `.origin`; selain itu `''`). **Satu-satunya** sumber base gambar: dipakai CSP, `#site-config`, `photoVariantUrl`, dan `og:image` (Task 9).
 - CSP di `applySecurityHeaders`: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:` + origin dari `imageBaseUrl` bila ada; `connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. Header lain sama dengan WP01.
 - Produces (`auth.ts`): `SESSION_COOKIE_NAME = 'wp02_cms_session'`, `SESSION_TTL_SECONDS = 28800`, `createSignedSessionToken(env)`, `isAuthenticatedRequest(req, env)`, `buildSessionCookieHeader(req, token, maxAge)`, `verifyPasscodeConstantTime`, rate limit `AUTH_MAX_FAILURES = 10` per 15 menit per `CF-Connecting-IP`. Semua port dari WP01, dengan pesan error diterjemahkan ke Bahasa Indonesia.
 - Produces: `GET /api/cms/status` → `{ writable, authenticated, templateVersion, supportContact, missingConfig? }`.
@@ -708,7 +712,7 @@ describe('upload', () => {
 - Produces:
   - `GET|HEAD /images/uploads/<file>`: nama harus lolos `parseUploadFileName`, bila tidak 404. Ambil key `images/uploads/<file>`, lalu kembalikan 200 dengan `ETag`, cache immutable, dan `nosniff`, atau 304 bila `If-None-Match` cocok, atau 404.
   - `GET /api/cms/media` (auth) → `{ items: Array<{ id: string; files: string[]; bytes: number; referenced: boolean }>, count: number, totalBytes: number, maxPhotos: number }`. `referenced` bernilai true bila id ada di konten aktif atau di `photoIds` salah satu entri riwayat.
-  - `POST /api/cms/media/delete` (auth, JSON `{ ids: string[] }`, 1–100 id dengan format `^ph-[0-9a-f]{12}$`) → `{ deleted: string[], skipped: string[] }`. Id yang `referenced` masuk `skipped` dan tidak dihapus.
+  - `POST /api/cms/media/delete` (auth, JSON `{ ids: string[] }`, 1–100 id dengan format `^ph-[0-9a-f]{12}$`) → `{ deleted: string[], skipped: string[] }`. Id yang `referenced` masuk `skipped` dan tidak dihapus. Key R2 dibangun dari bagian hasil parse (`UPLOAD_KEY_PREFIX + id + '-' + v + '.' + ext`), bukan dari input mentah. **Bila `cms/content.json` ada di R2 tetapi `readContent` jatuh ke seed (konten rusak), tolak dengan 409 `'Konten situs tidak terbaca. Pulihkan dari riwayat dulu sebelum menghapus foto.'`**, karena semua foto unggahan akan tampak tak terpakai. Tambahkan tes untuk kasus ini.
   - `POST /api/cms/reset` (auth, JSON `{ confirm: 'RESET' }`, selain itu 400 `'Ketik RESET untuk konfirmasi.'`) → `archiveCurrent`, hapus `cms/content.json`, kembalikan `{ ok: true, etag: '"seed"' }`. File di `images/uploads/` tidak disentuh.
   - `GET /api/cms/history` (auth) → `{ versions: Array<{ id: string; savedAt: string }> }`; `GET /api/cms/history/<id>` (auth, id `^[0-9T.Z-]{20,40}$`) → isi konten versi itu, atau 404.
 
@@ -806,7 +810,7 @@ describe('reset & history', () => {
 - Consumes: `readContent` (Task 6), `photoVariantUrl`, `photoSrcSet` (Task 3), `applySecurityHeaders` (Task 5).
 - Produces: `rewriteHtml(res: Response, req: Request, env: Env): Promise<Response>`, yang menghasilkan:
   - `<html lang="{meta.lang}" data-accent="{theme.accent}">`.
-  - `<title>` dan meta `description`/`og:*`/`twitter:*` diisi seperti WP01 `rewriteHtmlMeta`. `og:image` dan `twitter:image` memakai URL **absolut** varian `md` dari foto `meta.ogPhotoId` (atau foto hero bila kosong). Base: `IMAGE_BASE_URL` untuk foto unggahan, selain itu `meta.siteUrl || origin`. `og:image:alt` = `"<fullName>, portfolio"`.
+  - `<title>` dan meta `description`/`og:*`/`twitter:*` diisi seperti WP01 `rewriteHtmlMeta`. `og:image` dan `twitter:image` memakai URL **absolut** varian `md` dari foto `meta.ogPhotoId` (atau foto hero bila kosong). Base: `imageBaseFrom(env)` untuk foto unggahan, selain itu `meta.siteUrl || origin` dengan slash di akhir dibuang (bila hasil `photoVariantUrl` diawali `/`). `og:image:alt` = `"<fullName>, portfolio"`.
   - Di akhir `<head>`:
     1. `<link rel="preload" as="image" imagesrcset="{photoSrcSet(hero, base, ['md','lg'])}" imagesizes="100vw" fetchpriority="high">`
     2. `<script type="application/ld+json">` Person `{ name: fullName, jobTitle: hero.eyebrow, address: { "@type": "PostalAddress", addressLocality: meta.location }, sameAs: [instagramUrl] (bila ada) }`

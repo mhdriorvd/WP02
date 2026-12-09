@@ -19,7 +19,7 @@ const UNKNOWN_VERSION: MigrationResult = { ok: false, error: 'schemaVersion: tid
 
 /**
  * Membawa konten mentah (hasil `JSON.parse`) ke `CURRENT_SCHEMA_VERSION`. Isi konten tidak
- * divalidasi: jalankan `validateContent` pada hasilnya. Tidak pernah melempar error.
+ * divalidasi: jalankan `validateContent` pada hasilnya. Tidak melempar error untuk hasil `JSON.parse`.
  * Konten yang sudah versi terkini dikembalikan apa adanya (objek yang sama).
  */
 export function migrateContent(raw: unknown): MigrationResult {

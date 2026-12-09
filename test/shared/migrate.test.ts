@@ -1,12 +1,11 @@
 // test/shared/migrate.test.ts
 import { it, expect } from 'vitest';
-import { migrateContent, CURRENT_SCHEMA_VERSION } from '../../shared';
+import { migrateContent, CURRENT_SCHEMA_VERSION, MIGRATIONS } from '../../shared';
 it('passes current version through', () => expect(migrateContent({ schemaVersion: CURRENT_SCHEMA_VERSION, a: 1 })).toEqual({ ok: true, content: { schemaVersion: 1, a: 1 } }));
 it('rejects missing version', () => expect(migrateContent({})).toEqual({ ok: false, error: 'schemaVersion: tidak dikenal.' }));
 it('rejects newer version', () => expect(migrateContent({ schemaVersion: 99 }).ok).toBe(false));
 
 // Tes tambahan: input bukan objek, pesan versi, dan jalannya registry MIGRATIONS.
-import { MIGRATIONS } from '../../shared';
 it('rejects non-object input', () => {
   for (const raw of [null, undefined, [], 'konten', 1]) expect(migrateContent(raw)).toEqual({ ok: false, error: '(root): harus berupa objek.' });
 });

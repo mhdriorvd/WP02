@@ -7,16 +7,18 @@ export const UPLOAD_KEY_PREFIX = 'images/uploads/';
 
 const UPLOAD_SRC_PREFIX = `/${UPLOAD_KEY_PREFIX}`;
 const ALL_VARIANTS: readonly Variant[] = ['sm', 'md', 'lg'];
-const UPLOAD_FILE_RE = /^(ph-[0-9a-f]{12})-(sm|md|lg)\.(webp|jpg)$/;
+/** Id foto unggahan: `ph-` + 12 hex. Dipakai juga oleh upload (Task 7) dan hapus media (Task 8). */
+export const UPLOAD_ID_RE = /^ph-[0-9a-f]{12}$/;
+const UPLOAD_FILE_RE = new RegExp(`^(${UPLOAD_ID_RE.source.slice(1, -1)})-(sm|md|lg)\\.(webp|jpg)$`);
 
 /**
  * URL satu varian: `${src}-${v}.${ext}`. Hanya foto unggahan (`src` diawali `/images/uploads/`)
- * yang diberi prefix `imageBaseUrl` (slash di akhirnya dibuang); foto demo selalu dari origin situs.
+ * yang diberi prefix `imageBaseUrl` (slash di akhirnya dibuang, spasi di tepinya di-trim); foto demo selalu dari origin situs.
  * `imageBaseUrl` kosong menghasilkan path relatif ke origin.
  */
 export function photoVariantUrl(photo: Pick<Photo, 'src' | 'ext'>, v: Variant, imageBaseUrl: string): string {
   const path = `${photo.src}-${v}.${photo.ext}`;
-  return photo.src.startsWith(UPLOAD_SRC_PREFIX) ? imageBaseUrl.replace(/\/+$/, '') + path : path;
+  return photo.src.startsWith(UPLOAD_SRC_PREFIX) ? imageBaseUrl.trim().replace(/\/+$/, '') + path : path;
 }
 
 /**
