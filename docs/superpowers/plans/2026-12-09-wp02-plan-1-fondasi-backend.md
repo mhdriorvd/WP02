@@ -33,6 +33,22 @@
 - **`@cloudflare/vite-plugin` ditahan di `^1.72.x`** (keputusan setelah review Task 1, 2026-12-09). Versi 2.x menolak `wrangler.toml` dan meminta migrasi `npx cf migrate` ke `cloudflare.config.ts`. Jalur 1.x tidak menerima perbaikan lagi dan membawa wrangler/miniflare-nya sendiri, jadi **migrasi ke 2.x wajib dilakukan sebelum skrip deploy Plan 5 ditulis**, supaya skrip itu langsung memakai format config akhir.
 - Tipe Worker dibuat dengan `npm run cf-typegen` (output `worker/worker-configuration.d.ts`, di-commit, interface global `WranglerEnv`). Jalankan ulang setiap kali `wrangler.toml` berubah, **tanpa** `.dev.vars` di folder, agar hasilnya sama dengan CI.
 
+## Aturan Workers (dari `/workers-best-practices` + dokumen Cloudflare, 2026-12-09)
+
+Berlaku untuk semua kode di `worker/` (Task 5–9). Implementer **dan** reviewer memeriksa daftar ini. Angka paket Free diambil dari dokumen Cloudflare (`/workers/platform/limits/`, `/observability/pricing/`).
+
+- **Batas paket Free:** CPU **10 ms per request**, memori 128 MB per isolate, 50 subrequest per invocation, 100.000 request/hari, body request maks 100 MB. Rute `/` (setiap kunjungan) harus ringan: parse + migrasi + validasi + HTMLRewriter saja; tanpa hashing lambat (PBKDF2/bcrypt), tanpa loop bersarang atas foto. Bila log produksi (Plan 5) menunjukkan `cpuTime` rute `/` > 5 ms, tambahkan cache per isolate berkunci etag R2.
+- **Subrequest:** anggap setiap panggilan binding R2 bisa dihitung sebagai subrequest. Hapus banyak objek dengan **satu** `bucket.delete(keys[])` (≤ 1000 key), bukan loop per objek (hapus media, reset, pemangkasan riwayat). `list` berhalaman dengan batas iterasi.
+- **Body tidak dibaca tanpa batas:** `readBoundedText` membaca body sebagai stream dengan penghitung byte dan berhenti (413) begitu melewati batas, termasuk saat `Content-Length` tidak ada; **jangan** memakai `request.text()` lalu mengukur (WP01 melakukan ini). Upload: wajib `Content-Length` (411 bila tidak ada) dan ≤ batas (413) **sebelum** `request.formData()`. Foto dari R2 dikirim dengan `object.body` (stream), tidak pernah `arrayBuffer()`.
+- **Rahasia:** passcode dibandingkan dengan SHA-256 kedua sisi + `crypto.subtle.timingSafeEqual` (tanpa cek panjang lebih dulu); tanda tangan sesi diverifikasi dengan `crypto.subtle.verify`. Token dan id acak hanya dari `crypto.getRandomValues`/`crypto.randomUUID`, **tidak pernah** `Math.random`.
+- **Promise:** setiap promise di-`await`, di-`return`, atau diserahkan ke `ctx.waitUntil(...)`. Jangan destrukturisasi `ctx`. Penulisan yang harus konsisten (konten, arsip riwayat, indeks) di-`await` sebelum respons.
+- **Penanganan error:** satu `try/catch` di `fetch` utama → JSON `{ error }` 500 + `console.error(JSON.stringify({ message, path, error }))`. Rute HTML: bila rewrite gagal, kirim `index.html` asli tanpa modifikasi (loader klien mengambil konten sendiri). Tanpa `ctx.passThroughOnException()`.
+- **Log:** JSON terstruktur (`console.log(JSON.stringify({...}))`). **Tidak pernah** mencatat passcode, cookie, token sesi, isi body, atau IP mentah.
+- **State modul:** tidak ada variabel modul yang menyimpan data per request. Pengecualian yang disengaja: penghitung gagal login per isolate (lihat Task 5), yang hanya menyimpan hash kunci klien dan hitungan.
+- **Tipe:** `Env` berasal dari tipe hasil `wrangler types` (`WranglerEnv`), bukan ditulis tangan. Tanpa `any` pada `env`/handler, tanpa `as unknown as`.
+- **Tanpa modul `node:`** di `worker/` dan `shared/`. Konfigurasi tidak memakai `nodejs_compat`, dan integrasi Vitest menyuntikkan flag itu otomatis sehingga tes tetap lolos walau deploy akan gagal.
+- **Tes:** cakup hasil `null` dari R2 `get`/`head` dan objek yang hilang di tengah operasi.
+
 ## Review Focus
 
 1. **`cms/content.json` di R2 rusak** (JSON terpotong): `GET /`, `GET /content.json`, dan `GET /api/cms/content` tetap 200 dengan seed, bukan 500. Tes: Task 6 dan Task 9.
@@ -91,7 +107,7 @@ WP02/
 - Copy apa adanya dari WP01: `src/hooks/useSmoothScroll.ts`, `src/hooks/useModalDialog.ts`, `src/components/ErrorBoundary.tsx`, `src/utils/url.ts`, `public/favicon.svg`
 
 **Interfaces:**
-- Produces: `interface Env` (di `worker/env.ts`):
+- Produces: `Env` (di `worker/env.ts`). **Diperbarui 2026-12-09 (workers-best-practices):** `export type Env = WranglerEnv;`, yaitu tipe hasil `npm run cf-typegen`, dengan secret dideklarasikan di `wrangler.toml` lewat `[secrets] required = ["CMS_PASSCODE", "CMS_SESSION_SECRET"]` (deploy gagal bila secret belum di-set). Bentuk lama di bawah hanya sebagai catatan sejarah:
   ```ts
   export interface Env {
     CMS_BUCKET: R2Bucket; ASSETS: Fetcher;
@@ -463,9 +479,9 @@ git commit -m "feat(demo): placeholder demo photos and seed content"
 - Test: `test/worker/auth.test.ts`
 
 **Interfaces:**
-- Produces (`http.ts`, port dari `WP01/functions/_shared/cms.ts`): `jsonResponse(data: unknown, status?: number, extra?: Record<string,string>): Response`, `applySecurityHeaders(h: Headers, imageBaseUrl: string): void`, `readBoundedText(req: Request, max: number)`, `isSameOriginRequest(req: Request): boolean`, `requireJsonContentType(req: Request): boolean`, `requireAuth(req: Request, env: Env): Promise<Response | null>` (mengembalikan 401/403 atau `null` bila lolos; mencakup cek same-origin untuk method selain GET/HEAD), `imageBaseFrom(env: Env): string` (trim `IMAGE_BASE_URL`, parse dengan `new URL`, wajib `https:` (atau `http:` untuk localhost), kembalikan `.origin`; selain itu `''`). **Satu-satunya** sumber base gambar: dipakai CSP, `#site-config`, `photoVariantUrl`, dan `og:image` (Task 9).
+- Produces (`http.ts`, port dari `WP01/functions/_shared/cms.ts`): `jsonResponse(data: unknown, status?: number, extra?: Record<string,string>): Response`, `applySecurityHeaders(h: Headers, imageBaseUrl: string): void`, `readBoundedText(req: Request, max: number)` (stream + penghitung byte, lihat Aturan Workers), `isSameOriginRequest(req: Request): boolean`, `requireJsonContentType(req: Request): boolean`, `requireAuth(req: Request, env: Env): Promise<Response | null>` (mengembalikan 401/403 atau `null` bila lolos; mencakup cek same-origin untuk method selain GET/HEAD), `imageBaseFrom(env: Env): string` (trim `IMAGE_BASE_URL`, parse dengan `new URL`, wajib `https:` (atau `http:` untuk localhost), kembalikan `.origin`; selain itu `''`). **Satu-satunya** sumber base gambar: dipakai CSP, `#site-config`, `photoVariantUrl`, dan `og:image` (Task 9).
 - CSP di `applySecurityHeaders`: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:` + origin dari `imageBaseUrl` bila ada; `connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. Header lain sama dengan WP01.
-- Produces (`auth.ts`): `SESSION_COOKIE_NAME = 'wp02_cms_session'`, `SESSION_TTL_SECONDS = 28800`, `createSignedSessionToken(env)`, `isAuthenticatedRequest(req, env)`, `buildSessionCookieHeader(req, token, maxAge)`, `verifyPasscodeConstantTime`, rate limit `AUTH_MAX_FAILURES = 10` per 15 menit per `CF-Connecting-IP`. Semua port dari WP01, dengan pesan error diterjemahkan ke Bahasa Indonesia.
+- Produces (`auth.ts`): `SESSION_COOKIE_NAME = 'wp02_cms_session'`, `SESSION_TTL_SECONDS = 28800`, `createSignedSessionToken(env)`, `isAuthenticatedRequest(req, env)`, `buildSessionCookieHeader(req, token, maxAge)`, `verifyPasscodeConstantTime`, rate limit `AUTH_MAX_FAILURES = 10` per 15 menit per `CF-Connecting-IP`. Penghitungnya `Map` per isolate seperti WP01: ini **best-effort** (isolate berbeda punya hitungan sendiri), jadi pertahanan utama terhadap tebak-tebakan adalah passcode acak yang panjang (dibuat skrip `client:new` di Plan 5, ≥ 80 bit). Kunci `Map` = hash SHA-256 dari IP, bukan IP mentah; `Map` dibatasi ≤ 1000 entri (entri kedaluwarsa dibuang dulu). Semua port dari WP01, dengan pesan error diterjemahkan ke Bahasa Indonesia.
 - Produces: `GET /api/cms/status` → `{ writable, authenticated, templateVersion, supportContact, missingConfig? }`.
 
 - [ ] **Step 1: Tulis tes yang gagal**
