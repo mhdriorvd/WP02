@@ -10,11 +10,25 @@ export const HISTORY_INDEX_KEY = 'cms/history/index.json';
 export const SEED_ETAG = '"seed"';
 /** Dipakai bila `MAX_HISTORY` kosong atau bukan bilangan bulat (nilai paket Free). */
 export const DEFAULT_MAX_HISTORY = 10;
+/**
+ * Batas atas `MAX_HISTORY` (nilai paket Paid, PRD §10.8). Pemulihan indeks membaca satu file per versi, jadi
+ * tanpa batas ini nilai besar bisa melewati 50 subrequest per request di paket Free.
+ */
+export const MAX_HISTORY_CAP = 20;
+/**
+ * Batas foto saat membaca konten yang sudah tersimpan (R2, seed, perbandingan etag). Kuota `MAX_PHOTOS` hanya
+ * berlaku saat menyimpan dan upload: menurunkan kuota tidak boleh membuat situs live jatuh ke seed atau 500.
+ */
+const READ_MAX_PHOTOS = Number.MAX_SAFE_INTEGER;
 /** Batas halaman `list` saat indeks riwayat dibangun ulang (1000 key per halaman). */
 const HISTORY_LIST_MAX_PAGES = 5;
 /** Batas key per `delete(keys[])` di R2. */
 const R2_DELETE_BATCH = 1000;
 
+/**
+ * `id` = waktu pengarsipan (unik, menentukan urutan). `savedAt` = kapan versi itu semula disimpan (`uploaded`
+ * objek `cms/content.json` saat diarsipkan), yaitu waktu yang ditampilkan CMS di daftar riwayat.
+ */
 export interface HistoryEntry {
   id: string;
   savedAt: string;
@@ -22,13 +36,14 @@ export interface HistoryEntry {
 }
 
 export type ContentSource = 'r2' | 'seed';
-export type StoredContent = { content: PortfolioContent; etag: string; source: ContentSource };
+/** `r2Present`: `cms/content.json` ada di R2, walau isinya rusak (`source: 'seed'`). Task 8 memakainya untuk 409. */
+export type StoredContent = { content: PortfolioContent; etag: string; source: ContentSource; r2Present: boolean };
 export type WriteResult = { ok: true; etag: string } | { ok: false; status: 409 };
 
 /** Id riwayat: ISO timestamp dengan `:` diganti `-`, plus `-<n>` bila id yang sama sudah ada. */
 const HISTORY_ID_RE = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})\.(\d{3})Z(?:-(\d{1,4}))?$/;
 
-const JSON_METADATA: R2HTTPMetadata = { contentType: 'application/json; charset=utf-8', cacheControl: 'no-store' };
+export const JSON_METADATA: R2HTTPMetadata = { contentType: 'application/json; charset=utf-8', cacheControl: 'no-store' };
 
 function wholeNumberFrom(raw: string | undefined): number | null {
   const value = typeof raw === 'string' ? raw.trim() : '';
@@ -40,9 +55,9 @@ export function maxPhotosFrom(env: Env): number {
   return wholeNumberFrom(env.MAX_PHOTOS) ?? LIMITS.photosDefault;
 }
 
-/** Jumlah versi riwayat yang disimpan: `MAX_HISTORY` bila berupa angka, selain itu 10. */
+/** Jumlah versi riwayat yang disimpan: `MAX_HISTORY` bila berupa angka (maksimal 20), selain itu 10. */
 export function maxHistoryFrom(env: Env): number {
-  return wholeNumberFrom(env.MAX_HISTORY) ?? DEFAULT_MAX_HISTORY;
+  return Math.min(wholeNumberFrom(env.MAX_HISTORY) ?? DEFAULT_MAX_HISTORY, MAX_HISTORY_CAP);
 }
 
 /** Parse + migrasi + validasi. Tidak pernah melempar error untuk teks apa pun. */
@@ -58,16 +73,16 @@ function parseContent(text: string, maxPhotos: number): { ok: true; content: Por
   return validateContent(migrated.content, { maxPhotos });
 }
 
-async function readSeed(env: Env, origin: string, maxPhotos: number): Promise<StoredContent> {
+async function readSeed(env: Env, origin: string, r2Present: boolean): Promise<StoredContent> {
   const response = await env.ASSETS.fetch(origin + '/content.json');
   if (!response.ok) {
     await response.body?.cancel();
     throw new Error(`Seed content.json tidak tersedia (HTTP ${response.status})`);
   }
-  const parsed = parseContent(await response.text(), maxPhotos);
+  const parsed = parseContent(await response.text(), READ_MAX_PHOTOS);
   // Seed adalah bagian dari build; bila rusak, itu kesalahan rilis dan memang harus jadi 500.
   if (!parsed.ok) throw new Error(`Seed content.json tidak valid: ${parsed.error}`);
-  return { content: parsed.content, etag: SEED_ETAG, source: 'seed' };
+  return { content: parsed.content, etag: SEED_ETAG, source: 'seed', r2Present };
 }
 
 /**
@@ -75,22 +90,27 @@ async function readSeed(env: Env, origin: string, maxPhotos: number): Promise<St
  * dengan etag `"seed"`. Isi R2 yang rusak tidak menghasilkan error (dicatat sebagai peringatan).
  */
 export async function readContent(env: Env, origin: string): Promise<StoredContent> {
-  const maxPhotos = maxPhotosFrom(env);
   const object = await env.CMS_BUCKET.get(CONTENT_KEY);
   if (object) {
-    const parsed = parseContent(await object.text(), maxPhotos);
-    if (parsed.ok) return { content: parsed.content, etag: object.httpEtag, source: 'r2' };
+    const parsed = parseContent(await object.text(), READ_MAX_PHOTOS);
+    if (parsed.ok) return { content: parsed.content, etag: object.httpEtag, source: 'r2', r2Present: true };
     console.warn(JSON.stringify({ message: 'cms content in R2 unreadable, serving seed', key: CONTENT_KEY, reason: parsed.error }));
   }
-  return readSeed(env, origin, maxPhotos);
+  return readSeed(env, origin, object !== null);
 }
 
 function historyKey(id: string): string {
   return `${HISTORY_PREFIX}${id}.json`;
 }
 
-/** `savedAt` dari id riwayat, atau `null` bila id tidak berformat riwayat. */
-function savedAtFromId(id: string): string | null {
+const ISO_UTC_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+function isIsoTimestamp(value: unknown): value is string {
+  return typeof value === 'string' && ISO_UTC_RE.test(value) && !Number.isNaN(Date.parse(value));
+}
+
+/** Waktu pengarsipan dari id riwayat, atau `null` bila id tidak berformat riwayat. */
+function archivedAtFromId(id: string): string | null {
   const m = HISTORY_ID_RE.exec(id);
   return m ? `${m[1]}T${m[2]}:${m[3]}:${m[4]}.${m[5]}Z` : null;
 }
@@ -156,28 +176,32 @@ async function deleteKeys(env: Env, keys: string[]): Promise<void> {
  * per versi, agar jumlah subrequest terbatas); file riwayat lain yang lebih lama dihapus, sama seperti pemangkasan.
  */
 async function rebuildHistoryIndex(env: Env, reason: 'missing' | 'corrupt'): Promise<HistoryEntry[]> {
-  const found: Array<{ id: string; savedAt: string }> = [];
+  const found: Array<{ id: string; archivedAt: string }> = [];
   let cursor: string | undefined;
   for (let page = 0; page < HISTORY_LIST_MAX_PAGES; page++) {
     const listing = await env.CMS_BUCKET.list({ prefix: HISTORY_PREFIX, cursor });
     for (const object of listing.objects) {
       if (!object.key.endsWith('.json')) continue;
       const id = object.key.slice(HISTORY_PREFIX.length, -'.json'.length);
-      const savedAt = savedAtFromId(id);
-      if (savedAt) found.push({ id, savedAt });
+      const archivedAt = archivedAtFromId(id);
+      if (archivedAt) found.push({ id, archivedAt });
     }
     if (!listing.truncated) break;
     cursor = listing.cursor;
   }
   // Terbaru di depan; id dengan akhiran `-n` yang lebih besar ditulis belakangan dalam milidetik yang sama.
-  found.sort((a, b) => (a.savedAt === b.savedAt ? idSuffix(b.id) - idSuffix(a.id) : a.savedAt < b.savedAt ? 1 : -1));
+  found.sort((a, b) =>
+    a.archivedAt === b.archivedAt ? idSuffix(b.id) - idSuffix(a.id) : a.archivedAt < b.archivedAt ? 1 : -1,
+  );
 
   const max = maxHistoryFrom(env);
   const versions: HistoryEntry[] = [];
-  for (const { id, savedAt } of found.slice(0, max)) {
+  for (const { id, archivedAt } of found.slice(0, max)) {
     const object = await env.CMS_BUCKET.get(historyKey(id));
     if (!object) continue; // terhapus di tengah pemulihan
-    versions.push({ id, savedAt, photoIds: photoIdsOf(await object.text()) });
+    // File riwayat lama (tanpa metadata) memakai waktu pengarsipan sebagai perkiraan.
+    const stored = object.customMetadata?.savedAt;
+    versions.push({ id, savedAt: isIsoTimestamp(stored) ? stored : archivedAt, photoIds: photoIdsOf(await object.text()) });
   }
   await writeHistoryIndex(env, versions);
   await deleteKeys(env, found.slice(max).map((entry) => historyKey(entry.id)));
@@ -204,17 +228,21 @@ function uniqueHistoryId(base: string, taken: ReadonlySet<string>): string {
   }
 }
 
-/** Salin `text` (konten yang akan diganti) ke riwayat, catat di indeks, lalu pangkas ke `MAX_HISTORY`. */
-async function archiveText(env: Env, text: string): Promise<void> {
+/**
+ * Salin `text` (konten yang akan diganti, semula disimpan pada `savedAt`) ke riwayat, catat di indeks, lalu
+ * pangkas ke `MAX_HISTORY`.
+ */
+async function archiveText(env: Env, text: string, savedAt: string): Promise<void> {
   const index = await readHistoryIndex(env);
   const max = maxHistoryFrom(env);
-  const savedAt = new Date().toISOString();
-  const id = uniqueHistoryId(savedAt.replace(/:/g, '-'), new Set(index.map((entry) => entry.id)));
+  const id = uniqueHistoryId(new Date().toISOString().replace(/:/g, '-'), new Set(index.map((entry) => entry.id)));
   const all: HistoryEntry[] = [{ id, savedAt, photoIds: photoIdsOf(text) }, ...index];
   const kept = all.slice(0, max);
   const pruned = all.slice(max).filter((entry) => entry.id !== id);
 
-  if (max > 0) await env.CMS_BUCKET.put(historyKey(id), text, { httpMetadata: JSON_METADATA });
+  if (max > 0) {
+    await env.CMS_BUCKET.put(historyKey(id), text, { httpMetadata: JSON_METADATA, customMetadata: { savedAt } });
+  }
   await writeHistoryIndex(env, kept);
   await deleteKeys(env, pruned.map((entry) => historyKey(entry.id)));
 }
@@ -223,13 +251,18 @@ async function archiveText(env: Env, text: string): Promise<void> {
 export async function archiveCurrent(env: Env): Promise<void> {
   const current = await env.CMS_BUCKET.get(CONTENT_KEY);
   if (!current) return;
-  await archiveText(env, await current.text());
+  await archiveText(env, await current.text(), current.uploaded.toISOString());
 }
 
 /**
  * Simpan konten yang sudah divalidasi. `ifMatch` harus sama dengan etag yang akan dilaporkan `readContent`
  * (`"seed"` bila R2 kosong atau isinya rusak), selain itu 409. Versi lama masuk riwayat lebih dulu, lalu `put`
  * bersyarat etag objek yang dibaca, sehingga perubahan di antara baca dan tulis juga menghasilkan 409.
+ *
+ * Urutan arsip-lalu-tulis tidak pernah kehilangan versi. Harganya: bila `put` gagal (konflik atau error), versi
+ * yang sama bisa tercatat dua kali di riwayat. Dapat diterima untuk CMS satu pemilik (review Task 6).
+ * Simpan pertama di R2 kosong memakai `put` tanpa syarat: dua simpan pertama yang benar-benar bersamaan bisa
+ * saling menimpa. Syarat create-only (`If-None-Match: *`) belum terbukti di R2 produksi; diuji di Plan 5.
  */
 export async function writeContent(env: Env, content: PortfolioContent, ifMatch: string): Promise<WriteResult> {
   const current = await env.CMS_BUCKET.get(CONTENT_KEY);
@@ -238,11 +271,11 @@ export async function writeContent(env: Env, content: PortfolioContent, ifMatch:
   if (current) {
     currentText = await current.text();
     // Konten R2 yang rusak disajikan sebagai seed, jadi editor memegang etag `"seed"` untuknya.
-    if (parseContent(currentText, maxPhotosFrom(env)).ok) currentEtag = current.httpEtag;
+    if (parseContent(currentText, READ_MAX_PHOTOS).ok) currentEtag = current.httpEtag;
   }
   if (ifMatch !== currentEtag) return { ok: false, status: 409 };
 
-  if (currentText !== null) await archiveText(env, currentText);
+  if (current && currentText !== null) await archiveText(env, currentText, current.uploaded.toISOString());
   const written = await env.CMS_BUCKET.put(CONTENT_KEY, JSON.stringify(content, null, 2), {
     httpMetadata: JSON_METADATA,
     ...(current ? { onlyIf: { etagMatches: current.etag } } : {}),

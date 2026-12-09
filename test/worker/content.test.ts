@@ -1,11 +1,16 @@
 // test/worker/content.test.ts
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { env } from 'cloudflare:workers';
-import { beforeEach } from 'vitest';
-import { call, login, seedContent, resetBucket } from './helpers';
-import { afterEach, vi } from 'vitest';
+import { call, fakeAssets, login, ORIGIN, seedContent, resetBucket } from './helpers';
 import type { Env } from '../../worker/env';
-import { archiveCurrent, maxHistoryFrom, maxPhotosFrom, readHistoryIndex, writeContent } from '../../worker/lib/store';
+import {
+  archiveCurrent,
+  maxHistoryFrom,
+  maxPhotosFrom,
+  readContent,
+  readHistoryIndex,
+  writeContent,
+} from '../../worker/lib/store';
 beforeEach(resetBucket);
 
 async function save(body: unknown, ifMatch: string | null, cookie: string) {
@@ -167,6 +172,7 @@ describe('store', () => {
     expect(maxHistoryFrom(baseEnv({ MAX_HISTORY: '20' }))).toBe(20);
     expect(maxHistoryFrom(baseEnv({ MAX_HISTORY: 'sepuluh' }))).toBe(10);
     expect(maxHistoryFrom(baseEnv({ MAX_HISTORY: '1.5' }))).toBe(10);
+    expect(maxHistoryFrom(baseEnv({ MAX_HISTORY: '100' }))).toBe(20);
   });
   it('prunes to a smaller MAX_HISTORY from env', async () => {
     await putSeed();
@@ -189,16 +195,17 @@ describe('store', () => {
   it('same-millisecond archives get -1, -2 suffixes, newest first, also after a rebuild', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-09T10:00:00.000Z'));
-    await putSeed();
+    const put = await putSeed();
     for (let i = 0; i < 3; i++) await archiveCurrent(baseEnv());
     const ids = ['2026-12-09T10-00-00.000Z-2', '2026-12-09T10-00-00.000Z-1', '2026-12-09T10-00-00.000Z'];
     const index = await readHistoryIndex(baseEnv());
     expect(index.map((e) => e.id)).toEqual(ids);
-    expect(index[0].savedAt).toBe('2026-12-09T10:00:00.000Z');
+    // savedAt = kapan versi itu disimpan ke R2, bukan kapan diarsipkan (review Task 6).
+    expect(index[0].savedAt).toBe(put.uploaded.toISOString());
     await env.CMS_BUCKET.put('cms/history/index.json', '{"versions":[{"id":"../x"}]}');
     const rebuilt = await readHistoryIndex(baseEnv());
     expect(rebuilt.map((e) => e.id)).toEqual(ids);
-    expect(rebuilt[0]).toMatchObject({ savedAt: '2026-12-09T10:00:00.000Z' });
+    expect(rebuilt[0]).toMatchObject({ savedAt: put.uploaded.toISOString() });
     expect(rebuilt[0].photoIds).toContain('ph-demo-hero01');
   });
   it('writeContent: 409 when R2 changes between read and put', async () => {
@@ -212,7 +219,7 @@ describe('store', () => {
         const text = await obj.text();
         raced = true;
         await real.put(key, 'diubah tab lain');
-        return { key, etag: obj.etag, httpEtag: obj.httpEtag, text: async () => text };
+        return { key, etag: obj.etag, httpEtag: obj.httpEtag, uploaded: obj.uploaded, text: async () => text };
       },
       put: (...args: any[]) => (real.put as any)(...args),
       list: (opts: any) => real.list(opts),
@@ -222,6 +229,10 @@ describe('store', () => {
     const result = await writeContent(baseEnv({ CMS_BUCKET: racing }), seedContent(), first.httpEtag);
     expect(result).toEqual({ ok: false, status: 409 });
     expect(await (await real.get('cms/content.json'))!.text()).toBe('diubah tab lain');
+    // Arsip-lalu-tulis: versi yang dibandingkan tetap ada di riwayat walau put gagal (tidak ada versi hilang).
+    const [entry] = await readHistoryIndex(baseEnv());
+    expect(entry.savedAt).toBe(first.uploaded.toISOString());
+    expect(JSON.parse(await (await real.get(`cms/history/${entry.id}.json`))!.text()).hero.tagline).toBe('awal');
   });
   it('writeContent stores 2-space JSON with no-store', async () => {
     const result = await writeContent(baseEnv(), seedContent(), '"seed"');
@@ -229,5 +240,86 @@ describe('store', () => {
     const obj = (await env.CMS_BUCKET.get('cms/content.json'))!;
     expect(obj.httpMetadata!.cacheControl).toBe('no-store');
     expect(await obj.text()).toBe(JSON.stringify(seedContent(), null, 2));
+  });
+});
+
+describe('review fixes (Task 6)', () => {
+  it('a weakened W/ etag from the edge still saves; etag is mirrored in X-Content-Etag', async () => {
+    const got = await call('/api/cms/content');
+    expect(got.headers.get('X-Content-Etag')).toBe(got.headers.get('ETag'));
+    const cookie = await login();
+    const first = await save(seedContent(), 'W/"seed"', cookie);
+    expect(first.status).toBe(200);
+    const live = await call('/content.json');
+    expect(live.headers.get('X-Content-Etag')).toBe(((await first.json()) as any).etag);
+    expect((await save(seedContent(), `W/${live.headers.get('ETag')}`, cookie)).status).toBe(200);
+  });
+  it('MAX_PHOTOS below the photo count never breaks the live site', async () => {
+    const few = { MAX_PHOTOS: '5' };
+    const seedRes = await call('/content.json', {}, few);
+    expect(seedRes.status).toBe(200);
+    expect(seedRes.headers.get('X-Content-Source')).toBe('seed');
+    await putSeed('banyak foto');
+    const r2Res = await call('/content.json', {}, few);
+    expect(r2Res.headers.get('X-Content-Source')).toBe('r2');
+    expect(((await r2Res.json()) as any).hero.tagline).toBe('banyak foto');
+  });
+  it('the quota still applies when saving over R2 content', async () => {
+    const put = await putSeed('awal');
+    const r = await call('/api/cms/content', { method: 'POST', headers: { Cookie: await login(), 'Content-Type': 'application/json', 'If-Match': put.httpEtag }, body: JSON.stringify(seedContent()) }, { MAX_PHOTOS: '5' });
+    expect(r.status).toBe(422);
+  });
+  it('R2 content from a newer schema falls back to seed', async () => {
+    const c: any = seedContent(); c.schemaVersion = 2;
+    await env.CMS_BUCKET.put('cms/content.json', JSON.stringify(c));
+    expect((await call('/content.json')).headers.get('X-Content-Source')).toBe('seed');
+  });
+  it('readContent reports whether cms/content.json exists, even when unreadable', async () => {
+    const withAssets = baseEnv({ ASSETS: fakeAssets() });
+    expect(await readContent(withAssets, ORIGIN)).toMatchObject({ source: 'seed', r2Present: false });
+    await env.CMS_BUCKET.put('cms/content.json', '{"rusak":');
+    expect(await readContent(withAssets, ORIGIN)).toMatchObject({ source: 'seed', r2Present: true });
+    await putSeed();
+    expect(await readContent(withAssets, ORIGIN)).toMatchObject({ source: 'r2', r2Present: true });
+  });
+  it('a rebuild keeps the newest MAX_HISTORY files and deletes the older ones', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    await putSeed();
+    for (let i = 0; i < 4; i++) {
+      vi.setSystemTime(new Date(Date.UTC(2026, 11, 9, 10, i)));
+      await archiveCurrent(baseEnv());
+    }
+    vi.useRealTimers();
+    await env.CMS_BUCKET.put('cms/history/index.json', 'rusak');
+    const kept = await readHistoryIndex(baseEnv({ MAX_HISTORY: '2' }));
+    expect(kept.map((e) => e.id)).toEqual(['2026-12-09T10-03-00.000Z', '2026-12-09T10-02-00.000Z']);
+    const keys = (await env.CMS_BUCKET.list({ prefix: 'cms/history/' })).objects.map((o) => o.key).sort();
+    expect(keys).toEqual(['cms/history/2026-12-09T10-02-00.000Z.json', 'cms/history/2026-12-09T10-03-00.000Z.json', 'cms/history/index.json']);
+  });
+  it('a history file that disappears during a rebuild is skipped', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    await putSeed();
+    for (let i = 0; i < 3; i++) {
+      vi.setSystemTime(new Date(Date.UTC(2026, 11, 9, 11, i)));
+      await archiveCurrent(baseEnv());
+    }
+    vi.useRealTimers();
+    await env.CMS_BUCKET.put('cms/history/index.json', 'rusak');
+    const real = env.CMS_BUCKET;
+    const gone = 'cms/history/2026-12-09T11-01-00.000Z.json';
+    const vanishing: any = {
+      get: async (key: string) => (key === gone ? null : real.get(key)),
+      put: (...args: any[]) => (real.put as any)(...args),
+      list: (opts: any) => real.list(opts),
+      delete: (keys: any) => real.delete(keys),
+      head: (key: string) => real.head(key),
+    };
+    const rebuilt = await readHistoryIndex(baseEnv({ CMS_BUCKET: vanishing }));
+    expect(rebuilt.map((e) => e.id)).toEqual(['2026-12-09T11-02-00.000Z', '2026-12-09T11-00-00.000Z']);
+  });
+  it('an old history file without savedAt metadata falls back to its archive time', async () => {
+    await env.CMS_BUCKET.put('cms/history/2026-12-01T08-30-00.000Z.json', JSON.stringify(seedContent()));
+    const [entry] = await readHistoryIndex(baseEnv());
+    expect(entry).toMatchObject({ id: '2026-12-01T08-30-00.000Z', savedAt: '2026-12-01T08:30:00.000Z' });
   });
 });
