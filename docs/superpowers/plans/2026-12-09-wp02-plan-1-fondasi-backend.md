@@ -734,6 +734,15 @@ describe('upload', () => {
   - `POST /api/cms/reset` (auth, JSON `{ confirm: 'RESET' }`, selain itu 400 `'Ketik RESET untuk konfirmasi.'`) → `archiveCurrent`, lalu: **bila `cms/starter.json` ada di R2** (konten awal klien yang ditulis `client:new`, PRD §12.4 langkah 7) dan lolos migrasi + validasi, tulis isinya sebagai `cms/content.json` dan kembalikan `{ ok: true, etag: <etag baru> }`; **bila tidak ada**, hapus `cms/content.json` dan kembalikan `{ ok: true, etag: '"seed"' }`. File di `images/uploads/` tidak disentuh. Tambahkan tes untuk kedua jalur. (Keputusan owner 2026-12-09: tidak ada situs demo, jadi reset di situs klien tidak boleh mengembalikan persona Raka.)
   - `GET /api/cms/history` (auth) → `{ versions: Array<{ id: string; savedAt: string }> }`; `GET /api/cms/history/<id>` (auth, id `^[0-9T.Z-]{20,40}$`) → isi konten versi itu, atau 404. **Router Task 5 hanya mencocokkan path persis** (`CMS_ROUTES` di `worker/index.ts`): Task 8 menambahkan pencocokan untuk `/api/cms/history/<id>` dengan tetap mempertahankan 405 + `Allow` dan HEAD lewat handler GET.
 
+- **Diperbarui saat implementasi dan review Task 8 (2026-12-10), menggantikan teks di atas bila bertentangan:**
+  - `readContent` mencari cadangan berurutan: `cms/content.json` (valid) → `cms/starter.json` dari R2 (valid) → seed bawaan. Cadangan starter melaporkan etag `"seed"` dan `X-Content-Source: starter`. Alasannya keputusan owner: persona demo tidak boleh pernah tampil di situs klien. `GET /` dan `/content.json` tetap satu `get` R2 pada jalur normal.
+  - Reset: starter valid → arsipkan, tulis starter sebagai `cms/content.json` dengan `onlyIf: { etagMatches }` (konflik → 409 `'Konten diubah di tempat lain. Muat ulang?'`); starter ada tapi rusak → 409 `'Konten awal situs tidak terbaca. Hubungi pengelola situs.'` tanpa perubahan apa pun; tanpa starter → arsipkan, cek etag dengan `head`, lalu hapus `cms/content.json`.
+  - Media list: `items[]` mencakup id dengan file parsial (sm/md tanpa lg), tiap item `{ id, files, bytes, referenced, historyOnly }`; `referenced` juga menghitung foto di starter; `count` = jumlah id yang punya file lg (aturan yang sama dengan kuota upload); tambahan `truncated`, `contentReadable`, `starterReadable` untuk peringatan di UI Plan 4.
+  - Media delete: 409 juga bila `cms/starter.json` ada tapi bukan JSON yang bisa dibaca (`'Konten awal situs tidak terbaca. Perbaiki dulu sebelum menghapus foto.'`); id dari listing yang terpotong batas halaman dianggap belum terlihat.
+  - Riwayat: id divalidasi dengan predikat format riwayat milik `store.ts` (lebih ketat dari regex di atas), 404 `'Versi riwayat tidak ditemukan.'`.
+  - Foto: `If-None-Match` (termasuk `W/` dan daftar berkoma) → 304; `*` memakai `head()`; `Content-Type` hanya `image/webp` atau `image/jpeg`.
+  - Batas subrequest Free (50): kasus terburuk media list, media delete, dan reset diuji ≤ 45 dengan `MAX_HISTORY=20`.
+
 - [ ] **Step 1: Tulis tes yang gagal**
 
 ```ts
