@@ -12,7 +12,8 @@
     "test": "npm run test:unit && npm run test:worker",
     "test:unit": "vitest run -c vitest.config.ts",
     "test:worker": "vitest run -c vitest.workers.config.ts",
-    "demo:build": "node scripts/make-demo.mjs"
+    "demo:build": "node scripts/make-demo.mjs",
+    "cf-typegen": "wrangler types worker/worker-configuration.d.ts --strict-vars=false --env-interface WranglerEnv"
   },
   "dependencies": {
     "gsap": "^3.13.0",
@@ -23,7 +24,6 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",
     "@cloudflare/vitest-plugin": "^1.11.1",
-    "@cloudflare/workers-types": "^5.20261207.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

@@ -29,6 +29,8 @@
 - Batas: seri 8, stat 4, paket 4, foto marquee 36, foto total = `MAX_PHOTOS` (default 200) (PRD §10.2).
 - Skrip harus jalan di PowerShell Windows: pakai Node, bukan bash (PRD §5).
 - Penggunaan GSAP: versi ≥ 3.13 (PRD §5).
+- **`@cloudflare/vite-plugin` ditahan di `^1.72.x`** (keputusan setelah review Task 1, 2026-12-09). Versi 2.x menolak `wrangler.toml` dan meminta migrasi `npx cf migrate` ke `cloudflare.config.ts`. Jalur 1.x tidak menerima perbaikan lagi dan membawa wrangler/miniflare-nya sendiri, jadi **migrasi ke 2.x wajib dilakukan sebelum skrip deploy Plan 5 ditulis**, supaya skrip itu langsung memakai format config akhir.
+- Tipe Worker dibuat dengan `npm run cf-typegen` (output `worker/worker-configuration.d.ts`, di-commit, interface global `WranglerEnv`). Jalankan ulang setiap kali `wrangler.toml` berubah, **tanpa** `.dev.vars` di folder, agar hasilnya sama dengan CI.
 
 ## Review Focus
 
@@ -947,7 +949,7 @@ Salin `.dev.vars.example` ke `.dev.vars` dan isi nilainya. Run: `npm run dev`, l
 - `curl -s -o NUL -w "%{http_code}" http://127.0.0.1:5173/images/demo/ph-demo-hero01-md.webp` → `200`.
 - Buka `http://127.0.0.1:5173/` di browser: nama "RAKA PRADIPTA" dan foto placeholder hero tampil, tanpa error CSP di console.
 - `curl -s http://127.0.0.1:5173/admin -D -` → ada header `X-Robots-Tag: noindex`.
-- `npm run build` → sukses. Cari passcode di bundle: `Select-String -Path dist\**\*.js -Pattern "passcode-lokal|nadia2026"` → tidak ada hasil.
+- `npm run build` → sukses. Cari passcode di bundle: `Select-String -Path dist\**\*.js -Pattern "passcode-lokal|cmsPasscode"` → tidak ada hasil.
 
 - [ ] **Step 6: Tulis `README.md`**
 

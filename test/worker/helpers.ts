@@ -74,7 +74,7 @@ export async function call(path: string, init: RequestInit = {}, overrides: Part
   const method = (init.method ?? 'GET').toUpperCase();
   if (method !== 'GET' && !headers.has('Origin')) headers.set('Origin', ORIGIN);
   const request = new Request(ORIGIN + path, { ...init, headers });
-  const testEnv: Env = { ...(env as unknown as Env), ASSETS: fakeAssets(), ...overrides };
+  const testEnv: Env = { ...(env as Env), ASSETS: fakeAssets(), ...overrides };
   const ctx = createExecutionContext();
   const response = await worker.fetch(request, testEnv, ctx);
   await waitOnExecutionContext(ctx);
