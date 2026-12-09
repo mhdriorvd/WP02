@@ -301,7 +301,7 @@ Breakpoint: mobile < 768 px, tablet 768–1023 px, desktop ≥ 1024 px. "Desktop
 
 ### 9.1 Global: navbar, scroll, kursor [REKOMENDASI]
 - **Navbar**: kiri nama fotografer (teks); kanan menu Karya, Galeri, Tentang, Layanan, Kontak (hanya bagian yang tampil) dan tombol "Hubungi" (aksen, membuka WhatsApp).
-  - Transparan di atas hero. Setelah hero terlewati, latarnya `--bg` dengan opacity 90% (tanpa `backdrop-filter` blur di mobile karena berat).
+  - Transparan di atas hero. Setelah hero terlewati, latarnya `--bg` dengan opacity 92%, tanpa `backdrop-filter` blur di perangkat apa pun (lebih ringan dan sesuai DESIGN.md §4).
   - Tersembunyi saat scroll ke bawah, muncul saat scroll ke atas (`translateY`), dan selalu muncul bila mendapat fokus keyboard.
   - Mobile: tombol menu membuka overlay layar penuh berisi link besar (font display) yang muncul bergiliran (stagger). Focus trap memakai `useModalDialog`, Esc menutup, Lenis berhenti.
   - Scroll-spy untuk menu aktif memakai ulang logika di `App.tsx` WP01.
@@ -360,6 +360,7 @@ Parallax cards diminta owner [OWNER]; susunan per seri dengan horizontal pinned 
   - Hover: gambar `scale 1.03` dan efek C (tilt 3D halus, label kursor "LIHAT"). Judul tidak berubah warna.
   - **CTA kecil di ujung trek** menuju `#gallery`, sebagai penutup perjalanan horizontal [USUL-OK].
   - Klik, Enter, atau Space pada kartu membuka viewer seri (di bawah).
+  - **Keyboard**: saat Tab memfokuskan kartu yang berada di luar layar, halaman digulir (lewat Lenis) ke posisi trek yang memperlihatkan kartu itu, dihitung dari offset kartu di trek. Fokus tidak boleh berada di luar layar.
   - Bila jumlah kartu membuat panjang trek kurang dari 1,5× lebar viewport, bagian tidak di-pin dan tampil sebagai grid.
 - **Tablet, mobile, atau perangkat sentuh**: tanpa pin. Carousel horizontal native dengan `scroll-snap-type: x mandatory`, kartu 80vw, teks mono "Geser →". Kartu fade-up saat masuk.
   - **Parallax versi ringan** [OWNER: "di HP pakai versi ringan"]: gambar di dalam setiap kartu sedikit lebih besar dari bingkainya (110%) dan bergeser `xPercent -5 → 5` mengikuti posisi kartu saat carousel digeser (dibaca dari `scrollLeft` carousel, satu listener `scroll` pasif + rAF, hanya `transform`). Ditambah geser vertikal halus `yPercent -4 → 4` saat bagian Karya melintas di layar (scroll halaman). Aktif hanya saat bagian terlihat (IntersectionObserver). Bila trace di perangkat referensi menunjukkan frame di bawah 50 fps, matikan komponen vertikalnya dulu.

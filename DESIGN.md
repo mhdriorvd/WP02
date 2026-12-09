@@ -62,10 +62,11 @@ Alasan: aksen yang muncul di mana-mana berhenti menjadi aksen. Angka statistik, 
 
 - **Sudut 0–2 px** di semua elemen. Alasan: tepi tajam seperti cetakan foto. Satu-satunya pengecualian adalah foto hero yang membulat sedikit saat efek A berjalan, karena itu bagian dari gerak.
 - **Tanpa shadow.** Kedalaman hanya dari beda warna permukaan (`--bg` → `--surface`). Alasan: shadow lembut ala SaaS bertentangan dengan karakter cetak.
-- **Tanpa** glassmorphism, gradasi warna-warni, glow, grid latar, atau orb. Satu-satunya gradasi adalah scrim hitam di bawah foto hero, yang fungsinya menjaga teks terbaca.
+- **Tanpa** glassmorphism (termasuk navbar: latarnya `--bg` 92% solid, tanpa `backdrop-filter` di perangkat apa pun), gradasi warna-warni, glow, grid latar, atau orb. Satu-satunya gradasi adalah scrim hitam di bawah foto hero, yang fungsinya menjaga teks terbaca.
 - **Film grain statis**: satu lapisan `position: fixed`, tile ≤ 15 KB, opacity 0,05–0,08, **tidak bergetar** di perangkat apa pun. Alasan: grain bagian dari identitas film, tapi grain bergetar adalah gerak dekoratif tanpa henti yang juga memakan CPU. Grain tidak tampil di atas lightbox atau viewer.
 - **Badge/pill:** tidak ada. Label di atas nama hero ("Fotografer wedding & potret, Bandung") adalah **teks mono biasa**. Ia dipertahankan karena memuat informasi yang tidak ada di nama.
-- **Ikon:** hanya ikon UI fungsional (menu, tutup, panah viewer, play/pause, WA/IG/email), dengan stroke dan ukuran yang seragam. Tanpa ikon dekoratif dan **tanpa emoji** di UI publik maupun CMS.
+- **Ikon:** hanya ikon UI fungsional (menu, tutup, panah viewer, play/pause, WA/IG/email). Set-nya SVG inline sendiri (turunan `Icons.tsx` WP01), stroke 1,5 px dengan ujung dan sambungan siku (`stroke-linecap: square`, `stroke-linejoin: miter`). Alasan: sudut tajam yang sama dengan bentuk elemen lain, jadi tidak mengimpor `lucide-react` atau pustaka ikon bulat lain. Tanpa ikon dekoratif dan **tanpa emoji** di UI publik maupun CMS.
+- **Titik status:** tidak ada. Label ketersediaan ("Menerima jadwal 2027") cukup berupa teks mono, tanpa titik hijau berdenyut.
 - **Panah di tombol:** hanya bila menunjuk arah nyata (misalnya "Geser" di carousel, navigasi viewer). Tidak dipasang sebagai hiasan di setiap CTA.
 
 ## 5. Pola halaman dan komposisi per bagian
@@ -84,7 +85,8 @@ Alasan: aksen yang muncul di mana-mana berhenti menjadi aksen. Angka statistik, 
 | Footer | Satu baris: nama, ©tahun, menu ringkas, "Kembali ke atas", catatan demo | Tidak ada |
 
 - Tidak ada bagian berpola "judul di tengah + grid kartu seragam". Pengecualian lama untuk Layanan **dihapus**.
-- Layanan: label sorotan ("Paling dipilih") tersedia sebagai opsi CMS, tetapi **mati di demo**. Alasan: sorotan di paket tengah adalah pola template yang paling dikenali. Pembeli boleh menyalakannya bila memang ada paket yang paling sering dipesan.
+- Layanan: jumlah paket mengikuti layanan yang benar-benar dijual (1–4), tidak dipaksa tiga. Label sorotan ("Paling dipilih") tersedia sebagai opsi CMS, tetapi **mati di demo**. Alasan: sorotan di paket tengah adalah pola template yang paling dikenali. Pembeli boleh menyalakannya bila memang ada paket yang paling sering dipesan.
+- **Navigasi dan CTA tidak pernah buntu.** Menu navbar hanya memuat bagian yang tampil. CTA yang bagian tujuannya disembunyikan ikut disembunyikan (contoh: CTA ujung trek Karya hilang bila Galeri disembunyikan; "Lihat karya" di hero hilang bila Karya disembunyikan). Pengecualian: CTA kontak punya urutan cadangan WhatsApp → email → `#contact`.
 - Spacing memakai skala 4 px (4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160). Padding vertikal bagian **berbeda-beda** sesuai komposisi, tidak satu nilai untuk semua.
 
 ## 6. Gerak
@@ -92,17 +94,29 @@ Alasan: aksen yang muncul di mana-mana berhenti menjadi aksen. Angka statistik, 
 Prinsip PRD §8.4 tetap berlaku: foto selalu menang, reveal sekali saja, gerak berulang hanya `transform`/`opacity`, easing berat (`power4.out`, `expo.inOut`) tanpa bounce, satu `gsap.matchMedia()` per komponen (desktop penuh / mobile ringan / reduced motion), dan semuanya dibersihkan saat unmount.
 
 Aturan tambahan:
-1. **Tidak ada gerak tanpa henti tanpa pemicu.** Indikator "SCROLL" berhenti setelah scroll pertama. Grain statis. Marquee tetap berjalan karena itu fungsinya, dan tombol pause-nya wajib terlihat.
-2. **Magnetic maksimal 2 elemen per layar:** tombol WhatsApp dan tautan Instagram di Kontak. Email dan tombol lain tidak. Alasan: bila semuanya magnetic, tidak ada lagi yang terasa istimewa.
-3. **Split text hanya untuk judul ≤ 8 kata** dan nama hero. Tidak untuk paragraf. Alasan: paragraf yang muncul per baris memperlambat pembaca.
-4. **Mobile memakai versi ringan**, dengan amplitudo sekitar setengah desktop. Parallax kartu Karya tetap ada di HP (permintaan owner).
-5. **Reduced motion:** semuanya statis dan tampil dalam keadaan akhir.
+
+1. **Satu gerak utama per bagian** (kolom "Gerak utama" di §5). Elemen pendukung tenang: muncul sekali atau diam. Alasan: bila semua bergerak, tidak ada yang jadi pusat perhatian.
+2. **Tidak ada gerak tanpa henti tanpa pemicu.** Indikator "SCROLL" berhenti setelah scroll pertama. Grain statis. Marquee tetap berjalan karena itu fungsinya, dan tombol pause-nya wajib terlihat.
+3. **Magnetic maksimal 2 elemen per layar:** tombol WhatsApp dan tautan Instagram di Kontak. Email dan tombol lain tidak. Alasan: bila semuanya magnetic, tidak ada lagi yang terasa istimewa.
+4. **Split text hanya untuk judul ≤ 8 kata** dan nama hero. Tidak untuk paragraf. Alasan: paragraf yang muncul per baris memperlambat pembaca.
+5. **Mobile memakai versi ringan**, dengan amplitudo sekitar setengah desktop. Parallax kartu Karya tetap ada di HP (permintaan owner).
+6. **Reduced motion:** semuanya statis dan tampil dalam keadaan akhir.
 
 Efek khas yang disetujui: A (hero tertutup tirai), B (galeri bereaksi pada kecepatan scroll), C (tilt dan label "LIHAT" di kartu Karya), D (nomor bagian odometer), E (judul Kontak dari outline menjadi penuh), F (**foto kartu Karya membesar mulus menjadi viewer seri** dengan GSAP Flip, bukan popup yang muncul tiba-tiba). Detail teknis ada di PRD §8.5, §9 dan Plan 3.
 
 Ditolak dari database: filter sepia, VHS dan light leak (warna foto fotografer tidak boleh diubah), serta brutalism tanpa transisi (bertentangan dengan target efek yang terasa).
 
-## 7. Teks (UI dan demo)
+## 7. Aksesibilitas, keadaan, dan performa
+
+- Lebar minimum 360 px tanpa overflow horizontal, kecuali carousel Karya dan marquee yang memang horizontal.
+- Skip link adalah elemen fokus pertama. Ring fokus mengikuti §2 dan tidak pernah dihapus.
+- **Trek Karya yang di-pin wajib bisa dipakai dengan keyboard:** saat Tab memfokuskan kartu yang berada di luar layar, halaman digulir ke posisi trek yang memperlihatkan kartu itu. Tanpa ini, fokus "hilang" ke luar layar.
+- Kontras: teks ≥ 4,5:1 (`--muted` di atas `--bg` ≈ 6,6:1, di atas `--surface` ≈ 5,8:1). Target sentuh ≥ 44 px.
+- Semua `<img>` punya `width`/`height` dari data konten (`w`/`h`) sehingga tidak ada pergeseran layout. Foto hero ada di HTML dengan `fetchpriority="high"`, tidak lazy.
+- Foto yang belum atau gagal dimuat menampilkan warna dominannya dengan alt text tetap ada. Tidak ada spinner kosong di situs publik.
+- Tidak ada skrip pihak ketiga yang memblokir render. Bila nanti ada analitik, wajib `defer`.
+
+## 8. Teks (UI dan demo)
 
 - Bahasa Indonesia yang wajar, dan di demo memakai sudut pandang orang pertama fotografer.
 - **Tanpa em dash.** Pakai titik, koma, atau titik dua.
@@ -111,7 +125,7 @@ Ditolak dari database: filter sepia, VHS dan light leak (warna foto fotografer t
 - **Angka hanya yang nyata.** Situs demo boleh menampilkan statistik contoh karena footer-nya berbunyi "Situs demo: nama, foto, dan angka adalah contoh." Saat `client:new`, statistik dikosongkan dan bagian stat tersembunyi sampai pembeli mengisi angka aslinya.
 - Sumber teks demo: `docs/superpowers/specs/2026-12-09-wp02-demo-copy.md` (dibuat setelah owner menyetujui draf).
 
-## 8. CMS
+## 9. CMS
 
 - **Navigasi berkelompok**, bukan 13 baris datar:
   - *Halaman:* Hero, Tentang, Karya, Galeri, Layanan, Kontak
@@ -119,13 +133,13 @@ Ditolak dari database: filter sepia, VHS dan light leak (warna foto fotografer t
   - *Situs:* Identitas & SEO, Tampilan
   - *Bantuan & Sistem:* Panduan, Cadangan & Reset
 
-  Di HP, navigasi menjadi panel (sheet) yang dibuka lewat tombol.
+  Item aktif ditandai teks `--text` tebal dan garis 2 px di sisi kiri. Garis ini menandai keadaan nyata, bukan hiasan. Sidebar desktop tidak bisa diciutkan karena 11 tujuan masih muat. Di HP, navigasi menjadi panel (sheet) yang dibuka lewat tombol bertuliskan "Menu" dengan `aria-expanded`; Esc dan tombol tutup menutupnya, dan fokus kembali ke tombol pemicu.
 - **Beranda adalah daftar tugas berikutnya**, misalnya "Masih ada 18 foto demo. Ganti dengan karyamu.", bukan deretan kartu statistik. Alasan: pembeli membuka CMS untuk tahu apa yang harus dikerjakan, bukan untuk membaca angka.
 - **Placeholder jujur**: "Nama lengkap", "email@contoh.com". Tidak ada data palsu yang tampak seperti isian sungguhan.
 - **Setiap keadaan kosong, memuat, dan error** menyebut penyebab dan langkah berikutnya, misalnya "Foto gagal diunggah karena lebih dari 50 MB. Ekspor ulang dengan ukuran lebih kecil, lalu coba lagi."
 - Tampilan CMS memakai token yang sama (gelap, sudut tajam, tanpa shadow). Aksen hanya untuk tombol **Simpan**. Target sentuh ≥ 44 px, dan semua layar nyaman di lebar 360 px.
 
-## 9. Gerbang sebelum serah terima
+## 10. Gerbang sebelum serah terima
 
 1. Prototipe "uji rasa" Plan 2 (Preloader, Hero efek A, Karya, Galeri efek B) disetujui owner di laptop dan HP.
 2. Audit `/antislop-ui` dan Delivery Gate antislop lolos.
