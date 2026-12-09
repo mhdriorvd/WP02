@@ -1,9 +1,15 @@
 // test/shared/seed.test.ts
 import { it, expect } from 'vitest';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { validateContent, photoVariantUrl } from '../../shared';
 const seed = JSON.parse(readFileSync('public/content.json', 'utf8'));
 it('seed is valid', () => expect(validateContent(seed)).toMatchObject({ ok: true }));
+// Tes tambahan: seed tidak berubah saat melewati validator (tanpa spasi yang dipangkas dsb.).
+it('seed is a validator fixed point', () => expect(validateContent(seed)).toEqual({ ok: true, content: seed }));
+it('demo folder holds exactly the seed variants', () => {
+  const expected = seed.photos.flatMap((p: any) => (['sm', 'md', 'lg'] as const).map((v) => photoVariantUrl(p, v, '').split('/').pop())).sort();
+  expect(readdirSync('public/images/demo').sort()).toEqual(expected);
+});
 it('seed meets acceptance demo minimum (PRD §13)', () => {
   expect(seed.work.series.length).toBeGreaterThanOrEqual(4);
   expect(seed.photos.filter((p: any) => p.inMarquee).length).toBeGreaterThanOrEqual(24);

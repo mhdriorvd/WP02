@@ -23,7 +23,7 @@
 - Ukuran JSON konten maksimal `512 * 1024` byte (PRD §10.2).
 - Upload: lg ≤ 4 MB, md ≤ 1,5 MB, sm ≤ 300 KB; magic byte harus cocok dengan `ext`; id server `ph-<12 hex>`; `Cache-Control: public, max-age=31536000, immutable` (PRD §10.4).
 - **Key R2 foto = path tanpa slash depan**: `images/uploads/ph-<12hex>-<sm|md|lg>.<webp|jpg>`. Ini menyelesaikan beda antara PRD §10.4 (`uploads/…`) dan §5.1 (key sama dengan path, agar custom domain `img.<domain>` bisa menyajikan langsung). Konsekuensinya, custom domain R2 juga membuka `cms/content.json` dan `cms/history/*`. Itu aman karena konten tidak berisi rahasia (passcode tidak pernah disimpan di konten).
-- **Flake lingkungan yang dikenal:** `npm run test:unit` kadang gagal sebelum tes berjalan dengan `Vitest failed to find the current suite` / "Tests no tests", biasanya pada run pertama setelah file diubah. Pemicu yang terbukti (2026-12-09): menjalankan tes bergantian dari PowerShell (cwd `c:\\…`) dan Git Bash (cwd `C:/…`); beberapa run setelah pindah shell gagal, lalu pulih sendiri. Mematikan `fsModuleCache` tidak menolong. **Jalankan semua perintah npm/tes dari Bash saja.** Bila tetap muncul, jalankan ulang sampai dua kali; bila lolos, itu bukan kegagalan kode.
+- **Flake lingkungan yang dikenal:** `npm run test:unit` kadang gagal sebelum tes berjalan dengan `Vitest failed to find the current suite` / "Tests no tests", biasanya pada run pertama setelah file diubah. Pemicu yang terbukti (2026-12-09): menjalankan tes bergantian dari PowerShell (cwd `c:\\…`) dan Git Bash (cwd `C:/…`); beberapa run setelah pindah shell gagal, lalu pulih sendiri. Mematikan `fsModuleCache` tidak menolong. Juga muncul 2–3 run setelah file atau tsconfig berubah, lalu pulih sendiri (Vitest 5.1.2, versi stabil terbaru). **Jalankan semua perintah npm/tes dari Bash saja.** Bila muncul, jalankan ulang sampai tiga kali; bila lolos, itu bukan kegagalan kode.
 - `IMAGE_BASE_URL` hanya dipakai untuk `src` yang diawali `/images/uploads/`; foto demo (`/images/demo/`) selalu dari origin situs (PRD §5.1).
 - Riwayat: `MAX_HISTORY` dari env (10 di Free); indeks di `cms/history/index.json` (PRD §5.1 aturan 4, §10.8).
 - Pesan error API untuk pengguna berbahasa Indonesia (PRD §10.2).
@@ -63,7 +63,7 @@ Berlaku untuk semua kode di `worker/` (Task 5–9). Implementer **dan** reviewer
 
 ```
 WP02/
-  package.json, tsconfig.json, tsconfig.worker.json, vite.config.ts,
+  package.json, tsconfig.json, tsconfig.worker.json, tsconfig.test.json, vite.config.ts,
   vitest.config.ts (unit: shared + src/lib), vitest.workers.config.ts (Worker),
   wrangler.toml, .gitignore, .dev.vars.example, index.html, README.md
   shared/
@@ -132,7 +132,7 @@ Salin lima file "copy apa adanya" dari WP01. Jangan salin `functions/`, `src/com
 - dependencies: `gsap ^3.13.0`, `lenis ^1.2.3`, `react ^19.0.0`, `react-dom ^19.0.0`.
 - devDependencies: `@cloudflare/vite-plugin`, `@cloudflare/vitest-plugin`, `@cloudflare/workers-types`, `wrangler`, `vitest` (`^4.1` atau `^5`, sesuai peerDependency `@cloudflare/vitest-plugin`), `@vitejs/plugin-react`, `@tailwindcss/vite`, `tailwindcss ^4`, `typescript ^5.8`, `vite` (major yang diminta `@cloudflare/vite-plugin`; boleh naik dari 6 bila wajib), `@types/react`, `@types/react-dom`, `sharp`.
 - scripts:
-  `dev: "vite"`, `preview: "vite preview"`, `deploy: "wrangler deploy"`, `typecheck: "tsc -p tsconfig.json && tsc -p tsconfig.worker.json"`, `build: "npm run typecheck && vite build"`, `test: "npm run test:unit && npm run test:worker"`, `test:unit: "vitest run -c vitest.config.ts"`, `test:worker: "vitest run -c vitest.workers.config.ts"`, `demo:build: "node scripts/make-demo.mjs"`.
+  `dev: "vite"`, `preview: "vite preview"`, `deploy: "wrangler deploy"`, `typecheck: "tsc -p tsconfig.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.test.json"` (yang ketiga ditambahkan di Task 4), `build: "npm run typecheck && vite build"`, `test: "npm run test:unit && npm run test:worker"`, `test:unit: "vitest run -c vitest.config.ts"`, `test:worker: "vitest run -c vitest.workers.config.ts"`, `demo:build: "node scripts/make-demo.mjs"`.
 
 Run: `npm install`. Expected: selesai tanpa error peer dependency.
 
@@ -984,6 +984,15 @@ git commit -m "feat(app): inline content loader, stub app, README"
 ```
 
 ---
+
+## Catatan untuk Plan 2–5 (dari review Plan 1)
+
+- **Stat:** akhiran disimpan tanpa spasi; renderer: `/^\p{L}/u.test(suffix) ? value + '\u00A0' + suffix : value + suffix`. CMS (Plan 4) memberi petunjuk bahwa spasi ditambahkan otomatis.
+- **Token teks:** `footerText` berisi `{year}`; `whatsappMessage` berisi `{name}` (kata pertama `meta.fullName`). Penggantian dikerjakan Plan 3.
+- **Foto demo AI** (PRD §14.2): awal Plan 2 memperluas `make-demo.mjs` agar memproses `demo-source/` bila ada; batas folder demo menjadi ≤ 30 MB. Tes jumlah file demo (`demo folder holds exactly the seed variants`) tetap berlaku.
+- **Hero di HP:** pada placeholder, label "DEMO" dan nomor frame berada di tepi sehingga terpotong `object-fit: cover` di layar HP. Tidak relevan setelah foto AI masuk, tetapi titik fokus hero tetap perlu dicek di prototipe.
+- **`dist/worker/.dev.vars`:** `vite build` menyalin secret lokal ke sini (di-gitignore). Pemindai secret Task 10 juga memeriksa file ini, dan skrip deploy Plan 5 tidak pernah mengunggahnya.
+- **Gambar demo dibuat ulang hanya bila demo berubah:** font dan libvips di OS lain menghasilkan byte berbeda.
 
 ## Self-Review (sudah dijalankan saat menulis plan)
 

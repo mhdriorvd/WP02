@@ -40,6 +40,11 @@ const SERIES = [
   { letter: 'c', id: 'se-commercial', hue: '#22302F', shape: (n) => (n % 2 === 1 ? 'landscape' : 'portrait') },
 ];
 
+/** Escape teks sebelum disisipkan ke SVG (label seri bisa berisi & atau <). */
+function escapeXml(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 function hexToRgb(hex) {
   return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 }
@@ -144,7 +149,7 @@ function placeholderSvg(spec, outW, outH) {
   <rect width="${W}" height="${H}" fill="url(#light)"/>
   <path d="${corners}" fill="none" stroke="${PAPER}" stroke-opacity="0.45" stroke-width="${stroke}"/>
   <g font-family="${MONO}" font-size="${small}" letter-spacing="${Math.round(small * 0.08)}" fill="${PAPER}" fill-opacity="0.7">
-    <text x="${x0 + inset}" y="${y0 + inset + small}">${spec.label}</text>
+    <text x="${x0 + inset}" y="${y0 + inset + small}">${escapeXml(spec.label)}</text>
     <text x="${x1 - inset}" y="${y0 + inset + small}" text-anchor="end">${ratio}</text>
   </g>
   <text x="${x1 - inset}" y="${y1 - inset}" text-anchor="end" font-family="${SANS}" font-weight="700" font-size="${big}" fill="${PAPER}" fill-opacity="0.82">${spec.frame}</text>

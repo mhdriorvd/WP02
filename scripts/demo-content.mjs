@@ -46,7 +46,7 @@ export const demoContent = {
     // Statistik contoh: hanya boleh tampil bersama catatan demo di footer. Dikosongkan saat client:new.
     stats: [
       { id: 'st1', value: 250, suffix: '+', label: 'Pernikahan' },
-      { id: 'st2', value: 9, suffix: ' th', label: 'Memotret' },
+      { id: 'st2', value: 9, suffix: 'th', label: 'Memotret' },
       { id: 'st3', value: 40, suffix: '+', label: 'Sesi potret per tahun' },
     ],
   },
