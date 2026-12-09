@@ -114,6 +114,8 @@ function readUrl(value: unknown, path: string): string {
   const s = readText(value, path, URL_MAX);
   if (s === '') return s;
   if (!/^https?:\/\//i.test(s)) fail(path, 'URL harus diawali http:// atau https://.');
+  // new URL() diam-diam membuang tab/baris baru; tolak agar yang disimpan sama dengan yang divalidasi.
+  if (/[\s\u0000-\u001f\u007f]/.test(s)) fail(path, 'URL tidak valid.');
   if (!isHttpUrl(s)) fail(path, 'URL tidak valid.');
   return s;
 }
@@ -316,6 +318,8 @@ function readPhoto(value: unknown, path: string): Photo {
     focusY: f.num('focusY', 0, 100),
   };
   if (photo.variants.lg !== photo.w) fail(`${f.at('variants')}.lg`, 'harus sama dengan w.');
+  // Nama file di R2 berasal dari src, sedangkan pembersihan media membaca id: keduanya harus sama.
+  if (photo.src.slice(photo.src.lastIndexOf('/') + 1) !== photo.id) fail(f.at('src'), 'harus diakhiri id foto ini.');
   return photo;
 }
 
@@ -382,7 +386,7 @@ function readContact(value: unknown, path: string): PortfolioContent['contact'] 
     intro: f.text('intro', 240),
     availability: f.text('availability', 40),
     email: f.match('email', EMAIL_RE, 'format email tidak valid.', { allowEmpty: true, max: EMAIL_MAX }),
-    whatsappNumber: f.match('whatsappNumber', WHATSAPP_RE, 'harus 8–15 digit angka diawali kode negara, misalnya 6281234567890.', {
+    whatsappNumber: f.match('whatsappNumber', WHATSAPP_RE, 'harus 8–15 digit angka diawali kode negara tanpa 0 di depan, misalnya 6281234567890.', {
       allowEmpty: true,
     }),
     whatsappMessage: f.text('whatsappMessage', 300),

@@ -259,7 +259,7 @@ Aturan per field (batas karakter dari PRD §9–§10; batas yang PRD tidak sebut
 | `meta.lang` | `id`/`en` |
 | `meta.fullName` ≤ 60 wajib isi; `location` ≤ 60; `siteTitle` ≤ 70; `siteDescription` ≤ 160; `footerText` ≤ 120 | |
 | `meta.ogPhotoId` | `''` atau id foto yang ada |
-| `meta.siteUrl`, `meta.cv.url`, `contact.instagramUrl/tiktokUrl/youtubeUrl` | `''` atau URL `http(s)` |
+| `meta.siteUrl`, `meta.cv.url`, `contact.instagramUrl/tiktokUrl/youtubeUrl` | `''` atau URL `http(s)` ≤ 2048 tanpa spasi/karakter kontrol |
 | `theme.accent` | salah satu `ACCENT_IDS` |
 | boolean (`grain`, `intro.enabled`, semua `visible`, `quickForm`, `showFooterAdminLink`, `inMarquee`, `highlighted`) | `typeof === 'boolean'` |
 | `hero.photoId`, `about.portraitPhotoId` | id foto yang ada |
@@ -268,10 +268,10 @@ Aturan per field (batas karakter dari PRD §9–§10; batas yang PRD tidak sebut
 | `about.paragraphs` | 1–3 item, masing-masing ≤ 600 |
 | `about.stats` | 0–4; `value` bilangan berhingga 0…10.000.000; `suffix` ≤ 4; `label` ≤ 24 |
 | `work.series` | 0–8; `id` `SERIES_ID_RE` unik; `slug` `SLUG_RE` unik; `title` 1–28; `description` ≤ 160; `meta` ≤ 24; `coverPhotoId` `''` atau foto dengan `seriesId` seri itu |
-| `photos` | ≤ `opts.maxPhotos ?? LIMITS.photosDefault`; `id` `PHOTO_ID_RE` unik; `src` `PHOTO_SRC_RE`; `ext` `webp/jpg`; `variants.*` bilangan bulat 1…2400 dengan `sm ≤ md ≤ lg`; `w`,`h` bilangan bulat 1…2400 dan `variants.lg === w`; `color` `HEX_RE`; `alt` ≤ 160; `caption` ≤ 80; `seriesId` `null` atau id seri yang ada; `focusX/Y` 0…100; jumlah `inMarquee: true` ≤ 36 |
+| `photos` | ≤ `opts.maxPhotos ?? LIMITS.photosDefault`; `id` `PHOTO_ID_RE` unik; `src` `PHOTO_SRC_RE` dan diakhiri `id` (`src` = `/images/<demo|uploads>/<id>`); `ext` `webp/jpg`; `variants.*` bilangan bulat 1…2400 dengan `sm ≤ md ≤ lg`; `w`,`h` bilangan bulat 1…2400 dan `variants.lg === w`; `color` `HEX_RE`; `alt` ≤ 160; `caption` ≤ 80; `seriesId` `null` atau id seri yang ada; `focusX/Y` 0…100; jumlah `inMarquee: true` ≤ 36 |
 | `gallery.rows` | 2/3; `speed` `slow`/`medium` |
 | `services.packages` | 0–4; `name` 1–28; `price` ≤ 32; `description` ≤ 140; `features` ≤ 8 item masing-masing ≤ 60; maksimal satu `highlighted: true`; `highlightLabel` ≤ 24; `ctaLabel` ≤ 24; `note` ≤ 200 |
-| `contact.email` | `''` atau `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`; `whatsappNumber` `''` atau `/^\d{8,15}$/`; `whatsappMessage` ≤ 300; `instagramHandle` `/^[A-Za-z0-9._]{0,30}$/`; `availability` ≤ 40; `location` ≤ 60 |
+| `contact.email` | `''` atau `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`; `whatsappNumber` `''` atau `/^[1-9]\d{7,14}$/` (format wa.me, tanpa 0 di depan); `whatsappMessage` ≤ 300; `instagramHandle` `/^[A-Za-z0-9._]{0,30}$/`; `availability` ≤ 40; `location` ≤ 60 |
 
 - [ ] **Step 1: Tulis fixture dan tes yang gagal**
 
@@ -302,7 +302,7 @@ describe('validateContent', () => {
   it('rejects foreign image path', () => expect(bad(c => { c.photos[0].src = '/images/../secret'; }).ok).toBe(false));
   it('rejects https image src', () => expect(bad(c => { c.photos[0].src = 'https://evil.test/x'; }).ok).toBe(false));
   it('rejects 37 marquee photos', () => expect(bad(c => {
-    c.photos = Array.from({ length: 37 }, (_, i) => ({ ...c.photos[1], id: `ph-m${i}`, inMarquee: true, seriesId: null }));
+    c.photos = Array.from({ length: 37 }, (_, i) => ({ ...c.photos[1], id: `ph-m${i}`, src: `/images/demo/ph-m${i}`, inMarquee: true, seriesId: null }));
     c.hero.photoId = 'ph-m0'; c.about.portraitPhotoId = 'ph-m0'; c.work.series = [];
   }).ok).toBe(false));
   it('rejects photos above maxPhotos', () => expect(validateContent(validContent(), { maxPhotos: 1 }).ok).toBe(false));
@@ -525,13 +525,14 @@ describe('auth', () => {
 - Produces (`store.ts`):
   - `CONTENT_KEY = 'cms/content.json'`, `HISTORY_PREFIX = 'cms/history/'`, `HISTORY_INDEX_KEY = 'cms/history/index.json'`
   - `interface HistoryEntry { id: string; savedAt: string; photoIds: string[] }`. `id` adalah ISO timestamp dengan `:` diganti `-`, misalnya `2026-12-09T10-00-00.000Z`.
-  - `readContent(env: Env, origin: string): Promise<{ content: PortfolioContent; etag: string; source: 'r2' | 'seed' }>`. R2 dipakai bila ada, JSON-nya valid, dan migrasinya berhasil. Selain itu dipakai seed dari `env.ASSETS.fetch(origin + '/content.json')` dengan etag `"seed"`. Isi R2 yang rusak **tidak** menghasilkan error.
+  - `maxPhotosFrom(env: Env): number` di `worker/lib/store.ts`: `env.MAX_PHOTOS` yang cocok `/^\d+$/` → angkanya, selain itu `LIMITS.photosDefault`. Dipakai validasi (Task 6) **dan** kuota upload (Task 7), supaya keduanya tidak pernah berbeda.
+  - `readContent(env: Env, origin: string): Promise<{ content: PortfolioContent; etag: string; source: 'r2' | 'seed' }>`. R2 dipakai bila ada, JSON-nya valid, migrasinya berhasil, **dan lolos `validateContent`** (dengan `maxPhotos` dari `maxPhotosFrom(env)`). Selain itu dipakai seed dari `env.ASSETS.fetch(origin + '/content.json')` dengan etag `"seed"`. Isi R2 yang rusak **tidak** menghasilkan error.
   - `archiveCurrent(env: Env): Promise<void>`. Bila `CONTENT_KEY` ada, salin isinya ke `HISTORY_PREFIX + id + '.json'`, tambahkan entri ke indeks (terbaru di depan), lalu pangkas ke `Number(env.MAX_HISTORY)` (objek yang terpangkas ikut dihapus).
   - `readHistoryIndex(env: Env): Promise<HistoryEntry[]>`. Bila indeks hilang atau rusak, bangun ulang dari `list({ prefix: HISTORY_PREFIX })` dengan membaca photoIds tiap file (hanya terjadi saat pemulihan), lalu tulis ulang indeksnya.
   - `writeContent(env: Env, content: PortfolioContent, ifMatch: string): Promise<{ ok: true; etag: string } | { ok: false; status: 409 }>`. Bila `ifMatch` tidak sama dengan etag saat ini (`"seed"` bila R2 kosong), kembalikan 409. Bila sama, jalankan `archiveCurrent`, lalu `put` dengan `onlyIf: { etagMatches }` bila objek sudah ada, `Cache-Control: no-store`, dan JSON 2 spasi.
 - Produces (route):
   - `GET /api/cms/content` → body konten, header `ETag`, `X-Content-Source: r2|seed`. Publik: konten memang publik.
-  - `POST /api/cms/content` → butuh auth, JSON content-type, ≤ 512 KB, dan header `If-Match` (tanpa header ini: 428 `'Muat ulang editor sebelum menyimpan.'`). Validasi memakai `maxPhotos = Number(env.MAX_PHOTOS)` → 422 `{ error }`. Konflik → 409 `{ error: 'Konten diubah di tempat lain. Muat ulang?' }`. Sukses → `{ ok: true, etag }`.
+  - `POST /api/cms/content` → butuh auth, JSON content-type, ≤ 512 KB, dan header `If-Match` (tanpa header ini: 428 `'Muat ulang editor sebelum menyimpan.'`). Validasi memakai `maxPhotos = maxPhotosFrom(env)` → 422 `{ error }`. Konflik → 409 `{ error: 'Konten diubah di tempat lain. Muat ulang?' }`. Sukses → `{ ok: true, etag }`.
   - `GET /content.json` → sama dengan GET di atas.
 
 - [ ] **Step 1: Tulis tes yang gagal**
@@ -635,7 +636,7 @@ Tambahkan `seedContent()` ke `helpers.ts`: `structuredClone` dari `public/conten
   - Respons 200: `{ ok: true, photo: Photo }` dengan `id = 'ph-' + 12 hex acak`, `src = '/images/uploads/' + id`, `variants = { sm: smWidth, md: mdWidth, lg: w }`, `alt: ''`, `caption: ''`, `seriesId: null`, `inMarquee: false`, `focusX: 50`, `focusY: 50`.
   - Disimpan di R2 sebagai `images/uploads/<id>-<v>.<ext>` dengan `contentType` sesuai ext dan cache immutable.
   - Urutan cek: auth → content-type multipart → semua field ada dan valid → ukuran (lg ≤ 4.194.304, md ≤ 1.572.864, sm ≤ 307.200 byte) → magic byte tiap file sama dengan `ext` → kuota → tulis. **Semua cek dilakukan sebelum file pertama ditulis.** Bila salah satu `put` gagal, objek yang sudah ditulis dihapus.
-  - Kuota: hitung objek `-lg.` di bawah `images/uploads/` (list berhalaman). Bila `≥ Number(env.MAX_PHOTOS)` → 409 `{ error: 'Batas <N> foto tercapai. Hapus foto lama dulu.' }`.
+  - Kuota: hitung objek `-lg.` di bawah `images/uploads/` (list berhalaman). Bila `≥ maxPhotosFrom(env)` → 409 `{ error: 'Batas <N> foto tercapai. Hapus foto lama dulu.' }`.
   - Pesan error lain: 413 `'Ukuran file <v> terlalu besar.'`, 422 `'Isi file <v> tidak cocok dengan format <ext>.'`, 400 `'Data upload tidak lengkap.'`, 415 `'Upload harus multipart/form-data.'`.
 
 - [ ] **Step 1: Tulis tes yang gagal**

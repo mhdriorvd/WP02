@@ -23,5 +23,6 @@ export const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
 /** Id stat dan paket. Tidak disebut PRD; dibatasi agar aman dipakai sebagai key dan atribut. */
 export const ITEM_ID_RE = /^[a-z0-9-]{1,40}$/;
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const WHATSAPP_RE = /^\d{8,15}$/;
+/** Format wa.me: kode negara tanpa 0 atau + di depan. */
+export const WHATSAPP_RE = /^[1-9]\d{7,14}$/;
 export const INSTAGRAM_HANDLE_RE = /^[A-Za-z0-9._]{0,30}$/;

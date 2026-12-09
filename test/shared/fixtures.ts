@@ -70,7 +70,7 @@ export function validContent(): PortfolioContent {
       },
       {
         id: 'ph-b',
-        src: '/images/uploads/ph-0123456789ab',
+        src: '/images/uploads/ph-b',
         ext: 'jpg',
         variants: { sm: 384, md: 960, lg: 1920 },
         w: 1920,
