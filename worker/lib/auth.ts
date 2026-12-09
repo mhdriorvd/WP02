@@ -1,6 +1,7 @@
 // Sesi, passcode, dan rate limit login. Port dari WP01 `functions/_shared/cms.ts`, dengan perubahan:
-// tanpa fallback secret dari passcode, secret kosong tidak pernah mengautentikasi, kunci rate limit
-// berupa hash IP, dan Map penghitung dibatasi jumlah entrinya.
+// tanpa fallback secret dari passcode, secret kosong/pendek/contoh tidak pernah mengautentikasi, kunci sesi
+// ikut terikat ke passcode, login hanya lewat https di luar dev lokal, kunci rate limit berupa HMAC dari
+// IP (/64 untuk IPv6), dan Map penghitung dibatasi jumlah entrinya.
 import type { Env } from '../env';
 
 export const SESSION_COOKIE_NAME = 'wp02_cms_session';
@@ -14,23 +15,41 @@ export const AUTH_MAX_TRACKED_CLIENTS = 1000;
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 
+export const MIN_PASSCODE_LENGTH = 12;
+export const MIN_SESSION_SECRET_LENGTH = 32;
+/** Nilai di `.dev.vars.example`. Repo-nya publik, jadi nilai ini diperlakukan sama dengan belum dipasang. */
+const EXAMPLE_SECRET_VALUES: ReadonlySet<string> = new Set([
+  'ganti-passcode-lokal',
+  'ganti-dengan-32-karakter-acak-atau-lebih',
+]);
+
 /** Nilai config/secret yang sudah di-trim. Saat runtime secret bisa `undefined` walau tipenya `string`. */
 function configValue(value: string | undefined): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-/** Nama config CMS yang belum dipasang (hanya nama, tidak pernah nilainya). */
+/** Secret yang layak dipakai, atau `''` bila kosong, terlalu pendek, atau masih nilai contoh (gagal tertutup). */
+function usableSecret(value: string | undefined, minLength: number): string {
+  const v = configValue(value);
+  return v.length >= minLength && !EXAMPLE_SECRET_VALUES.has(v) ? v : '';
+}
+
+function sessionSecret(env: Env): string {
+  return usableSecret(env.CMS_SESSION_SECRET, MIN_SESSION_SECRET_LENGTH);
+}
+
+/** Nama config CMS yang belum dipasang atau terlalu lemah (hanya nama, tidak pernah nilainya). */
 export function missingCmsConfig(env: Env): string[] {
   const missing: string[] = [];
   if (!env.CMS_BUCKET) missing.push('CMS_BUCKET');
-  if (!configValue(env.CMS_PASSCODE)) missing.push('CMS_PASSCODE');
-  if (!configValue(env.CMS_SESSION_SECRET)) missing.push('CMS_SESSION_SECRET');
+  if (!configuredPasscode(env)) missing.push('CMS_PASSCODE');
+  if (!sessionSecret(env)) missing.push('CMS_SESSION_SECRET');
   return missing;
 }
 
-/** Passcode yang dipasang, atau `''` bila tidak ada. */
+/** Passcode yang dipasang, atau `''` bila tidak ada, < 12 karakter, atau masih nilai contoh. */
 export function configuredPasscode(env: Env): string {
-  return configValue(env.CMS_PASSCODE);
+  return usableSecret(env.CMS_PASSCODE, MIN_PASSCODE_LENGTH);
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -65,13 +84,21 @@ function readCookie(cookieHeader: string | null, name: string): string | null {
 }
 
 /**
- * Kunci HMAC sesi dari `CMS_SESSION_SECRET`. `null` bila salah satu secret CMS kosong:
- * tanpa passcode tidak ada yang boleh masuk, dan secret kosong tidak pernah menandatangani apa pun.
+ * Kunci HMAC sesi = SHA-256(`CMS_SESSION_SECRET` || 0x00 || SHA-256(passcode)). Karena passcode ikut
+ * menentukan kunci, mengganti `CMS_PASSCODE` (misalnya setelah bocor) langsung mengeluarkan semua sesi.
+ * `null` bila salah satu secret CMS tidak layak: tanpa passcode tidak ada yang boleh masuk, dan secret
+ * kosong tidak pernah menandatangani apa pun.
  */
 async function getSessionHmacKey(env: Env): Promise<CryptoKey | null> {
-  const secret = configValue(env.CMS_SESSION_SECRET);
-  if (!secret || !configValue(env.CMS_PASSCODE)) return null;
-  const digest = await crypto.subtle.digest('SHA-256', textEncoder.encode(secret));
+  const secret = sessionSecret(env);
+  const passcode = configuredPasscode(env);
+  if (!secret || !passcode) return null;
+  const secretBytes = textEncoder.encode(secret);
+  const passcodeHash = new Uint8Array(await crypto.subtle.digest('SHA-256', textEncoder.encode(passcode)));
+  const material = new Uint8Array(secretBytes.length + 1 + passcodeHash.length);
+  material.set(secretBytes, 0);
+  material.set(passcodeHash, secretBytes.length + 1);
+  const digest = await crypto.subtle.digest('SHA-256', material);
   return crypto.subtle.importKey('raw', digest, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
@@ -123,6 +150,21 @@ export async function isAuthenticatedRequest(req: Request, env: Env): Promise<bo
   }
 }
 
+/** Host dev lokal: loopback dan alamat LAN privat (untuk mencoba CMS dari HP lewat Wi-Fi yang sama). */
+function isLocalDevHost(hostname: string): boolean {
+  if (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '[::1]') return true;
+  const m = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(hostname);
+  if (!m) return false;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
+/** Login hanya lewat https, kecuali di host dev lokal; lewat http publik passcode terkirim tanpa enkripsi. */
+export function isLoginTransportAllowed(req: Request): boolean {
+  const url = new URL(req.url);
+  return url.protocol === 'https:' || isLocalDevHost(url.hostname);
+}
+
 /** `Secure` hanya bila request https (dev lokal memakai http). `maxAge = 0` menghapus cookie. */
 export function buildSessionCookieHeader(req: Request, token: string, maxAge: number): string {
   const parts = [`${SESSION_COOKIE_NAME}=${token}`, 'HttpOnly', 'Path=/api/cms', 'SameSite=Strict', `Max-Age=${maxAge}`];
@@ -142,17 +184,46 @@ interface FailureRecord {
 
 const authFailures = new Map<string, FailureRecord>();
 
-async function sha256Hex(value: string): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', textEncoder.encode(value)));
+function toHex(buffer: ArrayBuffer): string {
   let hex = '';
-  for (const byte of digest) hex += byte.toString(16).padStart(2, '0');
+  for (const byte of new Uint8Array(buffer)) hex += byte.toString(16).padStart(2, '0');
   return hex;
 }
 
-/** Kunci klien = SHA-256 hex dari `CF-Connecting-IP`; tanpa header itu `'client'`. IP mentah tidak pernah disimpan. */
-export async function getClientKey(req: Request): Promise<string> {
+/**
+ * Alamat yang dihitung limiter: IPv4 utuh, IPv6 dipotong ke prefiks /64. Satu pelanggan IPv6 biasanya
+ * memegang satu /64 penuh, jadi menghitung per alamat bisa diakali dengan berganti alamat.
+ */
+export function limiterAddress(rawIp: string): string {
+  const ip = rawIp.trim().toLowerCase().split('%')[0];
+  if (!ip.includes(':')) return ip;
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(ip);
+  if (mapped) return mapped[1];
+  const halves = ip.split('::');
+  if (halves.length > 2) return ip;
+  const groupsOf = (s: string): string[] => (s ? s.split(':') : []);
+  const head = groupsOf(halves[0]);
+  const tail = halves.length === 2 ? groupsOf(halves[1]) : [];
+  const zeros = halves.length === 2 ? new Array<string>(Math.max(0, 8 - head.length - tail.length)).fill('0') : [];
+  const prefix = [...head, ...zeros, ...tail].slice(0, 4);
+  if (prefix.length < 4 || !prefix.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return ip;
+  return `${prefix.map((g) => parseInt(g, 16).toString(16)).join(':')}::/64`;
+}
+
+/**
+ * Kunci klien = HMAC-SHA-256 (kunci `CMS_SESSION_SECRET`) dari `limiterAddress(CF-Connecting-IP)`; tanpa
+ * header itu `'client'`. IP mentah tidak pernah disimpan, dan hash ber-kunci tidak bisa dibalik dengan
+ * mencoba semua 2^32 alamat IPv4.
+ */
+export async function getClientKey(req: Request, env: Env): Promise<string> {
   const ip = req.headers.get('CF-Connecting-IP')?.trim();
-  return ip ? sha256Hex(ip) : 'client';
+  if (!ip) return 'client';
+  const data = textEncoder.encode(`login-limit\u0000${limiterAddress(ip)}`);
+  const secret = sessionSecret(env);
+  // Tanpa secret yang layak, login sudah ditolak 503 sebelum limiter; cabang ini hanya untuk kelengkapan.
+  if (!secret) return toHex(await crypto.subtle.digest('SHA-256', data));
+  const key = await crypto.subtle.importKey('raw', textEncoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return toHex(await crypto.subtle.sign('HMAC', key, data));
 }
 
 export function checkAuthRateLimit(clientKey: string): { allowed: boolean; retryAfterSec: number } {

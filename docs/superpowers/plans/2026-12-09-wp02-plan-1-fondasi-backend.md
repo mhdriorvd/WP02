@@ -19,7 +19,8 @@
 - Runtime: **Worker + static assets**, bukan Pages. Folder `functions/` WP01 tidak dibawa (PRD §7.2, §14.0).
 - `run_worker_first` hanya: `/`, `/index.html`, `/admin`, `/admin/*`, `/api/*`, `/content.json`, `/images/uploads/*` (PRD §5.1).
 - Tidak ada passcode default di kode, seed, atau bundle. Passcode hanya dari secret `CMS_PASSCODE`; lokal dari `.dev.vars` (PRD §7.2, §10.9).
-- Cookie sesi: `HttpOnly; SameSite=Strict; Path=/api/cms; Secure` (bila https), TTL 8 jam, HMAC dari `CMS_SESSION_SECRET` (PRD §10.9).
+- Cookie sesi: `HttpOnly; SameSite=Strict; Path=/api/cms; Secure` (bila https), TTL 8 jam, HMAC dengan kunci `SHA-256(CMS_SESSION_SECRET || 0x00 || SHA-256(passcode))`, sehingga mengganti passcode mengeluarkan semua sesi (PRD §10.9; review Task 5).
+- Secret yang lemah dianggap belum dipasang (gagal tertutup, muncul di `missingConfig`): `CMS_SESSION_SECRET` < 32 karakter, `CMS_PASSCODE` < 12 karakter, atau masih nilai contoh `.dev.vars.example`. Login hanya lewat https, kecuali host dev lokal (localhost, 127.0.0.0/8, ::1, LAN 10/8, 172.16/12, 192.168/16) (review Task 5).
 - Ukuran JSON konten maksimal `512 * 1024` byte (PRD §10.2).
 - Upload: lg ≤ 4 MB, md ≤ 1,5 MB, sm ≤ 300 KB; magic byte harus cocok dengan `ext`; id server `ph-<12 hex>`; `Cache-Control: public, max-age=31536000, immutable` (PRD §10.4).
 - **Key R2 foto = path tanpa slash depan**: `images/uploads/ph-<12hex>-<sm|md|lg>.<webp|jpg>`. Ini menyelesaikan beda antara PRD §10.4 (`uploads/…`) dan §5.1 (key sama dengan path, agar custom domain `img.<domain>` bisa menyajikan langsung). Konsekuensinya, custom domain R2 juga membuka `cms/content.json` dan `cms/history/*`. Itu aman karena konten tidak berisi rahasia (passcode tidak pernah disimpan di konten).
@@ -179,7 +180,7 @@ Run: `npm install`. Expected: selesai tanpa error peer dependency.
   ```
   Binding `miniflare` menimpa nilai dari `.dev.vars`, yang juga ikut dimuat saat tes.
 - `.gitignore`: salin dari WP01 dan hapus baris khusus Mahliza/Nadia. Pastikan ada `.wrangler/` dan `.dev.vars*` beserta pengecualian `!.dev.vars.example`.
-- `.dev.vars.example`: `CMS_PASSCODE=ganti-passcode-lokal` dan `CMS_SESSION_SECRET=ganti-dengan-32-karakter-acak-atau-lebih`.
+- `.dev.vars.example`: `CMS_PASSCODE=ganti-passcode-lokal` dan `CMS_SESSION_SECRET=ganti-dengan-32-karakter-acak-atau-lebih`. Kedua nilai contoh ini ditolak Worker (review Task 5), jadi `.dev.vars` lokal wajib diisi nilai acak sendiri.
 - `index.html`: kerangka WP01 tanpa Google Fonts, tanpa preload foto Nadia, `lang="id"`, title "Portfolio Fotografer", lengkap dengan tag `description`, `og:title`, `og:description`, `og:image`, `og:image:alt`, `og:url`, `twitter:card`, `twitter:title`, `twitter:description`, `twitter:image` (content kosong). Tambahkan `<meta name="theme-color" content="#0E0E0E">`.
 - `src/index.css`: `@import "tailwindcss";` dan `:root { color-scheme: dark; background: #0E0E0E; color: #ECE8E1; }`.
 - `src/App.tsx` sementara: `export function App() { return <main id="main"><h1>WP02</h1></main>; }`.
@@ -481,7 +482,7 @@ git commit -m "feat(demo): placeholder demo photos and seed content"
 **Interfaces:**
 - Produces (`http.ts`, port dari `WP01/functions/_shared/cms.ts`): `jsonResponse(data: unknown, status?: number, extra?: Record<string,string>): Response`, `applySecurityHeaders(h: Headers, imageBaseUrl: string): void`, `readBoundedText(req: Request, max: number)` (stream + penghitung byte, lihat Aturan Workers), `isSameOriginRequest(req: Request): boolean`, `requireJsonContentType(req: Request): boolean`, `requireAuth(req: Request, env: Env): Promise<Response | null>` (mengembalikan 401/403 atau `null` bila lolos; mencakup cek same-origin untuk method selain GET/HEAD), `imageBaseFrom(env: Env): string` (trim `IMAGE_BASE_URL`, parse dengan `new URL`, wajib `https:` (atau `http:` untuk localhost), kembalikan `.origin`; selain itu `''`). **Satu-satunya** sumber base gambar: dipakai CSP, `#site-config`, `photoVariantUrl`, dan `og:image` (Task 9).
 - CSP di `applySecurityHeaders`: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:` + origin dari `imageBaseUrl` bila ada; `connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. Header lain sama dengan WP01.
-- Produces (`auth.ts`): `SESSION_COOKIE_NAME = 'wp02_cms_session'`, `SESSION_TTL_SECONDS = 28800`, `createSignedSessionToken(env)`, `isAuthenticatedRequest(req, env)`, `buildSessionCookieHeader(req, token, maxAge)`, `verifyPasscodeConstantTime`, rate limit `AUTH_MAX_FAILURES = 10` per 15 menit per `CF-Connecting-IP`. Penghitungnya `Map` per isolate seperti WP01: ini **best-effort** (isolate berbeda punya hitungan sendiri), jadi pertahanan utama terhadap tebak-tebakan adalah passcode acak yang panjang (dibuat skrip `client:new` di Plan 5, ≥ 80 bit). Kunci `Map` = hash SHA-256 dari IP, bukan IP mentah; `Map` dibatasi ≤ 1000 entri (entri kedaluwarsa dibuang dulu). Semua port dari WP01, dengan pesan error diterjemahkan ke Bahasa Indonesia.
+- Produces (`auth.ts`): `SESSION_COOKIE_NAME = 'wp02_cms_session'`, `SESSION_TTL_SECONDS = 28800`, `createSignedSessionToken(env)`, `isAuthenticatedRequest(req, env)`, `buildSessionCookieHeader(req, token, maxAge)`, `verifyPasscodeConstantTime`, rate limit `AUTH_MAX_FAILURES = 10` per 15 menit per `CF-Connecting-IP`. Penghitungnya `Map` per isolate seperti WP01: ini **best-effort** (isolate berbeda punya hitungan sendiri), jadi pertahanan utama terhadap tebak-tebakan adalah passcode acak yang panjang (dibuat skrip `client:new` di Plan 5, ≥ 80 bit). Kunci `Map` = HMAC-SHA-256 (kunci `CMS_SESSION_SECRET`) dari IPv4 utuh atau prefiks /64 IPv6 (`limiterAddress`), bukan IP mentah; signature `getClientKey(req, env)`; `Map` dibatasi ≤ 1000 entri (entri kedaluwarsa dibuang dulu). Semua port dari WP01, dengan pesan error diterjemahkan ke Bahasa Indonesia.
 - Produces: `GET /api/cms/status` → `{ writable, authenticated, templateVersion, supportContact, missingConfig? }`.
 
 - [ ] **Step 1: Tulis tes yang gagal**
@@ -527,7 +528,7 @@ describe('auth', () => {
 ```
 
 - [ ] **Step 2: Jalankan, pastikan gagal.** Run: `npm run test:worker -- auth`. Expected: FAIL.
-- [ ] **Step 3: Implementasikan `http.ts`, `auth.ts`, kedua route, dan pasang di router.** Rute yang tidak dikenal di bawah `/api/cms/` mengembalikan 404 `{ error: 'Endpoint CMS tidak dikenal.' }`.
+- [ ] **Step 3: Implementasikan `http.ts`, `auth.ts`, kedua route, dan pasang di router.** Rute yang tidak dikenal di bawah `/api/cms/` mengembalikan 404 `{ error: 'Endpoint CMS tidak dikenal.' }`; path `/api/*` lain mengembalikan 404 `{ error: 'Endpoint API tidak dikenal.' }`, bukan fallback SPA.
 - [ ] **Step 4: Jalankan.** Run: `npm run test:worker`. Expected: PASS semua (termasuk smoke).
 - [ ] **Step 5: Commit.** `git add worker test/worker && git commit -m "feat(worker): security headers, session auth, status"`
 
@@ -730,7 +731,7 @@ describe('upload', () => {
   - `GET /api/cms/media` (auth) → `{ items: Array<{ id: string; files: string[]; bytes: number; referenced: boolean }>, count: number, totalBytes: number, maxPhotos: number }`. `referenced` bernilai true bila id ada di konten aktif atau di `photoIds` salah satu entri riwayat.
   - `POST /api/cms/media/delete` (auth, JSON `{ ids: string[] }`, 1–100 id dengan format `^ph-[0-9a-f]{12}$`) → `{ deleted: string[], skipped: string[] }`. Id yang `referenced` masuk `skipped` dan tidak dihapus. Key R2 dibangun dari bagian hasil parse (`UPLOAD_KEY_PREFIX + id + '-' + v + '.' + ext`), bukan dari input mentah. **Bila `cms/content.json` ada di R2 tetapi `readContent` jatuh ke seed (konten rusak), tolak dengan 409 `'Konten situs tidak terbaca. Pulihkan dari riwayat dulu sebelum menghapus foto.'`**, karena semua foto unggahan akan tampak tak terpakai. Tambahkan tes untuk kasus ini.
   - `POST /api/cms/reset` (auth, JSON `{ confirm: 'RESET' }`, selain itu 400 `'Ketik RESET untuk konfirmasi.'`) → `archiveCurrent`, lalu: **bila `cms/starter.json` ada di R2** (konten awal klien yang ditulis `client:new`, PRD §12.4 langkah 7) dan lolos migrasi + validasi, tulis isinya sebagai `cms/content.json` dan kembalikan `{ ok: true, etag: <etag baru> }`; **bila tidak ada**, hapus `cms/content.json` dan kembalikan `{ ok: true, etag: '"seed"' }`. File di `images/uploads/` tidak disentuh. Tambahkan tes untuk kedua jalur. (Keputusan owner 2026-12-09: tidak ada situs demo, jadi reset di situs klien tidak boleh mengembalikan persona Raka.)
-  - `GET /api/cms/history` (auth) → `{ versions: Array<{ id: string; savedAt: string }> }`; `GET /api/cms/history/<id>` (auth, id `^[0-9T.Z-]{20,40}$`) → isi konten versi itu, atau 404.
+  - `GET /api/cms/history` (auth) → `{ versions: Array<{ id: string; savedAt: string }> }`; `GET /api/cms/history/<id>` (auth, id `^[0-9T.Z-]{20,40}$`) → isi konten versi itu, atau 404. **Router Task 5 hanya mencocokkan path persis** (`CMS_ROUTES` di `worker/index.ts`): Task 8 menambahkan pencocokan untuk `/api/cms/history/<id>` dengan tetap mempertahankan 405 + `Allow` dan HEAD lewat handler GET.
 
 - [ ] **Step 1: Tulis tes yang gagal**
 

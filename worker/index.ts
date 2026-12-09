@@ -16,6 +16,11 @@ function isCmsPath(pathname: string): boolean {
   return pathname === '/api/cms' || pathname.startsWith('/api/cms/');
 }
 
+/** `/api/*` ada di `run_worker_first`; tanpa ini path API yang tidak dikenal jatuh ke fallback SPA (200 HTML). */
+function isApiPath(pathname: string): boolean {
+  return pathname === '/api' || pathname.startsWith('/api/');
+}
+
 async function routeCms(request: Request, env: Env, ctx: ExecutionContext, pathname: string): Promise<Response> {
   const methods = CMS_ROUTES.get(pathname);
   if (!methods) return jsonResponse({ error: 'Endpoint CMS tidak dikenal.' }, 404);
@@ -57,6 +62,9 @@ export default {
     try {
       if (isCmsPath(pathname)) {
         return withSecurityHeaders(await routeCms(request, env, ctx, pathname), imageBaseFrom(env));
+      }
+      if (isApiPath(pathname)) {
+        return withSecurityHeaders(jsonResponse({ error: 'Endpoint API tidak dikenal.' }, 404), imageBaseFrom(env));
       }
       return await serveAsset(request, env);
     } catch (error) {

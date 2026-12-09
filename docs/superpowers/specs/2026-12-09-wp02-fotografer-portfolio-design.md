@@ -653,6 +653,7 @@ Alasannya: fotografer mengunggah JPEG kamera 10–20 MB, sedangkan WP01 menolak 
 
 ### 10.9 Keamanan CMS
 - **Dipakai ulang dari WP01**: passcode dari secret `CMS_PASSCODE`; cookie sesi HMAC (`CMS_SESSION_SECRET`) `HttpOnly; Secure; SameSite=Strict; Path=/api/cms`, TTL 8 jam; cek same-origin (`Sec-Fetch-Site`, `Origin`); wajib JSON content-type; body dibatasi; penolakan kunci `__proto__`/`constructor`/`prototype`; perbandingan constant-time; CSP dan security headers; cek magic byte.
+- **Diperketat di WP02** (review Plan 1 Task 5, 2026-12-10): kunci sesi juga diturunkan dari passcode, jadi mengganti `CMS_PASSCODE` langsung mengeluarkan semua sesi; secret lemah (`CMS_SESSION_SECRET` < 32 karakter, `CMS_PASSCODE` < 12 karakter, atau nilai contoh dari repo) dianggap belum dipasang dan CMS menolak login; login lewat http ditolak kecuali di jaringan lokal; rate limit login menghitung per IPv4 atau per prefiks /64 IPv6, dengan kunci ber-HMAC (IP mentah tidak disimpan).
 - **Diubah**: hapus mode static-unlock di klien (WP01 `CmsAdmin.tsx` membandingkan passcode di browser dengan fallback `passcode lama WP01`), kecuali untuk mode demo bila dibangun (§14 Q12). Tidak ada passcode default di kode.
 - **Ditambah** [REKOMENDASI]:
   - `X-Robots-Tag: noindex` dan `<meta name="robots" content="noindex">` untuk `/admin`.

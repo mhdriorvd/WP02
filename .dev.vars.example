@@ -1,2 +1,6 @@
+# Salin ke .dev.vars (tidak di-commit) lalu GANTI kedua nilai di bawah.
+# Worker menolak nilai contoh ini, passcode < 12 karakter, dan secret < 32 karakter:
+# CMS menampilkan "belum dikonfigurasi" sampai nilainya diganti.
+# Contoh membuat nilai acak: node -e "console.log(crypto.randomBytes(24).toString('base64url'))"
 CMS_PASSCODE=ganti-passcode-lokal
 CMS_SESSION_SECRET=ganti-dengan-32-karakter-acak-atau-lebih

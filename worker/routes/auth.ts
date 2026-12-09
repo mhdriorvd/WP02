@@ -14,6 +14,7 @@ import {
   configuredPasscode,
   createSignedSessionToken,
   getClientKey,
+  isLoginTransportAllowed,
   missingCmsConfig,
   recordAuthFailure,
   SESSION_TTL_SECONDS,
@@ -25,15 +26,18 @@ const LOGIN_BODY_MAX_BYTES = 4 * 1024;
 /** POST /api/cms/auth: tukar passcode dengan cookie sesi. */
 export async function handleLogin(request: Request, env: Env): Promise<Response> {
   if (!isSameOriginRequest(request)) return jsonResponse({ error: CROSS_ORIGIN_ERROR }, 403);
+  if (!isLoginTransportAllowed(request)) {
+    return jsonResponse({ error: 'Login CMS hanya lewat https. Buka situs dengan alamat https://.' }, 403);
+  }
   if (!requireJsonContentType(request)) {
     return jsonResponse({ error: 'Content-Type harus application/json.' }, 415);
   }
-  // Gagal dalam keadaan tertutup: tanpa passcode atau secret sesi, tidak ada yang bisa masuk.
+  // Gagal dalam keadaan tertutup: tanpa passcode atau secret sesi yang layak, tidak ada yang bisa masuk.
   if (missingCmsConfig(env).length > 0) {
     return jsonResponse({ error: 'CMS belum dikonfigurasi. Hubungi pengelola situs.' }, 503);
   }
 
-  const clientKey = await getClientKey(request);
+  const clientKey = await getClientKey(request, env);
   const limit = checkAuthRateLimit(clientKey);
   if (!limit.allowed) {
     console.warn(JSON.stringify({ message: 'cms login rate limited', retryAfterSec: limit.retryAfterSec }));

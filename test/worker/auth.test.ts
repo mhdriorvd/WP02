@@ -1,6 +1,24 @@
 // test/worker/auth.test.ts
-import { describe, it, expect } from 'vitest';
-import { call, login, PASSCODE } from './helpers';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { env } from 'cloudflare:workers';
+import { call, login, ORIGIN, PASSCODE } from './helpers';
+import type { Env } from '../../worker/env';
+import { applySecurityHeaders, imageBaseFrom, readBoundedText, requireAuth } from '../../worker/lib/http';
+import {
+  AUTH_MAX_TRACKED_CLIENTS,
+  AUTH_WINDOW_MS,
+  SESSION_TTL_SECONDS,
+  buildSessionCookieHeader,
+  checkAuthRateLimit,
+  createSignedSessionToken,
+  getClientKey,
+  limiterAddress,
+  recordAuthFailure,
+  trackedAuthClientCount,
+  verifyPasscodeConstantTime,
+} from '../../worker/lib/auth';
+import { handleLogin } from '../../worker/routes/auth';
+
 const post = (body: unknown, headers: Record<string, string> = {}) =>
   call('/api/cms/auth', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
 
@@ -37,23 +55,6 @@ describe('auth', () => {
 });
 
 // Tes tambahan
-import { afterEach, vi } from 'vitest';
-import { env } from 'cloudflare:workers';
-import { ORIGIN } from './helpers';
-import type { Env } from '../../worker/env';
-import { applySecurityHeaders, imageBaseFrom, readBoundedText, requireAuth } from '../../worker/lib/http';
-import {
-  AUTH_MAX_TRACKED_CLIENTS,
-  AUTH_WINDOW_MS,
-  SESSION_TTL_SECONDS,
-  buildSessionCookieHeader,
-  checkAuthRateLimit,
-  createSignedSessionToken,
-  getClientKey,
-  recordAuthFailure,
-  trackedAuthClientCount,
-  verifyPasscodeConstantTime,
-} from '../../worker/lib/auth';
 
 const baseEnv = (): Env => ({ ...(env as Env) });
 const SECRET = baseEnv().CMS_SESSION_SECRET;
@@ -81,10 +82,12 @@ const statusJson = async (cookie: string, overrides: Partial<Env> = {}) =>
     missingConfig?: string[];
   };
 
-async function sha256Hex(value: string): Promise<string> {
-  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
-  return [...d].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
+/** Login langsung ke handler dengan URL bebas (helper `call` selalu memakai https://site.test). */
+const loginAt = (url: string) =>
+  handleLogin(
+    new Request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passcode: PASSCODE }) }),
+    baseEnv(),
+  );
 
 describe('readBoundedText', () => {
   it('stops with 413 while streaming a body without Content-Length', async () => {
@@ -137,8 +140,8 @@ describe('readBoundedText', () => {
 describe('config, sessions, and passcode', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('empty or missing session secret: login 503, status names it, no secret values leak', async () => {
-    for (const CMS_SESSION_SECRET of ['', '   ', undefined]) {
+  it('empty, missing, short, or example session secret: login 503, status names it, no secret values leak', async () => {
+    for (const CMS_SESSION_SECRET of ['', '   ', undefined, 'x'.repeat(31), 'ganti-dengan-32-karakter-acak-atau-lebih']) {
       const r = await call('/api/cms/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passcode: PASSCODE }) }, { CMS_SESSION_SECRET });
       expect(r.status).toBe(503);
       expect(r.headers.get('Set-Cookie')).toBeNull();
@@ -151,6 +154,54 @@ describe('config, sessions, and passcode', () => {
     }
     const both: any = await (await call('/api/cms/status', {}, { CMS_PASSCODE: '', CMS_SESSION_SECRET: '' })).json();
     expect(both.missingConfig).toEqual(['CMS_PASSCODE', 'CMS_SESSION_SECRET']);
+  });
+  it('short or example passcode counts as missing: login 503 even with that exact passcode', async () => {
+    for (const CMS_PASSCODE of ['x'.repeat(11), 'ganti-passcode-lokal']) {
+      const r = await call('/api/cms/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passcode: CMS_PASSCODE }) }, { CMS_PASSCODE });
+      expect(r.status).toBe(503);
+      expect((await statusJson('', { CMS_PASSCODE })).missingConfig).toEqual(['CMS_PASSCODE']);
+    }
+    expect((await statusJson('', { CMS_PASSCODE: 'x'.repeat(12) })).missingConfig).toBeUndefined();
+  });
+  it('changing the passcode signs every session out', async () => {
+    const cookie = await login();
+    expect((await statusJson(cookie)).authenticated).toBe(true);
+    expect((await statusJson(cookie, { CMS_PASSCODE: 'passcode-baru-yang-panjang' })).authenticated).toBe(false);
+  });
+  it('session cookie is found when it is not the first cookie', async () => {
+    const cookie = await login();
+    expect((await statusJson(`a=1; theme=dark; ${cookie}`)).authenticated).toBe(true);
+  });
+  it('session expiry is in the future and at most 8 hours ahead', async () => {
+    const before = Date.now();
+    const token = (await login()).split('=')[1];
+    const payload = JSON.parse(atob(token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))) as { exp: number };
+    expect(payload.exp).toBeGreaterThan(before);
+    expect(payload.exp).toBeLessThanOrEqual(Date.now() + SESSION_TTL_SECONDS * 1000);
+    expect(payload.exp).toBeGreaterThanOrEqual(before + SESSION_TTL_SECONDS * 1000);
+  });
+  it('login over plain http is refused on public hosts, allowed on local dev hosts', async () => {
+    const refused = await loginAt('http://site.test/api/cms/auth');
+    expect(refused.status).toBe(403);
+    expect(((await refused.json()) as { error: string }).error).toBe('Login CMS hanya lewat https. Buka situs dengan alamat https://.');
+    expect(refused.headers.get('Set-Cookie')).toBeNull();
+    for (const url of ['http://localhost:5173', 'http://127.0.0.1:8787', 'http://[::1]:5173', 'http://192.168.1.20:5173', 'http://10.0.0.5:5173', 'http://172.20.1.1:5173']) {
+      expect((await loginAt(`${url}/api/cms/auth`)).status).toBe(200);
+    }
+    for (const url of ['http://172.32.0.1', 'http://11.0.0.1', 'http://192.169.0.1']) {
+      expect((await loginAt(`${url}/api/cms/auth`)).status).toBe(403);
+    }
+  });
+  it('403 when Sec-Fetch-Site is cross-site even without Origin', async () => {
+    const r = await handleLogin(
+      new Request(ORIGIN + '/api/cms/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'cross-site' },
+        body: JSON.stringify({ passcode: PASSCODE }),
+      }),
+      baseEnv(),
+    );
+    expect(r.status).toBe(403);
   });
   it('status omits missingConfig when configured and reports supportContact', async () => {
     const j: any = await (await call('/api/cms/status', {}, { SUPPORT_CONTACT: ' wa.me/628123 ' })).json();
@@ -271,6 +322,15 @@ describe('router', () => {
       expect(r.headers.get('X-Content-Type-Options')).toBe('nosniff');
     }
   });
+  it('404 JSON on an unknown API path outside /api/cms (not the SPA fallback)', async () => {
+    for (const path of ['/api', '/api/', '/api/foo', '/api/cmsx']) {
+      const r = await call(path);
+      expect(r.status).toBe(404);
+      expect(r.headers.get('Content-Type')).toContain('application/json');
+      expect(await r.json()).toEqual({ error: 'Endpoint API tidak dikenal.' });
+      expect(r.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    }
+  });
   it('other paths still go to static assets', async () => {
     const r = await call('/');
     expect(r.status).toBe(200);
@@ -299,15 +359,49 @@ describe('router', () => {
 });
 
 describe('login rate limit', () => {
-  it('stores the SHA-256 of the IP, never the raw IP', async () => {
+  const keyFor = (ip: string, e: Env = baseEnv()) => getClientKey(new Request(ORIGIN, { headers: { 'CF-Connecting-IP': ip } }), e);
+
+  it('stores a keyed hash of the IP, never the raw IP', async () => {
     const ip = '203.0.113.7';
-    const key = await getClientKey(new Request(ORIGIN, { headers: { 'CF-Connecting-IP': ip } }));
-    expect(key).toBe(await sha256Hex(ip));
+    const key = await keyFor(ip);
+    expect(key).toMatch(/^[0-9a-f]{64}$/);
     expect(key).not.toContain(ip);
-    expect(await getClientKey(new Request(ORIGIN))).toBe('client');
+    expect(await keyFor(ip)).toBe(key);
+    expect(await keyFor(ip, { ...baseEnv(), CMS_SESSION_SECRET: 'another-secret-another-secret-0000' })).not.toBe(key);
+    expect(await getClientKey(new Request(ORIGIN), baseEnv())).toBe('client');
     for (let i = 0; i < 10; i++) await post({ passcode: 'salah' }, { 'CF-Connecting-IP': ip });
     expect(checkAuthRateLimit(key).allowed).toBe(false);
     expect(checkAuthRateLimit(ip).allowed).toBe(true);
+  });
+  it('limiterAddress: full IPv4, /64 prefix for IPv6', () => {
+    const cases: Array<[string, string]> = [
+      ['203.0.113.7', '203.0.113.7'],
+      [' 203.0.113.7 ', '203.0.113.7'],
+      ['::ffff:203.0.113.7', '203.0.113.7'],
+      ['2001:db8:1:2:aaaa:bbbb:cccc:1', '2001:db8:1:2::/64'],
+      ['2001:0DB8:0001:0002:0:0:0:5', '2001:db8:1:2::/64'],
+      ['2001:db8:1:2::9', '2001:db8:1:2::/64'],
+      ['2001:db8::1', '2001:db8:0:0::/64'],
+      ['fe80::1%eth0', 'fe80:0:0:0::/64'],
+    ];
+    for (const [input, expected] of cases) expect(limiterAddress(input)).toBe(expected);
+  });
+  it('rotating IPv6 addresses inside one /64 still hits 429', async () => {
+    for (let i = 1; i <= 10; i++) await post({ passcode: 'salah' }, { 'CF-Connecting-IP': `2001:db8:77:1::${i.toString(16)}` });
+    expect((await post({ passcode: PASSCODE }, { 'CF-Connecting-IP': '2001:db8:77:1:ffff::1' })).status).toBe(429);
+    expect((await post({ passcode: PASSCODE }, { 'CF-Connecting-IP': '2001:db8:77:2::1' })).status).toBe(200);
+  });
+  it('the 429 log line holds no IP and no client key', async () => {
+    const ip = '203.0.113.44';
+    for (let i = 0; i < 10; i++) await post({ passcode: 'salah' }, { 'CF-Connecting-IP': ip });
+    const logged: string[] = [];
+    const spy = vi.spyOn(console, 'warn').mockImplementation((line: string) => void logged.push(line));
+    expect((await post({ passcode: 'salah' }, { 'CF-Connecting-IP': ip })).status).toBe(429);
+    spy.mockRestore();
+    expect(logged).toHaveLength(1);
+    expect(Object.keys(JSON.parse(logged[0])).sort()).toEqual(['message', 'retryAfterSec']);
+    expect(logged[0]).not.toContain(ip);
+    expect(logged[0]).not.toContain(await keyFor(ip));
   });
   it('429 carries Retry-After and an Indonesian message; success clears the counter', async () => {
     const ip = { 'CF-Connecting-IP': '203.0.113.8' };
