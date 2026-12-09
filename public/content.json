@@ -1,0 +1,685 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "lang": "id",
+    "fullName": "Raka Pradipta",
+    "location": "Bandung, Indonesia",
+    "siteTitle": "Raka Pradipta, fotografer wedding dan potret di Bandung",
+    "siteDescription": "Pernikahan dari persiapan pagi sampai lagu terakhir. Potret untuk orang yang biasanya kaku di depan kamera.",
+    "ogPhotoId": "",
+    "siteUrl": "",
+    "footerText": "© {year} Raka Pradipta. Situs demo: nama, foto, dan angka adalah contoh.",
+    "showFooterAdminLink": false,
+    "cv": {
+      "visible": false,
+      "url": ""
+    }
+  },
+  "theme": {
+    "accent": "tungsten",
+    "grain": true
+  },
+  "intro": {
+    "enabled": true
+  },
+  "hero": {
+    "photoId": "ph-demo-hero01",
+    "eyebrow": "Fotografer wedding & potret, Bandung",
+    "nameLine1": "Raka",
+    "nameLine2": "Pradipta",
+    "tagline": "Pernikahan dari persiapan pagi sampai lagu terakhir. Potret untuk orang yang biasanya kaku di depan kamera.",
+    "primaryCta": {
+      "label": "Lihat karya",
+      "target": "work"
+    },
+    "secondaryCta": {
+      "label": "Tanya jadwal",
+      "target": "whatsapp",
+      "visible": true
+    },
+    "cornerLabel": ""
+  },
+  "about": {
+    "visible": true,
+    "label": "Tentang",
+    "heading": "Saya lebih banyak menunggu daripada mengarahkan",
+    "paragraphs": [
+      "Saya mulai memotret di acara keluarga, lalu seorang teman meminta saya memotret pernikahannya. Sejak itu, sebagian besar akhir pekan saya habis di gedung, rumah, dan halaman belakang orang yang sedang menikah.",
+      "Di hari-H saya datang sebelum perias selesai dan pulang setelah tamu terakhir. Saya membawa satu lensa lebar dan satu lensa panjang, supaya bisa dekat tanpa mengganggu. Semua foto saya edit sendiri."
+    ],
+    "portraitPhotoId": "ph-demo-about01",
+    "stats": [
+      {
+        "id": "st1",
+        "value": 250,
+        "suffix": "+",
+        "label": "Pernikahan"
+      },
+      {
+        "id": "st2",
+        "value": 9,
+        "suffix": " th",
+        "label": "Memotret"
+      },
+      {
+        "id": "st3",
+        "value": 40,
+        "suffix": "+",
+        "label": "Sesi potret per tahun"
+      }
+    ]
+  },
+  "work": {
+    "visible": true,
+    "label": "Karya",
+    "heading": "Seri yang paling sering diminta",
+    "intro": "Setiap seri berisi foto dari beberapa acara dan sesi. Klik satu kartu untuk melihat semua fotonya dalam ukuran penuh.",
+    "series": [
+      {
+        "id": "se-wedding",
+        "slug": "wedding",
+        "title": "Wedding",
+        "description": "Akad, resepsi, dan jam-jam di antaranya. Kebanyakan di Bandung dan sekitarnya.",
+        "meta": "",
+        "coverPhotoId": ""
+      },
+      {
+        "id": "se-portrait",
+        "slug": "portrait",
+        "title": "Portrait",
+        "description": "Potret studio dan luar ruang untuk profil kerja, keluarga, dan musisi lokal.",
+        "meta": "",
+        "coverPhotoId": ""
+      },
+      {
+        "id": "se-street",
+        "slug": "street",
+        "title": "Street",
+        "description": "Jalanan Bandung pagi hari, pasar, dan orang yang sedang bekerja. Proyek pribadi.",
+        "meta": "",
+        "coverPhotoId": ""
+      },
+      {
+        "id": "se-commercial",
+        "slug": "commercial",
+        "title": "Commercial",
+        "description": "Produk dan ruang untuk kafe, brand fesyen, dan UMKM yang butuh foto katalog.",
+        "meta": "",
+        "coverPhotoId": ""
+      }
+    ]
+  },
+  "photos": [
+    {
+      "id": "ph-demo-hero01",
+      "src": "/images/demo/ph-demo-hero01",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#2A2723",
+      "alt": "Foto contoh untuk hero",
+      "caption": "",
+      "seriesId": null,
+      "inMarquee": false,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-about01",
+      "src": "/images/demo/ph-demo-about01",
+      "ext": "webp",
+      "variants": {
+        "sm": 384,
+        "md": 960,
+        "lg": 1920
+      },
+      "w": 1920,
+      "h": 2400,
+      "color": "#2F2A25",
+      "alt": "Foto contoh untuk potret fotografer",
+      "caption": "",
+      "seriesId": null,
+      "inMarquee": false,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-w01",
+      "src": "/images/demo/ph-demo-w01",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#3B3227",
+      "alt": "Foto contoh seri Wedding, frame 01",
+      "caption": "",
+      "seriesId": "se-wedding",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-p01",
+      "src": "/images/demo/ph-demo-p01",
+      "ext": "webp",
+      "variants": {
+        "sm": 384,
+        "md": 960,
+        "lg": 1920
+      },
+      "w": 1920,
+      "h": 2400,
+      "color": "#3D2924",
+      "alt": "Foto contoh seri Portrait, frame 01",
+      "caption": "",
+      "seriesId": "se-portrait",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-s01",
+      "src": "/images/demo/ph-demo-s01",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#2C3024",
+      "alt": "Foto contoh seri Street, frame 01",
+      "caption": "",
+      "seriesId": "se-street",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-c01",
+      "src": "/images/demo/ph-demo-c01",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#22302F",
+      "alt": "Foto contoh seri Commercial, frame 01",
+      "caption": "",
+      "seriesId": "se-commercial",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-w02",
+      "src": "/images/demo/ph-demo-w02",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#3B3227",
+      "alt": "Foto contoh seri Wedding, frame 02",
+      "caption": "",
+      "seriesId": "se-wedding",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-p02",
+      "src": "/images/demo/ph-demo-p02",
+      "ext": "webp",
+      "variants": {
+        "sm": 384,
+        "md": 960,
+        "lg": 1920
+      },
+      "w": 1920,
+      "h": 2400,
+      "color": "#3D2924",
+      "alt": "Foto contoh seri Portrait, frame 02",
+      "caption": "",
+      "seriesId": "se-portrait",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-s02",
+      "src": "/images/demo/ph-demo-s02",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#2C3024",
+      "alt": "Foto contoh seri Street, frame 02",
+      "caption": "",
+      "seriesId": "se-street",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-c02",
+      "src": "/images/demo/ph-demo-c02",
+      "ext": "webp",
+      "variants": {
+        "sm": 384,
+        "md": 960,
+        "lg": 1920
+      },
+      "w": 1920,
+      "h": 2400,
+      "color": "#22302F",
+      "alt": "Foto contoh seri Commercial, frame 02",
+      "caption": "",
+      "seriesId": "se-commercial",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-w03",
+      "src": "/images/demo/ph-demo-w03",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#3B3227",
+      "alt": "Foto contoh seri Wedding, frame 03",
+      "caption": "",
+      "seriesId": "se-wedding",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-p03",
+      "src": "/images/demo/ph-demo-p03",
+      "ext": "webp",
+      "variants": {
+        "sm": 384,
+        "md": 960,
+        "lg": 1920
+      },
+      "w": 1920,
+      "h": 2400,
+      "color": "#3D2924",
+      "alt": "Foto contoh seri Portrait, frame 03",
+      "caption": "",
+      "seriesId": "se-portrait",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-s03",
+      "src": "/images/demo/ph-demo-s03",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#2C3024",
+      "alt": "Foto contoh seri Street, frame 03",
+      "caption": "",
+      "seriesId": "se-street",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-c03",
+      "src": "/images/demo/ph-demo-c03",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#22302F",
+      "alt": "Foto contoh seri Commercial, frame 03",
+      "caption": "",
+      "seriesId": "se-commercial",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-w04",
+      "src": "/images/demo/ph-demo-w04",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#3B3227",
+      "alt": "Foto contoh seri Wedding, frame 04",
+      "caption": "",
+      "seriesId": "se-wedding",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-p04",
+      "src": "/images/demo/ph-demo-p04",
+      "ext": "webp",
+      "variants": {
+        "sm": 384,
+        "md": 960,
+        "lg": 1920
+      },
+      "w": 1920,
+      "h": 2400,
+      "color": "#3D2924",
+      "alt": "Foto contoh seri Portrait, frame 04",
+      "caption": "",
+      "seriesId": "se-portrait",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-s04",
+      "src": "/images/demo/ph-demo-s04",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#2C3024",
+      "alt": "Foto contoh seri Street, frame 04",
+      "caption": "",
+      "seriesId": "se-street",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-c04",
+      "src": "/images/demo/ph-demo-c04",
+      "ext": "webp",
+      "variants": {
+        "sm": 384,
+        "md": 960,
+        "lg": 1920
+      },
+      "w": 1920,
+      "h": 2400,
+      "color": "#22302F",
+      "alt": "Foto contoh seri Commercial, frame 04",
+      "caption": "",
+      "seriesId": "se-commercial",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-w05",
+      "src": "/images/demo/ph-demo-w05",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#3B3227",
+      "alt": "Foto contoh seri Wedding, frame 05",
+      "caption": "",
+      "seriesId": "se-wedding",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-p05",
+      "src": "/images/demo/ph-demo-p05",
+      "ext": "webp",
+      "variants": {
+        "sm": 384,
+        "md": 960,
+        "lg": 1920
+      },
+      "w": 1920,
+      "h": 2400,
+      "color": "#3D2924",
+      "alt": "Foto contoh seri Portrait, frame 05",
+      "caption": "",
+      "seriesId": "se-portrait",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-s05",
+      "src": "/images/demo/ph-demo-s05",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#2C3024",
+      "alt": "Foto contoh seri Street, frame 05",
+      "caption": "",
+      "seriesId": "se-street",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-c05",
+      "src": "/images/demo/ph-demo-c05",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#22302F",
+      "alt": "Foto contoh seri Commercial, frame 05",
+      "caption": "",
+      "seriesId": "se-commercial",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-w06",
+      "src": "/images/demo/ph-demo-w06",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#3B3227",
+      "alt": "Foto contoh seri Wedding, frame 06",
+      "caption": "",
+      "seriesId": "se-wedding",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-p06",
+      "src": "/images/demo/ph-demo-p06",
+      "ext": "webp",
+      "variants": {
+        "sm": 384,
+        "md": 960,
+        "lg": 1920
+      },
+      "w": 1920,
+      "h": 2400,
+      "color": "#3D2924",
+      "alt": "Foto contoh seri Portrait, frame 06",
+      "caption": "",
+      "seriesId": "se-portrait",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-s06",
+      "src": "/images/demo/ph-demo-s06",
+      "ext": "webp",
+      "variants": {
+        "sm": 480,
+        "md": 1200,
+        "lg": 2400
+      },
+      "w": 2400,
+      "h": 1600,
+      "color": "#2C3024",
+      "alt": "Foto contoh seri Street, frame 06",
+      "caption": "",
+      "seriesId": "se-street",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    },
+    {
+      "id": "ph-demo-c06",
+      "src": "/images/demo/ph-demo-c06",
+      "ext": "webp",
+      "variants": {
+        "sm": 384,
+        "md": 960,
+        "lg": 1920
+      },
+      "w": 1920,
+      "h": 2400,
+      "color": "#22302F",
+      "alt": "Foto contoh seri Commercial, frame 06",
+      "caption": "",
+      "seriesId": "se-commercial",
+      "inMarquee": true,
+      "focusX": 50,
+      "focusY": 50
+    }
+  ],
+  "gallery": {
+    "visible": true,
+    "label": "Galeri",
+    "heading": "Potongan dari semua seri",
+    "intro": "Klik atau ketuk foto untuk melihat ukuran penuh.",
+    "rows": 3,
+    "speed": "slow"
+  },
+  "services": {
+    "visible": true,
+    "label": "Layanan",
+    "heading": "Paket dan harga",
+    "intro": "Harga untuk area Bandung. Di luar kota ada biaya transport dan menginap sesuai lokasi.",
+    "packages": [
+      {
+        "id": "pk1",
+        "name": "Akad atau pemberkatan",
+        "price": "Mulai Rp3.500.000",
+        "description": "",
+        "features": [
+          "4 jam liputan",
+          "1 fotografer",
+          "semua foto terpilih diedit",
+          "galeri online"
+        ],
+        "highlighted": false,
+        "highlightLabel": "",
+        "ctaLabel": "Tanya paket akad"
+      },
+      {
+        "id": "pk2",
+        "name": "Hari pernikahan penuh",
+        "price": "Mulai Rp8.500.000",
+        "description": "",
+        "features": [
+          "Sampai 10 jam",
+          "2 fotografer",
+          "persiapan sampai resepsi",
+          "album cetak 30 halaman"
+        ],
+        "highlighted": false,
+        "highlightLabel": "",
+        "ctaLabel": "Tanya paket penuh"
+      },
+      {
+        "id": "pk3",
+        "name": "Sesi potret",
+        "price": "Mulai Rp1.200.000",
+        "description": "",
+        "features": [
+          "1 jam",
+          "satu lokasi",
+          "15 foto diedit"
+        ],
+        "highlighted": false,
+        "highlightLabel": "",
+        "ctaLabel": "Tanya sesi potret"
+      }
+    ],
+    "note": ""
+  },
+  "contact": {
+    "visible": true,
+    "label": "Kontak",
+    "heading": "Ceritakan tanggal dan tempatnya",
+    "intro": "Kirim tanggal, lokasi, dan jenis acara lewat WhatsApp. Saya balas dengan jadwal yang kosong dan perkiraan biaya.",
+    "availability": "Menerima jadwal 2027",
+    "email": "",
+    "whatsappNumber": "6281200000000",
+    "whatsappMessage": "Halo {name}, saya mau tanya jadwal. Tanggal acara: … Lokasi: … Jenis acara: …",
+    "instagramHandle": "raka.demo",
+    "instagramUrl": "",
+    "tiktokUrl": "",
+    "youtubeUrl": "",
+    "location": "Bandung, Indonesia",
+    "quickForm": false
+  }
+}
