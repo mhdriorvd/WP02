@@ -212,7 +212,7 @@ Preloader dengan split-open reveal; SplitText pada heading; Karya dengan horizon
 
 ## 8. Arah visual
 
-Konsepnya [USUL-OK] (charcoal gelap, satu aksen tajam, film grain); nilai konkretnya [REKOMENDASI].
+Konsepnya [USUL-OK] (charcoal gelap, satu aksen tajam, film grain); nilai konkretnya [REKOMENDASI]. Keputusan akhir hasil `/ui-ux-pro-max` dan filter antislop (disetujui owner 2026-12-09) dirangkum beserta alasannya di **`DESIGN.md`** di root repo. Bila bagian ini dan `DESIGN.md` berbeda, `DESIGN.md` yang berlaku.
 
 ### 8.1 Palet
 Warna dasar tetap (tidak bisa diubah dari CMS):
@@ -225,7 +225,7 @@ Warna dasar tetap (tidak bisa diubah dari CMS):
 | `--line` | `#2A2A2A` | garis, border |
 | `--text` | `#ECE8E1` | teks utama (putih hangat, bukan `#FFF`) |
 | `--muted` | `#9B968E` | teks sekunder |
-| `--accent` | dari preset | angka counter, garis progres, hover, tombol utama |
+| `--accent` | dari preset | hanya dua momen: tombol utama (WhatsApp/Hubungi) dan penanda progres (garis preloader, progres trek Karya, odometer). Bukan untuk angka stat, hover, border, link, atau ring fokus [USUL-OK, antislop] |
 | `--on-accent` | `#0E0E0E` | teks di atas tombol aksen |
 
 Preset aksen (nama diambil dari kosakata fotografi):
@@ -240,15 +240,16 @@ Preset aksen (nama diambil dari kosakata fotografi):
 
 Aturan: setiap preset wajib punya kontras ≥ 4,5:1 terhadap `--bg` dan `--bg-2` (karena aksen juga dipakai untuk teks kecil). Ini diverifikasi unit test memakai `contrastRatio()` dari WP01. Contoh: merah gelap `#E0482F` gagal (sekitar 3,8:1), karena itu Safelight memakai `#FF5A3C`. Builder boleh mengganti hex selama lolos test.
 
-### 8.2 Tipografi [REKOMENDASI]
-- **Display**: grotesk condensed yang tebal (misalnya Anton, Oswald, atau Big Shoulders Display) untuk nama di hero, judul bagian, dan angka counter. Huruf kapital, tracking sedikit rapat.
-- **Body**: grotesk netral (misalnya Inter atau Manrope).
-- **Label kecil**: monospace (misalnya JetBrains Mono) untuk nomor bagian, nomor frame, label gaya EXIF ("35MM · F/1.8"), dan progres. Hanya di label kecil inilah scramble text dipakai.
+### 8.2 Tipografi [USUL-OK]
+- **Display**: **Archivo** variable dengan sumbu `wdth` sempit dan `wght` 800–900 untuk nama di hero, judul bagian, dan angka counter. Huruf kapital, tracking sedikit rapat.
+- **Body**: **Archivo** `wdth` normal, 400/500. Satu keluarga dengan display, sehingga lebih menyatu dan lebih ringan.
+- **Label kecil**: **JetBrains Mono** untuk nomor bagian, nomor frame, label gaya EXIF ("35MM · F/1.8"), dan progres. Tidak pernah untuk judul. Hanya di label kecil inilah scramble text dipakai.
+- Cadangan bila total woff2 melewati batas: Barlow Condensed + Barlow. Inter dan Space Grotesk tidak dipakai (paling "template").
 - Maksimal 3 keluarga font, total woff2 ≤ 120 KB, semuanya berlisensi OFL (aman di-self-host). Pakai fallback metric (`size-adjust`) agar tidak ada CLS saat font termuat.
 - Skala judul fluid (`clamp()`). Nama di hero otomatis menyesuaikan lebar (§9.3).
 
 ### 8.3 Tekstur & detail
-- Overlay film grain halus (§9.11).
+- Overlay film grain halus dan **statis** (§9.11).
 - Motif "lembar kontak film": nomor frame mono, garis tipis, tanda crop di sudut foto. Dipakai secukupnya.
 - Sudut tajam (radius 0–2 px). Tidak ada gradasi warna-warni, glassmorphism, atau shadow lembut ala SaaS.
 
@@ -272,7 +273,7 @@ Owner menilai WP01 **tampil generik dan efeknya kurang terasa**, dan menuntut WP
 Pengunjung praktis tidak menyadari semua efek ini.
 
 **Aturan desain WP02** (wajib, diperiksa di §13.8):
-1. **Setiap bagian punya komposisi sendiri.** Tidak ada dua bagian berurutan dengan pola yang sama. Pola "judul di tengah + grid kartu seragam" hanya boleh dipakai di Layanan.
+1. **Setiap bagian punya komposisi sendiri.** Tidak ada dua bagian berurutan dengan pola yang sama. Pola "judul di tengah + grid kartu seragam" tidak dipakai di bagian mana pun (Layanan memakai daftar harga editorial, §9.7).
 2. **Tipografi sebagai elemen visual.** Nama di hero memenuhi ≥ 85% lebar viewport di desktop. Judul bagian di desktop memakai font display ≥ 8vw (dibatasi `clamp`).
 3. **Gerak kontinu, bukan hanya muncul sekali.** Di desktop, setiap bagian punya minimal satu gerak yang terikat scroll (scrub). Fade-up hanya pelengkap.
 4. **Amplitudo minimal 2× WP01.** Parallax hero ≥ 12%, parallax potret ≥ ±12%, dan parallax cards ≥ ±8%. Mobile memakai sekitar setengahnya.
@@ -285,6 +286,7 @@ Pengunjung praktis tidak menyadari semua efek ini.
 - **C. Kartu Karya hidup saat disentuh pointer**: tilt 3D halus, zoom foto, dan label kursor "LIHAT" (desktop).
 - **D. Nomor bagian bergulir**: penanda "01 / 06" bergulir seperti odometer saat bagian baru masuk.
 - **E. Judul Kontak terisi saat scroll**: judul raksasa berubah dari outline menjadi penuh berwarna mengikuti scroll.
+- **F. Kartu Karya membesar menjadi viewer seri** [OWNER: disetujui 2026-12-09]: saat kartu diklik, fotonya bertransisi mulus (GSAP Flip, shared element) menjadi foto pertama di viewer seri, bukan popup yang muncul tiba-tiba. Saat viewer ditutup, foto kembali ke kartunya. Reduced motion: viewer langsung tampil tanpa transisi.
 - Semua efek tetap tunduk pada §8.4 (foto selalu menang, hanya transform/opacity untuk gerak berulang, fallback reduced motion).
 
 **Gerbang prototipe** [USUL-OK]: Plan 2 dimulai dengan prototipe "rasa" sekali buang berisi Preloader, Hero (efek A), Karya, dan Galeri (efek B) dengan foto demo. Owner mencobanya di laptop dan HP. Sisa halaman baru dibangun setelah owner menyatakan "ini sudah terasa". Matriks §9.12 diperbarui sesuai hasil prototipe.
@@ -324,19 +326,19 @@ Efek intro diminta owner [OWNER]; bentuknya (counter lalu layar terbelah) usulan
 - **Aksesibilitas**: kontainer preloader `aria-hidden="true"` dengan satu elemen `role="status"` tersembunyi berisi "Memuat…". Preloader dihapus dari DOM setelah selesai. Skip link tetap menjadi elemen fokus pertama.
 
 ### 9.3 HERO: Wajib
-- **Konten**: foto (rujukan ke library + titik fokus), eyebrow (contoh: "Fotografer Wedding & Potret, Bandung"), nama 1–2 baris, tagline ≤ 140 karakter, CTA utama (label + target: `work`, `contact`, atau `whatsapp`), CTA sekunder opsional, label mono kecil di pojok (contoh: "EST. 2016") opsional.
+- **Konten**: foto (rujukan ke library + titik fokus), eyebrow (contoh: "Fotografer wedding & potret, Bandung"; tampil sebagai teks mono biasa, bukan pill/badge), nama 1–2 baris, tagline ≤ 140 karakter, CTA utama (label + target: `work`, `contact`, atau `whatsapp`), CTA sekunder opsional, label mono kecil di pojok (contoh: "EST. 2016") opsional.
 - **Layout**: layar penuh (`100svh`), foto `object-fit: cover` dengan `object-position` dari `focusX`/`focusY`. Scrim gradasi di 45% bagian bawah (dari transparan sampai hitam 70%) agar teks selalu terbaca di foto apa pun. Teks di kiri bawah.
 - **Nama auto-fit**: ukuran font menyesuaikan agar baris terpanjang muat di lebar kontainer (container query units, atau diukur sekali setelah font siap), dengan batas minimum dan maksimum. Test: "MUHAMMAD RIZKY RAMADHAN" muat di lebar 360 px tanpa meluber.
 - **Efek**:
   - Split text pada nama [OWNER] (lihat preloader; bila intro dimatikan, berjalan saat load).
   - Saat scroll: foto parallax `yPercent 0 → 12` dan `scale 1 → 1.05` (scrub); blok teks naik sedikit lebih cepat dan memudar ke 0 di akhir hero. Hanya di desktop penuh. Di mobile hanya foto `yPercent 0 → 8`.
-  - Indikator "SCROLL" mono kecil dengan garis yang bergerak pelan (CSS, berhenti saat reduced motion).
+  - Indikator "SCROLL" mono kecil dengan garis yang bergerak pelan (CSS). Berhenti dan memudar setelah scroll pertama, dan statis saat reduced motion.
 - **Gambar**: `<img>` (bukan CSS background) dengan `srcset` varian md/lg, `sizes="100vw"`, `fetchpriority="high"`, tanpa lazy. Worker menyisipkan `<link rel="preload" as="image" imagesrcset="…" imagesizes="100vw">` sesuai konten terkini.
 - **Reduced motion**: statis, tanpa parallax.
 
 ### 9.4 TENTANG: Wajib (bisa disembunyikan)
 - **Konten**: label bagian, judul (≤ 70 karakter), 1–3 paragraf bio (masing-masing ≤ 600 karakter), potret (rasio tampil 4:5), stat 0–4 item (nilai angka, sufiks seperti "+" atau " th", label ≤ 24 karakter).
-- **Layout**: desktop 2 kolom (potret 5/12 di kiri, teks 7/12). Stat dalam satu baris di bawah teks, angka besar dengan font display berwarna aksen. Mobile: potret lebih dulu, lalu teks, lalu stat dalam grid 2×2.
+- **Layout**: desktop 2 kolom (potret 5/12 di kiri, teks 7/12). Stat dalam satu baris di bawah teks, angka besar dengan font display berwarna `--text` (bukan aksen). Mobile: potret lebih dulu, lalu teks, lalu stat dalam grid 2×2.
 - **Efek**:
   - Curtain reveal pada potret (§9.10) saat bingkai mencapai 80% viewport, sekali; gambar di dalamnya `scale 1.2 → 1`. [USUL-OK]
   - Parallax di dalam bingkai: tinggi gambar 115% dari bingkai, `yPercent -7 → 7` (scrub) selama bagian melintas. Pola ini sama dengan `.personal-photo-parallax` di WP01. Mobile: ±4 atau dimatikan. [USUL-OK]
@@ -355,14 +357,15 @@ Parallax cards diminta owner [OWNER]; susunan per seri dengan horizontal pinned 
   - **Parallax cards**: gambar di dalam setiap kartu selebar 120% dan bergeser `xPercent -8 → 8` mengikuti posisi kartu di trek (ScrollTrigger dengan `containerAnimation` yang menunjuk ke tween trek).
   - Judul kartu memakai split text saat kartu masuk viewport secara horizontal (juga lewat `containerAnimation`).
   - Indikator progres: garis aksen dan teks "02 / 05".
-  - Hover: gambar `scale 1.03`, judul berwarna aksen.
+  - Hover: gambar `scale 1.03` dan efek C (tilt 3D halus, label kursor "LIHAT"). Judul tidak berubah warna.
+  - **CTA kecil di ujung trek** menuju `#gallery`, sebagai penutup perjalanan horizontal [USUL-OK].
   - Klik, Enter, atau Space pada kartu membuka viewer seri (di bawah).
   - Bila jumlah kartu membuat panjang trek kurang dari 1,5× lebar viewport, bagian tidak di-pin dan tampil sebagai grid.
 - **Tablet, mobile, atau perangkat sentuh**: tanpa pin. Carousel horizontal native dengan `scroll-snap-type: x mandatory`, kartu 80vw, teks mono "Geser →". Kartu fade-up saat masuk.
   - **Parallax versi ringan** [OWNER: "di HP pakai versi ringan"]: gambar di dalam setiap kartu sedikit lebih besar dari bingkainya (110%) dan bergeser `xPercent -5 → 5` mengikuti posisi kartu saat carousel digeser (dibaca dari `scrollLeft` carousel, satu listener `scroll` pasif + rAF, hanya `transform`). Ditambah geser vertikal halus `yPercent -4 → 4` saat bagian Karya melintas di layar (scroll halaman). Aktif hanya saat bagian terlihat (IntersectionObserver). Bila trace di perangkat referensi menunjukkan frame di bawah 50 fps, matikan komponen vertikalnya dulu.
 - **Reduced motion**: grid vertikal (2 kolom di desktop, 1 kolom di mobile), tanpa pin dan tanpa parallax.
 - **Catatan teknis**: pin bekerja bersama Lenis (sudah tersinkron di `useSmoothScroll`). Ukuran kartu ditetapkan dari `w`/`h` di konten agar layout tidak bergantung pada selesainya load gambar. Gunakan `ScrollTrigger.config({ ignoreMobileResize: true })`.
-- **Viewer seri** [REKOMENDASI]: overlay layar penuh (memakai `useModalDialog`). Foto seri tampil satu per satu dengan `object-fit: contain` (varian lg lewat `srcset`), plus judul seri, keterangan foto, dan penghitung "07 / 24". Navigasi panah kiri/kanan, swipe, Esc untuk menutup, foto tetangga di-preload. Fokus kembali ke kartu saat viewer ditutup. Lenis berhenti selama viewer terbuka. Opsional: hash `#work/<slug>` agar viewer bisa dibagikan.
+- **Viewer seri** [REKOMENDASI; transisi masuk = efek F]: overlay layar penuh (memakai `useModalDialog`). Foto seri tampil satu per satu dengan `object-fit: contain` (varian lg lewat `srcset`), plus judul seri, keterangan foto, dan penghitung "07 / 24". Navigasi panah kiri/kanan, swipe, Esc untuk menutup, foto tetangga di-preload. Fokus kembali ke kartu saat viewer ditutup. Lenis berhenti selama viewer terbuka. Opsional: hash `#work/<slug>` agar viewer bisa dibagikan.
 
 ### 9.6 GALERI: Wajib (bisa disembunyikan)
 Galeri marquee diminta owner [OWNER]; 2–3 baris berlawanan arah dengan lightbox adalah usulan [USUL-OK].
@@ -384,10 +387,10 @@ Galeri marquee diminta owner [OWNER]; 2–3 baris berlawanan arah dengan lightbo
 - **Lightbox**: memakai ulang lightbox WP01 (focus trap, Esc, panah, swipe, tampilan utuh tanpa crop). Memuat varian lg (`sizes="100vw"`), preload foto tetangga, penghitung "07 / 24", kunci scroll termasuk Lenis.
 
 ### 9.7 LAYANAN: Sebaiknya (bisa disembunyikan) [USUL-OK]
-- **Konten**: `visible`, label, judul, intro, paket 1–4. Tiap paket berisi nama (≤ 28), harga (teks bebas ≤ 32, contoh "Mulai Rp4.500.000" atau "Hubungi"), deskripsi (≤ 140), daftar isi paket (≤ 8 baris, masing-masing ≤ 60 karakter), `highlighted` (maksimal satu paket, dengan label yang bisa diubah, default "Paling dipilih"), dan label CTA. Ada juga catatan di bawah (contoh: "Belum termasuk transport luar kota").
+- **Konten**: `visible`, label, judul, intro, paket 1–4. Tiap paket berisi nama (≤ 28), harga (teks bebas ≤ 32, contoh "Mulai Rp4.500.000" atau "Hubungi"), deskripsi (≤ 140), daftar isi paket (≤ 8 baris, masing-masing ≤ 60 karakter), `highlighted` (maksimal satu paket, dengan label yang bisa diubah), dan label CTA. **Di demo tidak ada paket yang disorot** [USUL-OK, antislop]. Ada juga catatan di bawah (contoh: "Belum termasuk transport luar kota").
 - **CTA**: membuka WhatsApp dengan pesan terisi ("Halo {nama}, saya tertarik dengan paket {paket}.") bila nomor WA ada; bila tidak ada, mailto; bila keduanya kosong, scroll ke `#contact`.
-- **Layout**: desktop kartu sejajar 3 kolom (4 paket menjadi 4 kolom di ≥ 1280 px atau 2×2). Kartu `highlighted` memakai border aksen. Mobile: kartu ditumpuk vertikal.
-- **Efek**: fade-up stagger saat masuk. Hover (desktop): garis aksen tumbuh di atas kartu dan kartu naik 4 px. Reduced motion: statis.
+- **Layout** [USUL-OK, antislop]: **daftar harga editorial**, bukan kartu. Setiap paket satu baris lebar seperti daftar harga studio foto: nama paket dan harga sejajar di atas, deskripsi dan isi paket di bawahnya, baris dipisah garis tipis `--line`. Kolom sempit rata kiri. Paket `highlighted` ditandai label mono di samping nama (tanpa border aksen). Mobile: susunan yang sama, harga turun ke bawah nama.
+- **Efek**: split text pada judul, baris paket masuk bergiliran, garis pemisah tumbuh dari kiri. Reduced motion: statis.
 - **Bila disembunyikan**: bagian dan item menunya hilang.
 
 ### 9.8 KONTAK: Wajib
@@ -397,11 +400,12 @@ Isi dan efek bagian ini usulan [USUL-OK]: CTA besar, magnetic, IG/WA/email.
 - **Layout**: judul sangat besar (sampai sekitar 10vw), tombol utama besar "Chat WhatsApp" (aksen), tautan sekunder Instagram dan Email sebagai teks besar dengan garis bawah beranimasi, lokasi dan ketersediaan dalam mono kecil.
 - **Efek**:
   - Split text pada judul (baris atau kata).
-  - **Magnetic** [USUL-OK]: tombol utama dan tautan sosial bergeser ke arah pointer saat pointer berada dalam radius sekitar 1,4× ukuran elemen, maksimal 30% jarak (kira-kira 12–20 px). Label di dalam tombol bergeser tambahan sekitar 10%. Saat pointer keluar, elemen kembali dengan `elastic.out(1, 0.4)` selama 0,6 detik. Gunakan `gsap.quickTo`. Hanya aktif di `(hover: hover) and (pointer: fine)` dan tanpa reduced motion. Area klik tidak berubah. Fokus keyboard tidak menggerakkan elemen; ring fokusnya tegas.
+  - **Magnetic** [USUL-OK; maksimal 2 elemen per layar: tombol WhatsApp dan tautan Instagram, email tidak]: elemen bergeser ke arah pointer saat pointer berada dalam radius sekitar 1,4× ukuran elemen, maksimal 30% jarak (kira-kira 12–20 px). Label di dalam tombol bergeser tambahan sekitar 10%. Saat pointer keluar, elemen kembali dengan `elastic.out(1, 0.4)` selama 0,6 detik. Gunakan `gsap.quickTo`. Hanya aktif di `(hover: hover) and (pointer: fine)` dan tanpa reduced motion. Area klik tidak berubah. Fokus keyboard tidak menggerakkan elemen; ring fokusnya tegas.
 - **Form**: [TERBUKA §14 Q9]. Default sementara: tanpa backend. Tautan langsung, ditambah form singkat opsional (nama, jenis acara, tanggal, lokasi) yang menyusun pesan WhatsApp (memakai ulang logika compose di `ContactSection.tsx` WP01). Form diaktifkan lewat toggle CMS, default mati.
-- **Footer**: nama dan ©tahun, tautan menu ringkas, "Kembali ke atas", tautan Admin opsional (`showFooterAdminLink` dari WP01, default mati). Kredit pembuat: [TERBUKA Q15].
+- **Footer**: nama dan ©tahun (di situs demo ditambah "Situs demo: nama, foto, dan angka adalah contoh."; statistik dikosongkan saat `client:new`) [OWNER], tautan menu ringkas, "Kembali ke atas", tautan Admin opsional (`showFooterAdminLink` dari WP01, default mati). Kredit pembuat: [TERBUKA Q15].
 
 ### 9.9 Split text (aturan global) [OWNER] efek; [USUL-OK] SplitText resmi
+- Hanya untuk nama hero dan judul ≤ 8 kata, tidak untuk paragraf [USUL-OK].
 - Pakai `SplitText` GSAP ≥ 3.13: `type: "lines"` untuk judul bagian, `"chars"` untuk nama hero; `mask: "lines"`; `autoSplit: true` dengan animasi dibuat di `onSplit` (agar teks di-split ulang otomatis saat font termuat atau ukuran berubah); `aria: "auto"` agar screen reader membaca teks utuh.
 - Animasi: `yPercent 100 → 0`, stagger 0,08 (baris) atau 0,03 (karakter), 0,9 detik, `power4.out`, trigger `top 85%`, sekali. Setelah selesai, `revert()` agar DOM kembali bersih.
 - Mobile: split per baris saja (lebih sedikit node), termasuk nama hero bila lebih dari 16 karakter.
@@ -416,7 +420,7 @@ Isi dan efek bagian ini usulan [USUL-OK]: CTA besar, magnetic, IG/WA/email.
 
 ### 9.11 Film grain [USUL-OK]
 - Overlay `position: fixed`, `pointer-events: none`, tekstur noise kecil (tile 128–256 px, WebP/PNG ≤ 15 KB), opacity 0,05–0,08. Tanpa `mix-blend-mode` dan tanpa SVG `feTurbulence` (berat).
-- Desktop: bergetar dengan menggeser `background-position` acak secara bertahap (`steps()`, sekitar 8 fps). Mobile dan reduced motion: statis.
+- **Statis di semua perangkat** [USUL-OK, antislop]: grain bergetar adalah gerak dekoratif tanpa henti dan memakan CPU.
 - Tidak tampil di atas lightbox atau viewer, agar foto tampil bersih. Toggle CMS `theme.grain` (default aktif).
 
 ### 9.12 Matriks efek
@@ -433,10 +437,11 @@ Isi dan efek bagian ini usulan [USUL-OK]: CTA besar, magnetic, IG/WA/email.
 | Karya horizontal pinned | Scroll, scrub | Pin + trek horizontal | Carousel scroll-snap native | Grid vertikal | USUL-OK |
 | Parallax cards Karya | `containerAnimation` (desktop) / scroll carousel (sentuh) | `xPercent ±8` | Versi ringan: `xPercent ±5` dari geser carousel + `yPercent ±4` | Mati | OWNER |
 | Marquee galeri | Saat terlihat | 2–3 baris berlawanan arah | Maks 2 baris, 0,7× | Strip manual | OWNER / USUL-OK |
-| Lightbox / viewer seri | Klik/Enter | Fade 0,3 s | Fade 0,3 s, swipe | Tanpa animasi | USUL-OK / REKOMENDASI |
-| Magnetic button | Pointer mendekat | Ya | Tidak | Tidak | USUL-OK |
+| Lightbox galeri | Klik/Enter | Fade 0,3 s | Fade 0,3 s, swipe | Tanpa animasi | USUL-OK / REKOMENDASI |
+| Magnetic (WA + IG saja) | Pointer mendekat | Ya | Tidak | Tidak | USUL-OK |
 | Scramble text | Label mono masuk viewport / hover menu | ≤ 0,6 s | ≤ 0,6 s | Tidak | USUL-OK (label kecil saja) |
-| Film grain | Selalu | Bergetar ~8 fps | Statis | Statis | USUL-OK |
+| Film grain | Selalu | Statis | Statis | Statis | USUL-OK |
+| Efek F: kartu Karya → viewer seri | Klik/Enter kartu | Flip 0,6–0,8 s | Flip 0,5 s | Tanpa transisi | OWNER |
 | Navbar sembunyi/muncul | Arah scroll | Ya | Ya | Tanpa transisi | REKOMENDASI |
 | Label kursor | Hover kartu/foto | Opsional | Tidak | Tidak | REKOMENDASI |
 
@@ -541,8 +546,8 @@ Diturunkan dari `PortfolioContent` WP01 (`src/types/cms.ts`). Yang dibuang dari 
         "price": "Mulai Rp8.500.000",
         "description": "…",
         "features": ["8 jam liputan", "300+ foto edit"],
-        "highlighted": true,
-        "highlightLabel": "Paling dipilih",
+        "highlighted": false,              // demo: tidak ada paket disorot (DESIGN.md §5)
+        "highlightLabel": "",
         "ctaLabel": "Tanya paket ini"
       }
     ],
@@ -574,12 +579,12 @@ Aturan model:
 - **Batas jumlah**: seri 8, stat 4, paket 4, foto marquee 36, total foto mengikuti §14 Q5 (default 200). Semua batas berupa konstanta yang mudah diubah.
 
 ### 10.3 Layar admin
-Navigasi kiri di desktop, menu ringkas di mobile. Header tetap berisi status simpan ("Ada perubahan yang belum disimpan"), tombol **Pratinjau**, **Simpan**, **Lihat situs**, dan **Keluar**.
+Navigasi kiri di desktop, dikelompokkan [USUL-OK, antislop]: *Halaman* (Hero, Tentang, Karya, Galeri, Layanan, Kontak), *Foto* (Library), *Situs* (Identitas & SEO, Tampilan), *Bantuan & Sistem* (Panduan, Cadangan & Reset). Di mobile, navigasi menjadi panel (sheet) yang dibuka lewat tombol. Placeholder kolom ditulis jujur ("Nama lengkap", "email@contoh.com"), setiap keadaan kosong/error menyebut penyebab dan langkah berikutnya, dan tidak ada emoji. Aksen hanya di tombol Simpan. Header tetap berisi status simpan ("Ada perubahan yang belum disimpan"), tombol **Pratinjau**, **Simpan**, **Lihat situs**, dan **Keluar**.
 
 | # | Layar | Isi | Prioritas | Asal |
 |---|---|---|---|---|
 | 1 | Masuk | Field passcode (tampilkan/sembunyikan), pesan gagal dan batas percobaan, teks "Lupa passcode? Hubungi {kontak owner}" dari config build | Wajib | WP01 + REKOMENDASI |
-| 2 | Beranda | Ringkasan: jumlah foto, jumlah foto demo tersisa ("Masih ada 18 foto demo. Ganti dengan karyamu."), foto tanpa alt, bagian yang tersembunyi, waktu terakhir disimpan, versi template terpasang, tombol pintas | Sebaiknya | REKOMENDASI |
+| 2 | Beranda | **Daftar tugas berikutnya**, bukan deretan kartu statistik [USUL-OK, antislop]. Isinya: jumlah foto, jumlah foto demo tersisa ("Masih ada 18 foto demo. Ganti dengan karyamu."), foto tanpa alt, bagian yang tersembunyi, waktu terakhir disimpan, versi template terpasang, tombol pintas | Sebaiknya | REKOMENDASI |
 | 3 | Identitas & SEO | Nama, lokasi, bahasa situs, judul dan deskripsi situs, gambar share (dipilih dari library) dengan preview kartu WhatsApp/Facebook, URL situs | Wajib | USUL-OK |
 | 4 | Tampilan | Preset aksen (kartu swatch + mini preview), toggle grain, toggle intro, daftar semua bagian dengan toggle tampil | Wajib | USUL-OK |
 | 5 | Hero | Pilih atau unggah foto, titik fokus dengan preview potongan desktop 16:9 dan mobile 9:16, eyebrow, nama 2 baris, tagline, CTA | Wajib | USUL-OK |
