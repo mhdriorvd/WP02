@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import worker from '../../worker/index';
 import type { Env } from '../../worker/env';
-import type { PortfolioContent } from '../../shared';
+import type { Photo, PortfolioContent } from '../../shared';
 import seedJson from '../../public/content.json';
 
 export const ORIGIN = 'https://site.test';
@@ -114,4 +114,17 @@ export function fakeImage(kind: 'webp' | 'jpg', bytes: number): Uint8Array {
     out.set([0xff, 0xd8, 0xff, 0xe0], 0);
   }
   return out;
+}
+
+/** Ukuran varian foto dari `uploadPhoto` (byte), supaya total per foto bisa diuji. */
+export const UPLOADED_SIZES = { lg: 2000, md: 1000, sm: 500 } as const;
+
+/** Unggah satu foto lewat rute upload sungguhan (Task 7) dan kembalikan `photo` dari respons. */
+export async function uploadPhoto(ext: 'webp' | 'jpg' = 'webp'): Promise<Photo> {
+  const form = new FormData();
+  for (const v of ['lg', 'md', 'sm'] as const) form.set(v, new Blob([fakeImage(ext, UPLOADED_SIZES[v])]));
+  for (const [k, v] of Object.entries({ ext, w: '2400', h: '1600', mdWidth: '1200', smWidth: '480', color: '#2B2622' })) form.set(k, v);
+  const res = await call('/api/cms/upload', { method: 'POST', headers: { Cookie: await login() }, body: form });
+  if (res.status !== 200) throw new Error(`Upload tes gagal: HTTP ${res.status}`);
+  return ((await res.json()) as { photo: Photo }).photo;
 }

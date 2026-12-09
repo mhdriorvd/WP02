@@ -1,12 +1,21 @@
-// Konten situs di R2: baca (dengan seed sebagai cadangan), simpan dengan ETag, dan riwayat versi.
+// Konten situs di R2: baca (dengan konten awal klien dan seed sebagai cadangan), simpan dengan ETag, riwayat
+// versi, dan reset.
 import type { Env } from '../env';
 import { LIMITS, collectPhotoIds, migrateContent, validateContent, type PortfolioContent } from '../../shared';
 import { isRecord } from './http';
 
 export const CONTENT_KEY = 'cms/content.json';
+/**
+ * Konten awal klien, ditulis `client:new` bersama `cms/content.json` (PRD §12.4 langkah 7). Cadangan baca sebelum
+ * seed bawaan dan tujuan reset, supaya persona demo tidak pernah muncul di situs klien.
+ */
+export const STARTER_KEY = 'cms/starter.json';
 export const HISTORY_PREFIX = 'cms/history/';
 export const HISTORY_INDEX_KEY = 'cms/history/index.json';
-/** ETag konten saat R2 kosong atau isinya tidak terbaca (seed yang disajikan). */
+/**
+ * ETag konten saat `cms/content.json` tidak ada atau tidak terbaca (yang disajikan starter atau seed bawaan).
+ * Editor yang memegang etag ini menyimpan ke `cms/content.json` (lihat `writeContent`).
+ */
 export const SEED_ETAG = '"seed"';
 /** Dipakai bila `MAX_HISTORY` kosong atau bukan bilangan bulat (nilai paket Free). */
 export const DEFAULT_MAX_HISTORY = 10;
@@ -35,13 +44,31 @@ export interface HistoryEntry {
   photoIds: string[];
 }
 
-export type ContentSource = 'r2' | 'seed';
-/** `r2Present`: `cms/content.json` ada di R2, walau isinya rusak (`source: 'seed'`). Task 8 memakainya untuk 409. */
+/** `r2`: `cms/content.json`; `starter`: `cms/starter.json`; `seed`: `public/content.json` dari aset statis. */
+export type ContentSource = 'r2' | 'starter' | 'seed';
+/**
+ * `r2Present`: `cms/content.json` ada di R2, walau isinya rusak (`source` bukan `r2`). Hapus media memakainya
+ * untuk 409.
+ */
 export type StoredContent = { content: PortfolioContent; etag: string; source: ContentSource; r2Present: boolean };
 export type WriteResult = { ok: true; etag: string } | { ok: false; status: 409 };
+/**
+ * Isi `cms/starter.json`. `invalid` membawa id foto yang bisa dibaca dari teksnya (toleran), supaya hapus media
+ * tetap melindungi foto yang dirujuk starter yang rusak.
+ */
+export type StarterContent =
+  | { state: 'absent' }
+  | { state: 'invalid'; reason: string; photoIds: string[] }
+  | { state: 'valid'; content: PortfolioContent };
+export type ResetResult = { ok: true; etag: string; source: 'starter' | 'seed' } | { ok: false; reason: string };
 
 /** Id riwayat: ISO timestamp dengan `:` diganti `-`, plus `-<n>` bila id yang sama sudah ada. */
 const HISTORY_ID_RE = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})\.(\d{3})Z(?:-(\d{1,4}))?$/;
+
+/** Format id riwayat yang ditulis store ini. Rute `GET /api/cms/history/<id>` memakainya sebelum menyentuh R2. */
+export function isHistoryId(value: string): boolean {
+  return HISTORY_ID_RE.test(value);
+}
 
 export const JSON_METADATA: R2HTTPMetadata = { contentType: 'application/json; charset=utf-8', cacheControl: 'no-store' };
 
@@ -85,22 +112,44 @@ async function readSeed(env: Env, origin: string, r2Present: boolean): Promise<S
   return { content: parsed.content, etag: SEED_ETAG, source: 'seed', r2Present };
 }
 
+/** `cms/starter.json`: tidak ada, tidak terbaca, atau konten yang sudah dimigrasi dan lolos validasi. */
+export async function readStarter(env: Env): Promise<StarterContent> {
+  const object = await env.CMS_BUCKET.get(STARTER_KEY);
+  if (!object) return { state: 'absent' };
+  const text = await object.text();
+  const parsed = parseContent(text, READ_MAX_PHOTOS);
+  return parsed.ok ? { state: 'valid', content: parsed.content } : { state: 'invalid', reason: parsed.error, photoIds: photoIdsOf(text) };
+}
+
 /**
- * Konten aktif. Dari R2 bila ada dan lolos parse, migrasi, serta validasi; selain itu seed dari aset statis
- * dengan etag `"seed"`. Isi R2 yang rusak tidak menghasilkan error (dicatat sebagai peringatan).
+ * Konten aktif, dengan urutan cadangan: `cms/content.json` (lolos parse, migrasi, dan validasi) → `cms/starter.json`
+ * (sama) → seed dari aset statis. Starter dan seed dilaporkan dengan etag `"seed"`. Isi R2 yang rusak tidak
+ * menghasilkan error (dicatat sebagai peringatan). Bila `cms/content.json` valid, hanya ada satu `get` R2.
  */
 export async function readContent(env: Env, origin: string): Promise<StoredContent> {
   const object = await env.CMS_BUCKET.get(CONTENT_KEY);
+  const r2Present = object !== null;
   if (object) {
     const parsed = parseContent(await object.text(), READ_MAX_PHOTOS);
-    if (parsed.ok) return { content: parsed.content, etag: object.httpEtag, source: 'r2', r2Present: true };
-    console.warn(JSON.stringify({ message: 'cms content in R2 unreadable, serving seed', key: CONTENT_KEY, reason: parsed.error }));
+    if (parsed.ok) return { content: parsed.content, etag: object.httpEtag, source: 'r2', r2Present };
+    console.warn(JSON.stringify({ message: 'cms content in R2 unreadable, using fallback', key: CONTENT_KEY, reason: parsed.error }));
   }
-  return readSeed(env, origin, object !== null);
+  const starter = await readStarter(env);
+  if (starter.state === 'valid') return { content: starter.content, etag: SEED_ETAG, source: 'starter', r2Present };
+  if (starter.state === 'invalid') {
+    console.warn(JSON.stringify({ message: 'cms starter in R2 unreadable, serving bundled seed', key: STARTER_KEY, reason: starter.reason }));
+  }
+  return readSeed(env, origin, r2Present);
 }
 
 function historyKey(id: string): string {
   return `${HISTORY_PREFIX}${id}.json`;
+}
+
+/** Isi satu versi riwayat apa adanya (bisa teks yang tidak valid), atau `null` bila id salah format atau tidak ada. */
+export async function readHistoryVersion(env: Env, id: string): Promise<R2ObjectBody | null> {
+  if (!isHistoryId(id)) return null;
+  return env.CMS_BUCKET.get(historyKey(id));
 }
 
 const ISO_UTC_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
@@ -282,4 +331,25 @@ export async function writeContent(env: Env, content: PortfolioContent, ifMatch:
   });
   if (!written) return { ok: false, status: 409 };
   return { ok: true, etag: written.httpEtag };
+}
+
+/**
+ * Reset ke konten awal (PRD §10.7, §12.4 langkah 7). Starter valid → versi aktif diarsipkan, lalu starter ditulis
+ * sebagai `cms/content.json`. Tanpa starter → versi aktif diarsipkan, lalu `cms/content.json` dihapus sehingga seed
+ * bawaan yang tampil (etag `"seed"`). Starter yang ada tetapi rusak → gagal tanpa mengubah apa pun: jatuh ke seed
+ * bawaan di situs klien akan memunculkan persona demo. File foto unggahan tidak disentuh.
+ *
+ * Subrequest kasus terburuk: 1 get starter + `archiveCurrent` (1 get konten + `readHistoryIndex` ≤ 32 saat indeks
+ * dibangun ulang + 1 put arsip + 1 put indeks + 1 delete pangkasan) + 1 put/delete konten = 38 (Free: 50).
+ */
+export async function resetContent(env: Env): Promise<ResetResult> {
+  const starter = await readStarter(env);
+  if (starter.state === 'invalid') return { ok: false, reason: starter.reason };
+  await archiveCurrent(env);
+  if (starter.state === 'valid') {
+    const written = await env.CMS_BUCKET.put(CONTENT_KEY, JSON.stringify(starter.content, null, 2), { httpMetadata: JSON_METADATA });
+    return { ok: true, etag: written.httpEtag, source: 'starter' };
+  }
+  await env.CMS_BUCKET.delete(CONTENT_KEY);
+  return { ok: true, etag: SEED_ETAG, source: 'seed' };
 }

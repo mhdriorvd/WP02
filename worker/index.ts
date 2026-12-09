@@ -4,8 +4,14 @@ import { handleStatus } from './routes/status';
 import { handleLogin, handleLogout } from './routes/auth';
 import { handleGetContent, handleSaveContent } from './routes/content';
 import { handleUpload } from './routes/upload';
+import { handleMediaDelete, handleMediaList } from './routes/media';
+import { handleReset } from './routes/reset';
+import { handleHistoryList, handleHistoryVersion } from './routes/history';
+import { UPLOAD_PATH_PREFIX, handleUploadedImage } from './routes/images';
 
 type Handler = (request: Request, env: Env, ctx: ExecutionContext) => Promise<Response>;
+/** Handler rute dengan satu segmen dinamis di akhir path (`param`, masih ter-encode seperti di URL). */
+type ParamHandler = (request: Request, env: Env, param: string) => Promise<Response>;
 
 /** Rute CMS: path → (method → handler). `HEAD` otomatis dilayani oleh handler `GET`. */
 const CMS_ROUTES = new Map<string, ReadonlyMap<string, Handler>>([
@@ -20,9 +26,21 @@ const CMS_ROUTES = new Map<string, ReadonlyMap<string, Handler>>([
     ]),
   ],
   ['/api/cms/upload', new Map<string, Handler>([['POST', handleUpload]])],
+  ['/api/cms/media', new Map<string, Handler>([['GET', handleMediaList]])],
+  ['/api/cms/media/delete', new Map<string, Handler>([['POST', handleMediaDelete]])],
+  ['/api/cms/reset', new Map<string, Handler>([['POST', handleReset]])],
+  ['/api/cms/history', new Map<string, Handler>([['GET', handleHistoryList]])],
 ]);
 
-/** `/content.json` ada di `run_worker_first`: konten aktif dari R2 (atau seed), sama dengan GET `/api/cms/content`. */
+/**
+ * Rute CMS berprefix: `prefix + param`, dengan `param` satu segmen tidak kosong (tanpa `/`). Method dipilih lewat
+ * `dispatch` yang sama, jadi 405 + `Allow` dan HEAD lewat GET tetap berlaku.
+ */
+const CMS_PARAM_ROUTES = new Map<string, ReadonlyMap<string, ParamHandler>>([
+  ['/api/cms/history/', new Map<string, ParamHandler>([['GET', handleHistoryVersion]])],
+]);
+
+/** `/content.json` ada di `run_worker_first`: konten aktif (R2, starter, atau seed), sama dengan GET `/api/cms/content`. */
 const CONTENT_JSON_PATH = '/content.json';
 const CONTENT_JSON_ROUTE: ReadonlyMap<string, Handler> = new Map<string, Handler>([['GET', handleGetContent]]);
 
@@ -35,8 +53,21 @@ function isApiPath(pathname: string): boolean {
   return pathname === '/api' || pathname.startsWith('/api/');
 }
 
+/** Handler berprefix yang cocok dengan path, sudah diikat ke `param`-nya, atau `null`. */
+function matchParamRoute(pathname: string): ReadonlyMap<string, Handler> | null {
+  for (const [prefix, routes] of CMS_PARAM_ROUTES) {
+    if (!pathname.startsWith(prefix)) continue;
+    const param = pathname.slice(prefix.length);
+    if (param === '' || param.includes('/')) return null;
+    const bound = new Map<string, Handler>();
+    for (const [method, handler] of routes) bound.set(method, (request, env) => handler(request, env, param));
+    return bound;
+  }
+  return null;
+}
+
 async function routeCms(request: Request, env: Env, ctx: ExecutionContext, pathname: string): Promise<Response> {
-  const methods = CMS_ROUTES.get(pathname);
+  const methods = CMS_ROUTES.get(pathname) ?? matchParamRoute(pathname);
   if (!methods) return jsonResponse({ error: 'Endpoint CMS tidak dikenal.' }, 404);
   return dispatch(methods, request, env, ctx);
 }
@@ -57,6 +88,8 @@ async function dispatch(
   }
   const response = await handler(request, env, ctx);
   if (!isHead) return response;
+  // Body yang tidak dikirim (bisa stream R2) dibatalkan, bukan dibiarkan menggantung.
+  await response.body?.cancel();
   return new Response(null, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
@@ -91,6 +124,11 @@ export default {
       }
       if (pathname === CONTENT_JSON_PATH) {
         return withSecurityHeaders(await dispatch(CONTENT_JSON_ROUTE, request, env, ctx), imageBaseFrom(env));
+      }
+      // Semua path di bawah `/images/uploads/` dijawab di sini (404 bila bukan foto unggahan), tidak pernah
+      // jatuh ke fallback SPA.
+      if (pathname.startsWith(UPLOAD_PATH_PREFIX)) {
+        return withSecurityHeaders(await handleUploadedImage(request, env, pathname), imageBaseFrom(env));
       }
       return await serveAsset(request, env);
     } catch (error) {

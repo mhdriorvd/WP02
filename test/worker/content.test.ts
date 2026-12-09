@@ -323,3 +323,80 @@ describe('review fixes (Task 6)', () => {
     expect(entry).toMatchObject({ id: '2026-12-01T08-30-00.000Z', savedAt: '2026-12-01T08:30:00.000Z' });
   });
 });
+
+describe('starter fallback (keputusan lead Task 8, PRD §12.4 langkah 7)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const putStarter = async (tagline = 'Starter klien') => {
+    const c = seedContent(); c.hero.tagline = tagline;
+    await env.CMS_BUCKET.put('cms/starter.json', JSON.stringify(c));
+  };
+  const taglineOf = async (r: Response) => ((await r.json()) as any).hero.tagline;
+
+  it('corrupt cms/content.json + valid starter → starter, etag "seed"', async () => {
+    await env.CMS_BUCKET.put('cms/content.json', '{"schemaVersion":1,"meta":');
+    await putStarter();
+    const r = await call('/content.json');
+    expect(r.status).toBe(200);
+    expect(r.headers.get('X-Content-Source')).toBe('starter');
+    expect(r.headers.get('ETag')).toBe('"seed"');
+    expect(await taglineOf(r)).toBe('Starter klien');
+    expect(await readContent(baseEnv({ ASSETS: fakeAssets() }), ORIGIN)).toMatchObject({ source: 'starter', etag: '"seed"', r2Present: true });
+  });
+  it('missing cms/content.json + valid starter → starter; saving over it uses If-Match "seed"', async () => {
+    await putStarter();
+    const r = await call('/api/cms/content');
+    expect(r.headers.get('X-Content-Source')).toBe('starter');
+    expect(r.headers.get('X-Content-Etag')).toBe('"seed"');
+    expect(await taglineOf(r)).toBe('Starter klien');
+    expect(await readContent(baseEnv({ ASSETS: fakeAssets() }), ORIGIN)).toMatchObject({ source: 'starter', r2Present: false });
+    expect((await save(seedContent(), '"seed"', await login())).status).toBe(200);
+    expect((await call('/content.json')).headers.get('X-Content-Source')).toBe('r2');
+  });
+  it('corrupt starter → bundled seed with a structured warning', async () => {
+    const warned: string[] = [];
+    vi.spyOn(console, 'warn').mockImplementation((line: string) => void warned.push(line));
+    await env.CMS_BUCKET.put('cms/starter.json', '{"rusak":');
+    const r = await call('/content.json');
+    expect(r.status).toBe(200);
+    expect(r.headers.get('X-Content-Source')).toBe('seed');
+    expect(await taglineOf(r)).toBe(seedContent().hero.tagline);
+    expect(warned).toHaveLength(1);
+    expect(JSON.parse(warned[0])).toEqual({ message: 'cms starter in R2 unreadable, serving bundled seed', key: 'cms/starter.json', reason: 'JSON tidak valid' });
+  });
+  it('a starter that fails validation also falls back to the bundled seed', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const c: any = seedContent(); c.hero.nameLine1 = 'X'.repeat(40);
+    await env.CMS_BUCKET.put('cms/starter.json', JSON.stringify(c));
+    expect((await call('/content.json')).headers.get('X-Content-Source')).toBe('seed');
+  });
+  it('corrupt content.json and corrupt starter log one warning each', async () => {
+    const warned: string[] = [];
+    vi.spyOn(console, 'warn').mockImplementation((line: string) => void warned.push(line));
+    await env.CMS_BUCKET.put('cms/content.json', 'x');
+    await env.CMS_BUCKET.put('cms/starter.json', 'y');
+    expect((await call('/content.json')).headers.get('X-Content-Source')).toBe('seed');
+    expect(warned.map((w) => JSON.parse(w).key)).toEqual(['cms/content.json', 'cms/starter.json']);
+  });
+  it('the starter read ignores MAX_PHOTOS (read paths never apply the quota)', async () => {
+    await putStarter();
+    const r = await call('/content.json', {}, { MAX_PHOTOS: '1' });
+    expect(r.headers.get('X-Content-Source')).toBe('starter');
+  });
+  it('GET /content.json makes exactly one R2 call when cms/content.json is valid', async () => {
+    await putSeed('dari R2');
+    await putStarter();
+    const real = env.CMS_BUCKET;
+    const touched: string[] = [];
+    const counting: any = {
+      get: (key: string) => (touched.push(`get ${key}`), real.get(key)),
+      head: (key: string) => (touched.push(`head ${key}`), real.head(key)),
+      list: (opts: any) => (touched.push('list'), real.list(opts)),
+      put: (...args: any[]) => (touched.push('put'), (real.put as any)(...args)),
+      delete: (keys: any) => (touched.push('delete'), real.delete(keys)),
+    };
+    const r = await call('/content.json', {}, { CMS_BUCKET: counting });
+    expect(r.headers.get('X-Content-Source')).toBe('r2');
+    expect(touched).toEqual(['get cms/content.json']);
+  });
+});
