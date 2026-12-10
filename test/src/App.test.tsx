@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { App, resetContentRequestForTests } from '../../src/App';
-import { formatStat, seriesWithPhotos } from '../../src/lib/content';
+import { formatStat, marqueePhotos, seriesWithPhotos } from '../../src/lib/content';
 import { uiText } from '../../src/lib/uiText';
 import { seedContent } from '../fixtures/content';
 
@@ -112,5 +112,39 @@ describe('Work', () => {
     c.gallery.visible = false;
     const second = render(<App initialContent={c} />);
     expect(work(second.container).querySelector('a[href="#gallery"]')).toBeNull();
+  });
+});
+
+describe('Gallery', () => {
+  const gallery = (container: HTMLElement) => container.querySelector('#gallery') as HTMLElement;
+  const fakeMatchMedia = (mobile: boolean) =>
+    vi.fn((query: string) => ({
+      matches: mobile && query.includes('max-width: 767px'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+
+  it('splits the marquee photos into the configured rows on desktop', () => {
+    vi.stubGlobal('matchMedia', fakeMatchMedia(false));
+    const c = seedContent();
+    const { container } = render(<App initialContent={c} />);
+    expect(gallery(container).querySelectorAll('[data-gallery-row]')).toHaveLength(3);
+    expect(within(gallery(container)).getAllByRole('button')).toHaveLength(marqueePhotos(c).length);
+  });
+
+  it('uses at most two rows on a phone', () => {
+    vi.stubGlobal('matchMedia', fakeMatchMedia(true));
+    const { container } = render(<App initialContent={seedContent()} />);
+    expect(gallery(container).querySelectorAll('[data-gallery-row]')).toHaveLength(2);
+  });
+
+  it('opens the lightbox over all marquee photos, at the clicked one', () => {
+    vi.stubGlobal('matchMedia', fakeMatchMedia(false));
+    const c = seedContent();
+    const photos = marqueePhotos(c);
+    const { container } = render(<App initialContent={c} />);
+    fireEvent.click(within(gallery(container)).getByRole('button', { name: text.openPhoto(photos[4].alt) }));
+    expect(within(screen.getByRole('dialog')).getByTestId('viewer-counter').textContent).toBe('05 / 24');
   });
 });
