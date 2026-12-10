@@ -1,11 +1,13 @@
 import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
 import { useSite } from './components/SiteContext';
+import { About } from './sections/About';
 import { Hero } from './sections/Hero';
 
 /** Halaman publik: urutan tetap PRD §9 (Hero → Tentang → Karya → Galeri → Layanan → Kontak → footer). */
 export function PublicPage() {
-  const { text } = useSite();
+  const { text, visible } = useSite();
+  const shown = new Set(visible);
   return (
     <>
       <a className="skip-link" href="#main">
@@ -14,6 +16,7 @@ export function PublicPage() {
       <Navbar />
       <main id="main">
         <Hero />
+        {shown.has('about') && <About />}
       </main>
       <Footer />
     </>

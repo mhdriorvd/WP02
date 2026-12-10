@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { App, resetContentRequestForTests } from '../../src/App';
+import { formatStat } from '../../src/lib/content';
 import { uiText } from '../../src/lib/uiText';
 import { seedContent } from '../fixtures/content';
 
@@ -49,5 +50,31 @@ describe('App shell', () => {
     c.theme.accent = 'steel';
     render(<App initialContent={c} />);
     expect(document.body.style.getPropertyValue('--accent')).toBe('#7FA7C9');
+  });
+});
+
+describe('About', () => {
+  const about = (container: HTMLElement) => container.querySelector('#about') as HTMLElement;
+
+  it('shows every stat with its formatted value', () => {
+    const c = seedContent();
+    const { container } = render(<App initialContent={c} />);
+    const items = within(about(container)).getAllByRole('listitem');
+    expect(items).toHaveLength(c.about.stats.length);
+    c.about.stats.forEach((stat, i) => expect(items[i].textContent).toContain(formatStat(stat, 'id')));
+  });
+
+  it('renders no stat list when there are no stats', () => {
+    const c = seedContent();
+    c.about.stats = [];
+    const { container } = render(<App initialContent={c} />);
+    expect(within(about(container)).queryByRole('list')).toBeNull();
+  });
+
+  it('is left out entirely when hidden', () => {
+    const c = seedContent();
+    c.about.visible = false;
+    const { container } = render(<App initialContent={c} />);
+    expect(about(container)).toBeNull();
   });
 });
