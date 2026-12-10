@@ -30,3 +30,12 @@ export function scrollYForCard({
   const progress = Math.min(1, Math.max(0, (cardLeft + cardWidth / 2 - viewportWidth / 2) / travel));
   return start + progress * (end - start);
 }
+
+/**
+ * Efek C: kemiringan kartu menghadap pointer. `px`/`py` adalah posisi pointer relatif ke tengah kartu, −0,5…0,5;
+ * `max` derajat di tepi kartu.
+ */
+export function tiltFor(px: number, py: number, max: number): { rotateX: number; rotateY: number } {
+  // `0 - …` agar pointer di garis tengah menghasilkan 0, bukan -0.
+  return { rotateX: 0 - py * 2 * max, rotateY: px * 2 * max };
+}

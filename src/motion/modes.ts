@@ -9,6 +9,9 @@ export type MotionMode = 'full' | 'light' | 'reduced';
  * karena media query tidak bisa menyatakan "bukan full tetapi tetap boleh bergerak" dalam satu string.
  */
 export const MOTION_CONDITIONS = {
+  // gsap.matchMedia hanya memanggil fungsinya bila minimal satu kondisi cocok. Di HP ketiga kondisi di bawah
+  // false, jadi tanpa kondisi yang selalu cocok ini mode `light` tidak pernah berjalan.
+  any: 'all',
   wide: '(min-width: 1024px)',
   finePointer: '(hover: hover) and (pointer: fine)',
   reduced: '(prefers-reduced-motion: reduce)',

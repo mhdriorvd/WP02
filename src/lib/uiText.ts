@@ -20,6 +20,8 @@ export interface UiText {
   openSeries: (title: string) => string;
   openPhoto: (alt: string) => string;
   toGallery: string;
+  /** Label kursor di kartu Karya (efek C). */
+  view: string;
   loading: string;
   /** Label mono di preloader, PRD §9.2. */
   introLabel: (name: string) => string;
@@ -58,6 +60,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
     openSeries: (title) => `Buka seri ${title}`,
     openPhoto: (alt) => `Perbesar foto: ${alt}`,
     toGallery: 'Lanjut ke galeri',
+    view: 'Lihat',
     loading: 'Memuat…',
     introLabel: (name) => `${name}: Portfolio`,
     loadError: 'Konten tidak bisa dimuat. Muat ulang halaman untuk mencoba lagi.',
@@ -93,6 +96,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
     openSeries: (title) => `Open the ${title} series`,
     openPhoto: (alt) => `Enlarge photo: ${alt}`,
     toGallery: 'Continue to the gallery',
+    view: 'View',
     loading: 'Loading…',
     introLabel: (name) => `${name}: Portfolio`,
     loadError: 'The content could not be loaded. Reload the page to try again.',

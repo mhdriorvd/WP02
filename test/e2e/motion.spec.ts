@@ -176,3 +176,38 @@ test.describe('work track', () => {
     await expect(page.locator('#work').getByRole('link', { name: text.toGallery })).toHaveCount(1);
   });
 });
+
+test.describe('work cards', () => {
+  test.describe('on a touch phone', () => {
+    test.use({ hasTouch: true, isMobile: true });
+
+    test('the carousel keeps snapping and its photos drift as it moves', async ({ page }) => {
+      await openPage(page, 390);
+      const track = page.locator('#work .work-track');
+      expect(await track.evaluate((el) => getComputedStyle(el).scrollSnapType)).toContain('x');
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      await track.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      const img = page.locator('#work [data-series-card] img').first();
+      const before = await img.evaluate((el) => getComputedStyle(el).transform);
+      await track.evaluate((el) => el.scrollTo({ left: 300 }));
+      await page.waitForTimeout(400);
+      const after = await img.evaluate((el) => getComputedStyle(el).transform);
+      expect(after).not.toBe(before);
+    });
+  });
+
+  test('a card tilts and shows the view label under the pointer', async ({ page }) => {
+    await openPage(page, 1440);
+    const { start } = await workPinRange(page);
+    await scrollToY(page, start);
+    await page.waitForTimeout(800);
+    const card = page.locator('#work [data-series-card]').first();
+    const box = (await card.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.3);
+    await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.25, { steps: 5 });
+    await page.waitForTimeout(700);
+    expect(await card.evaluate((el) => getComputedStyle(el).transform)).not.toBe('none');
+    await expect(card.locator('[data-view-label]')).toHaveCSS('opacity', '1');
+  });
+});

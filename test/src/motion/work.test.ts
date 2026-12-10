@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scrollYForCard, shouldPinWork } from '../../../src/motion/work';
+import { scrollYForCard, shouldPinWork, tiltFor } from '../../../src/motion/work';
 
 describe('shouldPinWork', () => {
   it('pins three or more series whose track is clearly wider than the screen', () => {
@@ -28,5 +28,18 @@ describe('scrollYForCard', () => {
 
   it('centres a card in the middle of the track', () => {
     expect(scrollYForCard({ ...base, cardLeft: 1300 })).toBe(1780);
+  });
+});
+
+describe('tiltFor', () => {
+  it('turns toward the pointer up to the maximum', () => {
+    expect(tiltFor(0.5, 0, 5)).toEqual({ rotateX: 0, rotateY: 5 });
+    expect(tiltFor(0, 0.5, 5)).toEqual({ rotateX: -5, rotateY: 0 });
+  });
+
+  it('rests flat with the pointer in the centre', () => {
+    const flat = tiltFor(0, 0, 5);
+    expect(flat.rotateX).toBeCloseTo(0);
+    expect(flat.rotateY).toBeCloseTo(0);
   });
 });

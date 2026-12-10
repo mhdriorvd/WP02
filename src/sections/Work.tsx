@@ -9,7 +9,8 @@ import { formatCounter, seriesWithPhotos, type SeriesEntry } from '../lib/conten
 import { gsap, ScrollTrigger } from '../motion/gsap';
 import { scrollToY } from '../motion/smoothScroll';
 import { useMotion } from '../motion/useMotion';
-import { scrollYForCard, shouldPinWork } from '../motion/work';
+import { curtainReveal } from '../motion/reveal';
+import { scrollYForCard, shouldPinWork, tiltFor } from '../motion/work';
 import './work.css';
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -56,92 +57,192 @@ export function Work() {
     (mode) => {
       const section = sectionRef.current;
       const track = trackRef.current;
-      if (mode !== 'full' || !section || !track) return;
-      // Tata letak baris (CSS `data-pinned`) dipasang dulu, baru lebar treknya bisa diukur.
-      section.dataset.pinned = 'true';
-      if (!shouldPinWork(entries.length, track.scrollWidth, window.innerWidth)) {
-        delete section.dataset.pinned;
-        return;
-      }
-      // Kartu kami lebih tinggi dari prototipe (bingkai, deskripsi): bila bagian melebihi layar, cover dikecilkan
-      // sebesar kelebihannya. Dihitung ulang setiap ScrollTrigger refresh (resize, font).
-      const fitCovers = () => {
-        section.style.removeProperty('--work-cover-h');
-        const progress = progressRef.current;
-        if (!progress) return;
-        const paddingBottom = parseFloat(getComputedStyle(section).paddingBottom) || 0;
-        const over = progress.getBoundingClientRect().bottom + paddingBottom - section.getBoundingClientRect().bottom;
-        const cover = track.querySelector<HTMLElement>('.work-cover');
-        if (over > 0 && cover) section.style.setProperty('--work-cover-h', `${Math.max(160, cover.offsetHeight - over)}px`);
-      };
-      fitCovers();
-      ScrollTrigger.addEventListener('refreshInit', fitCovers);
-      const pad = () => parseFloat(getComputedStyle(section).paddingLeft) || 0;
-      const trackWidth = () => track.scrollWidth + 2 * pad();
-      const distance = () => Math.max(0, trackWidth() - window.innerWidth);
+      if (mode === 'reduced' || !section || !track) return;
       const cards = [...track.querySelectorAll<HTMLElement>('[data-series-card]')];
-      const total = cards.length;
-
-      const tween = gsap.to(track, {
-        x: () => -distance(),
-        ease: 'none',
-        scrollTrigger: {
-          trigger: section,
-          start: 'top top',
-          end: () => `+=${distance()}`,
-          pin: true,
-          scrub: 1,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            if (barRef.current) barRef.current.style.transform = `scaleX(${self.progress})`;
-            const index = Math.min(total - 1, Math.floor(self.progress * total));
-            if (countRef.current) countRef.current.textContent = formatCounter(index, total);
-          },
-        },
-      });
-
-      // Parallax di dalam kartu: foto 120% lebar bergeser ±8% selama kartu melintas (PRD §8.5).
-      for (const card of cards) {
-        const img = card.querySelector('img');
-        if (!img) continue;
-        gsap.fromTo(
-          img,
-          { xPercent: -8 },
-          {
-            xPercent: 8,
-            ease: 'none',
-            scrollTrigger: { trigger: card, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true },
-          },
-        );
+      const cleanups: Array<() => void> = [];
+      if (mode === 'full') {
+        cleanups.push(pinTrack(section, track, cards));
+        cleanups.push(...cards.map(tiltCard));
+      } else {
+        cleanups.push(carouselParallax(section, track, cards));
+        for (const card of cards) {
+          const cover = card.querySelector<HTMLElement>('.work-cover');
+          if (cover) cleanups.push(curtainReveal(cover, cover.querySelector('img'), mode, 'x'));
+        }
       }
-
-      // Tab ke kartu yang belum terlihat: gulir halaman sampai kartu itu berada di tengah layar.
-      const onFocusIn = (event: FocusEvent) => {
-        const card = (event.target as HTMLElement).closest<HTMLElement>('[data-series-card]');
-        const trigger = tween.scrollTrigger;
-        if (!card || !trigger) return;
-        scrollToY(
-          scrollYForCard({
-            cardLeft: pad() + card.offsetLeft,
-            cardWidth: card.offsetWidth,
-            trackWidth: trackWidth(),
-            viewportWidth: window.innerWidth,
-            start: trigger.start,
-            end: trigger.end,
-          }),
-          true,
-        );
-      };
-      track.addEventListener('focusin', onFocusIn);
-      return () => {
-        track.removeEventListener('focusin', onFocusIn);
-        ScrollTrigger.removeEventListener('refreshInit', fitCovers);
-        section.style.removeProperty('--work-cover-h');
-        delete section.dataset.pinned;
-      };
+      return () => cleanups.forEach((cleanup) => cleanup());
     },
     [entries.length],
   );
+
+  /** Desktop penuh dengan cukup seri: trek di-pin dan digeser `x`, parallax di dalam kartu, Tab ikut menggulir. */
+  function pinTrack(section: HTMLElement, track: HTMLElement, cards: HTMLElement[]): () => void {
+    // Tata letak baris (CSS `data-pinned`) dipasang dulu, baru lebar treknya bisa diukur.
+    section.dataset.pinned = 'true';
+    if (!shouldPinWork(entries.length, track.scrollWidth, window.innerWidth)) {
+      delete section.dataset.pinned;
+      return () => {};
+    }
+    // Kartu kami lebih tinggi dari prototipe (bingkai, deskripsi): bila bagian melebihi layar, cover dikecilkan
+    // sebesar kelebihannya. Dihitung ulang setiap ScrollTrigger refresh (resize, font).
+    const fitCovers = () => {
+      section.style.removeProperty('--work-cover-h');
+      const progress = progressRef.current;
+      if (!progress) return;
+      const paddingBottom = parseFloat(getComputedStyle(section).paddingBottom) || 0;
+      const over = progress.getBoundingClientRect().bottom + paddingBottom - section.getBoundingClientRect().bottom;
+      const cover = track.querySelector<HTMLElement>('.work-cover');
+      if (over > 0 && cover) section.style.setProperty('--work-cover-h', `${Math.max(160, cover.offsetHeight - over)}px`);
+    };
+    fitCovers();
+    ScrollTrigger.addEventListener('refreshInit', fitCovers);
+    const pad = () => parseFloat(getComputedStyle(section).paddingLeft) || 0;
+    const trackWidth = () => track.scrollWidth + 2 * pad();
+    const distance = () => Math.max(0, trackWidth() - window.innerWidth);
+    const total = cards.length;
+
+    const tween = gsap.to(track, {
+      x: () => -distance(),
+      ease: 'none',
+      scrollTrigger: {
+        trigger: section,
+        start: 'top top',
+        end: () => `+=${distance()}`,
+        pin: true,
+        scrub: 1,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          if (barRef.current) barRef.current.style.transform = `scaleX(${self.progress})`;
+          const index = Math.min(total - 1, Math.floor(self.progress * total));
+          if (countRef.current) countRef.current.textContent = formatCounter(index, total);
+        },
+      },
+    });
+
+    // Parallax di dalam kartu: foto 120% lebar bergeser ±8% selama kartu melintas (PRD §8.5).
+    for (const card of cards) {
+      const img = card.querySelector('img');
+      if (!img) continue;
+      gsap.fromTo(
+        img,
+        { xPercent: -8 },
+        {
+          xPercent: 8,
+          ease: 'none',
+          scrollTrigger: { trigger: card, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true },
+        },
+      );
+    }
+
+    // Tab ke kartu yang belum terlihat: gulir halaman sampai kartu itu berada di tengah layar.
+    const onFocusIn = (event: FocusEvent) => {
+      const card = (event.target as HTMLElement).closest<HTMLElement>('[data-series-card]');
+      const trigger = tween.scrollTrigger;
+      if (!card || !trigger) return;
+      scrollToY(
+        scrollYForCard({
+          cardLeft: pad() + card.offsetLeft,
+          cardWidth: card.offsetWidth,
+          trackWidth: trackWidth(),
+          viewportWidth: window.innerWidth,
+          start: trigger.start,
+          end: trigger.end,
+        }),
+        true,
+      );
+    };
+    track.addEventListener('focusin', onFocusIn);
+    return () => {
+      track.removeEventListener('focusin', onFocusIn);
+      ScrollTrigger.removeEventListener('refreshInit', fitCovers);
+      section.style.removeProperty('--work-cover-h');
+      delete section.dataset.pinned;
+    };
+  }
+
+  /** Efek C (desktop penuh): kartu miring menghadap pointer, foto sedikit membesar, label "Lihat" mengikuti pointer. */
+  function tiltCard(card: HTMLElement): () => void {
+    const img = card.querySelector('img');
+    const label = card.querySelector<HTMLElement>('[data-view-label]');
+    gsap.set(card, { transformPerspective: 900 });
+    const rotateX = gsap.quickTo(card, 'rotateX', { duration: 0.6, ease: 'power3.out' });
+    const rotateY = gsap.quickTo(card, 'rotateY', { duration: 0.6, ease: 'power3.out' });
+    const labelX = label ? gsap.quickTo(label, 'x', { duration: 0.3, ease: 'power3.out' }) : null;
+    const labelY = label ? gsap.quickTo(label, 'y', { duration: 0.3, ease: 'power3.out' }) : null;
+    const onMove = (event: PointerEvent) => {
+      const r = card.getBoundingClientRect();
+      const tilt = tiltFor((event.clientX - r.left) / r.width - 0.5, (event.clientY - r.top) / r.height - 0.5, 5);
+      rotateX(tilt.rotateX);
+      rotateY(tilt.rotateY);
+      labelX?.(event.clientX - r.left);
+      labelY?.(event.clientY - r.top);
+    };
+    const onEnter = (event: PointerEvent) => {
+      if (label) {
+        const r = card.getBoundingClientRect();
+        gsap.set(label, { x: event.clientX - r.left, y: event.clientY - r.top });
+        gsap.to(label, { autoAlpha: 1, duration: 0.3, ease: 'power3.out' });
+      }
+      if (img) gsap.to(img, { scale: 1.03, duration: 0.6, ease: 'power4.out' });
+    };
+    const onLeave = () => {
+      gsap.to(card, { rotateX: 0, rotateY: 0, duration: 0.6, ease: 'power4.out' });
+      if (label) gsap.to(label, { autoAlpha: 0, duration: 0.3 });
+      if (img) gsap.to(img, { scale: 1, duration: 0.6, ease: 'power4.out' });
+    };
+    card.addEventListener('pointerenter', onEnter);
+    card.addEventListener('pointermove', onMove);
+    card.addEventListener('pointerleave', onLeave);
+    return () => {
+      card.removeEventListener('pointerenter', onEnter);
+      card.removeEventListener('pointermove', onMove);
+      card.removeEventListener('pointerleave', onLeave);
+    };
+  }
+
+  /**
+   * Sentuh dan layar kecil: foto 112% di dalam bingkai bergeser ±5% mengikuti posisi kartu di carousel, ditambah
+   * ±4% vertikal selama bagian melintas. Listener hanya bekerja saat Karya terlihat.
+   */
+  function carouselParallax(section: HTMLElement, track: HTMLElement, cards: HTMLElement[]): () => void {
+    const imgs = cards.map((card) => card.querySelector('img'));
+    gsap.set(imgs, { position: 'absolute', left: '-6%', top: '-6%', width: '112%', height: '112%', maxWidth: 'none' });
+    let frame = 0;
+    let visible = false;
+    const update = () => {
+      frame = 0;
+      const box = track.getBoundingClientRect();
+      cards.forEach((card, i) => {
+        const r = card.getBoundingClientRect();
+        const t = Math.min(1, Math.max(-1, (r.left + r.width / 2 - (box.left + box.width / 2)) / box.width));
+        if (imgs[i]) gsap.set(imgs[i], { xPercent: -t * 5 });
+      });
+    };
+    const onScroll = () => {
+      if (visible && !frame) frame = requestAnimationFrame(update);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) onScroll();
+    });
+    observer.observe(section);
+    track.addEventListener('scroll', onScroll, { passive: true });
+    gsap.fromTo(
+      imgs,
+      { yPercent: -4 },
+      {
+        yPercent: 4,
+        ease: 'none',
+        scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true },
+      },
+    );
+    update();
+    return () => {
+      observer.disconnect();
+      track.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }
 
   const open = (event: MouseEvent<HTMLButtonElement>, index: number) => {
     // Safari tidak memfokuskan tombol saat diklik; fokus dipasang di sini agar viewer bisa mengembalikannya.
@@ -214,6 +315,14 @@ export function Work() {
             {entry.series.description && (
               <p className="mt-3 max-w-[52ch] text-sm text-muted">{entry.series.description}</p>
             )}
+            {/* Label kursor efek C; hanya dimunculkan oleh gerak desktop penuh. */}
+            <span
+              data-view-label
+              aria-hidden="true"
+              className="pointer-events-none invisible absolute top-0 left-0 z-[2] -translate-x-1/2 -translate-y-1/2 bg-text px-2.5 py-1.5 type-mono text-bg opacity-0"
+            >
+              {text.view}
+            </span>
           </li>
         ))}
         {/* Ujung trek yang di-pin; di tata letak lain tersembunyi dan tautan di bawah trek yang dipakai. */}
