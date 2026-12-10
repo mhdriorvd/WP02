@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seedContent } from '../fixtures/content';
+import { formatStat } from '../../src/lib/content';
 import { openPage, scrollToY } from './helpers';
 
 /** Bagian halaman yang terlihat di titik layar tertentu (elemen teratas di sana). */
@@ -65,5 +66,22 @@ test.describe('reveals', () => {
     expect(digits.join('')).toBe('05');
     const rules = await page.locator('#services [data-rule]').evaluateAll((els) => els.map((el) => getComputedStyle(el).transform));
     for (const t of rules) expect(['none', 'matrix(1, 0, 0, 1, 0, 0)']).toContain(t);
+  });
+});
+
+test.describe('about', () => {
+  test('the stats count up to exactly their written values', async ({ page }) => {
+    await openPage(page, 1440);
+    await page.locator('#about ul').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(2000);
+    const expected = seedContent().about.stats.map((stat) => formatStat(stat, 'id'));
+    await expect(page.locator('#about [data-stat-value]')).toHaveText(expected);
+  });
+
+  test('the portrait curtain opens and leaves no panel behind', async ({ page }) => {
+    await openPage(page, 1440);
+    await page.locator('#about figure').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(1800);
+    await expect(page.locator('#about [data-curtain]')).toHaveCount(0);
   });
 });
