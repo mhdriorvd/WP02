@@ -54,9 +54,12 @@ section[id] {
   scroll-margin-top: 4rem;
 }
 
-:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 3px;
+/* Di layer base agar utilitas komponen bisa memindahkan ring ke pembungkus (kartu Karya), tanpa pernah menghapusnya. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 3px;
+  }
 }
 
 ::selection {

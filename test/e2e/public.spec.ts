@@ -1,0 +1,120 @@
+import AxeBuilder from '@axe-core/playwright';
+import { test, expect, type Page } from '@playwright/test';
+import { maxContent, minContent, seedContent } from '../fixtures/content';
+import { uiText } from '../../src/lib/uiText';
+import { horizontalOverflow, withContent } from './helpers';
+
+const text = uiText('id');
+const fixtures = { seed: seedContent, max: maxContent, min: minContent };
+const widths = [360, 768, 1440];
+
+async function open(page: Page, width: number, content = seedContent()) {
+  await page.setViewportSize({ width, height: width < 768 ? 780 : 900 });
+  await withContent(page, content);
+  await page.goto('/');
+  await expect(page.locator('#home h1')).toBeVisible();
+}
+
+test.describe('layout', () => {
+  for (const [name, make] of Object.entries(fixtures))
+    for (const width of widths)
+      test(`${name} content at ${width}px does not scroll sideways`, async ({ page }) => {
+        await open(page, width, make());
+        // Gambar lazy dan ukuran nama hero terpasang setelah font siap; ukur setelah semuanya tenang.
+        await page.evaluate(() => document.fonts.ready);
+        expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      });
+
+  test('the hero name never overflows at 360px, even without spaces', async ({ page }) => {
+    await open(page, 360, maxContent());
+    await page.evaluate(() => document.fonts.ready);
+    const lines = await page.locator('#home h1 > span').evaluateAll((spans) =>
+      spans.map((s) => ({ scroll: s.scrollWidth, client: s.clientWidth })),
+    );
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) expect(line.scroll).toBeLessThanOrEqual(line.client);
+  });
+
+  test('minimal content shows only the hero, contact and footer', async ({ page }) => {
+    await open(page, 1440, minContent());
+    const ids = await page.locator('main > section').evaluateAll((s) => s.map((el) => el.id));
+    expect(ids).toEqual(['home', 'contact']);
+    await expect(page.locator('footer')).toBeVisible();
+    const menu = page.getByRole('navigation', { name: text.mainNav });
+    await expect(menu.getByRole('link')).toHaveText([text.nav.contact]);
+  });
+});
+
+test.describe('keyboard', () => {
+  test('the skip link is the first thing Tab reaches', async ({ page }) => {
+    await open(page, 1440);
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.skip-link')).toBeFocused();
+  });
+
+  test('a series opens, steps and closes from the keyboard', async ({ page }) => {
+    await open(page, 1440);
+    const card = page.getByRole('button', { name: text.openSeries('Wedding') });
+    await card.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Wedding' });
+    await expect(dialog.getByTestId('viewer-counter')).toHaveText('01 / 06');
+    await page.keyboard.press('ArrowRight');
+    await expect(dialog.getByTestId('viewer-counter')).toHaveText('02 / 06');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(card).toBeFocused();
+  });
+
+  test('the mobile menu keeps focus inside and gives it back on Escape', async ({ page }) => {
+    await open(page, 390);
+    const toggle = page.getByRole('button', { name: text.menu });
+    await toggle.click();
+    const dialog = page.getByRole('dialog', { name: text.menu });
+    await expect(dialog).toBeVisible();
+    for (let i = 0; i < 9; i++) {
+      await page.keyboard.press('Tab');
+      expect(await dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(toggle).toBeFocused();
+  });
+});
+
+test.describe('photos', () => {
+  test('the gallery opens a lightbox over every marquee photo', async ({ page }) => {
+    await open(page, 1440);
+    await page.locator('#gallery button').first().click();
+    await expect(page.getByRole('dialog').getByTestId('viewer-counter')).toHaveText(/\/ 24$/);
+  });
+
+  test('a photo that fails to load keeps its box and its alt text', async ({ page }) => {
+    await page.route('**/images/demo/ph-demo-about01-*', (route) => route.abort());
+    await open(page, 1440);
+    const portrait = page.locator('#about img');
+    await portrait.scrollIntoViewIfNeeded();
+    await expect(portrait).toHaveAttribute('data-failed', '');
+    const box = await portrait.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThan(0);
+    expect(await portrait.getAttribute('alt')).toBeTruthy();
+  });
+});
+
+test.describe('accessibility', () => {
+  for (const width of [360, 1440])
+    test(`no serious or critical axe violations at ${width}px`, async ({ page }) => {
+      await open(page, width);
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      const blocking = violations
+        .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+        .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+      expect(blocking).toEqual([]);
+    });
+});
+
+test('/admin shows the admin placeholder, not the public page', async ({ page }) => {
+  await page.goto('/admin');
+  await expect(page.getByText(text.adminPlaceholder)).toBeVisible();
+  await expect(page.locator('#home')).toHaveCount(0);
+});

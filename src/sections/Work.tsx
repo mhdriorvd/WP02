@@ -60,35 +60,40 @@ export function Work() {
 
       <ul className="work-track mt-4 lg:mt-16">
         {entries.map((entry, i) => (
-          <li key={entry.series.id} className="min-w-0">
-            <button
-              type="button"
-              aria-label={text.openSeries(seriesTitle(entry, i))}
-              onClick={(event) => open(event, i)}
-              className="group block w-full border border-line p-3 text-left transition-colors hover:border-muted sm:p-4"
-            >
-              <span className="block max-h-[68svh] w-full overflow-hidden bg-surface" style={{ aspectRatio: coverRatio(entry) }}>
-                <ResponsiveImage
-                  photo={entry.cover}
-                  sizes="(min-width: 1024px) 30vw, 80vw"
-                  variants={['sm', 'md']}
-                  fit="cover"
-                  className="size-full"
-                />
+          // Hanya judul yang menjadi tombol (nama aksesibel "Buka seri X" memuat teks yang terlihat, WCAG 2.5.3);
+          // `after:` merentangkan area kliknya ke seluruh kartu, dan ring fokus digambar di kartu.
+          <li
+            key={entry.series.id}
+            className="relative min-w-0 border border-line p-3 transition-colors hover:border-muted has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-3 has-[button:focus-visible]:outline-text sm:p-4"
+          >
+            <div className="max-h-[68svh] w-full overflow-hidden bg-surface" style={{ aspectRatio: coverRatio(entry) }}>
+              <ResponsiveImage
+                photo={entry.cover}
+                sizes="(min-width: 1024px) 30vw, 80vw"
+                variants={['sm', 'md']}
+                fit="cover"
+                className="size-full"
+              />
+            </div>
+            <p className="mt-4 flex items-baseline justify-between gap-4 type-mono text-muted">
+              <span>{two(i + 1)}</span>
+              <span className="text-right">
+                {[entry.series.meta, text.photoCount(entry.photos.length)].filter(Boolean).join(' · ')}
               </span>
-              <span className="mt-4 flex items-baseline justify-between gap-4 type-mono text-muted">
-                <span>{two(i + 1)}</span>
-                <span className="text-right">
-                  {[entry.series.meta, text.photoCount(entry.photos.length)].filter(Boolean).join(' · ')}
-                </span>
-              </span>
-              {entry.series.title && (
-                <span className="type-display mt-3 block text-[clamp(2rem,4vw,3.5rem)]">{entry.series.title}</span>
-              )}
-              {entry.series.description && (
-                <span className="mt-3 block max-w-[52ch] text-sm text-muted">{entry.series.description}</span>
-              )}
-            </button>
+            </p>
+            <h3 className="type-display mt-3 text-[clamp(2rem,4vw,3.5rem)]">
+              <button
+                type="button"
+                aria-label={text.openSeries(seriesTitle(entry, i))}
+                onClick={(event) => open(event, i)}
+                className="text-left uppercase after:absolute after:inset-0 focus-visible:outline-none"
+              >
+                {seriesTitle(entry, i)}
+              </button>
+            </h3>
+            {entry.series.description && (
+              <p className="mt-3 max-w-[52ch] text-sm text-muted">{entry.series.description}</p>
+            )}
           </li>
         ))}
       </ul>
