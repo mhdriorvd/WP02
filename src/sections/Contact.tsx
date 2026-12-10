@@ -26,7 +26,8 @@ function fillHeading(heading: HTMLElement, outline: HTMLElement) {
           opacity: 1,
           ease: 'none',
           stagger: 0.5,
-          scrollTrigger: { trigger: heading, start: 'top 85%', end: 'top 35%', scrub: true },
+          // clamp(): di layar tinggi "top 35%" melewati scroll maksimum, dan judul akan tertinggal setengah terisi.
+          scrollTrigger: { trigger: heading, start: 'clamp(top 85%)', end: 'clamp(top 35%)', scrub: true },
         },
       ),
   });

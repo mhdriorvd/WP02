@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { maxContent, minContent, seedContent } from '../fixtures/content';
 import { formatStat, marqueePhotos } from '../../src/lib/content';
-import { galleryPhoto, horizontalOverflow, openPage, scrollToY } from './helpers';
+import { galleryPhoto, horizontalOverflow, openPage, scrollToY, waitForIntro, withContent } from './helpers';
 import { uiText } from '../../src/lib/uiText';
 
 const text = uiText('id');
@@ -38,6 +38,11 @@ test.describe('hero and navbar', () => {
     await openPage(page, 1440, content);
     await scrollToY(page, 450);
     expect(await sectionAt(page, 720, 800)).toBe('work');
+    // Karya juga di-pin, jadi dibungkus pin-spacer: tirainya tetap harus berlatar penuh, bukan transparan di atas hero.
+    expect(await page.locator('#work').evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+    // Begitu Karya menutup navbar, navbar padat (patokannya bagian setelah hero, bukan Galeri).
+    await scrollToY(page, 1200);
+    await expect(page.locator('header')).toHaveAttribute('data-solid', 'true');
   });
 });
 
@@ -53,6 +58,15 @@ test.describe('reveals', () => {
     await page.setViewportSize({ width: 1100, height: 900 });
     await page.waitForTimeout(400);
     expect(await read()).toEqual({ splitParts: 0, opacity: '1' });
+  });
+
+  test('package links stay reachable by keyboard and screen readers before their rows are revealed', async ({ page }) => {
+    await openPage(page, 1440);
+    // Halaman masih di atas: baris paket belum muncul, tapi tautannya tidak boleh visibility: hidden.
+    const hidden = await page
+      .locator('#services [data-package]')
+      .evaluateAll((rows) => rows.filter((row) => getComputedStyle(row).visibility === 'hidden').length);
+    expect(hidden).toBe(0);
   });
 
   test('chapter numbers roll to their digit and service rows end fully drawn', async ({ page }) => {
@@ -152,6 +166,41 @@ test.describe('work track', () => {
       const top = await page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top);
       expect(top).toBeGreaterThanOrEqual(0);
       expect(top).toBeLessThanOrEqual(200);
+    });
+  }
+
+  // Klik lewat elemen (bukan pointer): navbar bisa sedang bergeser keluar layar saat menggulir ke bawah.
+  const clickLink = (page: Page, selector: string) => page.locator(selector).first().evaluate((a) => (a as HTMLElement).click());
+  const navLink = (id: string) => `nav[aria-label="${text.mainNav}"] a[href="#${id}"]`;
+
+  test('links to the top land at the very top, from below the hero and from inside its pin', async ({ page }) => {
+    await openPage(page, 1440);
+    const contactTop = await page.locator('#contact').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    await scrollToY(page, contactTop);
+    await clickLink(page, 'footer a[href="#home"]');
+    await page.waitForTimeout(2000);
+    expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
+    await scrollToY(page, 470);
+    await clickLink(page, 'header a[href="#home"]');
+    await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
+  });
+
+  for (const from of ['contact', 'track'] as const) {
+    test(`the menu link to the pinned work track lands at its first card, from ${from}`, async ({ page }) => {
+      await openPage(page, 1440);
+      const range = await workPinRange(page);
+      const y =
+        from === 'contact'
+          ? await page.locator('#contact').evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
+          : (range.start + range.end) / 2;
+      await scrollToY(page, y);
+      await clickLink(page, navLink('work'));
+      await page.waitForTimeout(2000);
+      expect(Math.abs((await page.evaluate(() => window.scrollY)) - range.start)).toBeLessThanOrEqual(2);
+      const first = await cardBox(page, 0);
+      expect(first.left).toBeGreaterThanOrEqual(0);
+      expect(first.right).toBeLessThanOrEqual(1440);
     });
   }
 
@@ -414,6 +463,17 @@ test.describe('contact', () => {
     expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
   });
 
+  test('on a tall screen the heading is fully filled at the bottom of the page', async ({ page }) => {
+    // Di 2560×1440 posisi "top 35%" berada di luar scroll maksimum; tanpa clamp() judul tertinggal setengah garis.
+    await openPage(page, 2560);
+    await page.setViewportSize({ width: 2560, height: 1440 });
+    await page.waitForTimeout(600);
+    await scrollToY(page, await page.evaluate(() => document.documentElement.scrollHeight));
+    await page.waitForTimeout(800);
+    const lines = await page.locator('#contact h2').evaluate((h) => [...h.children].map((l) => Number(getComputedStyle(l).opacity)));
+    expect(Math.min(...lines)).toBe(1);
+  });
+
   test('the WhatsApp button leans toward a nearby pointer but not toward keyboard focus', async ({ page }) => {
     await openPage(page, 1440);
     const button = page.locator('#contact [data-magnetic]').first();
@@ -486,4 +546,27 @@ test.describe('work keyboard', () => {
       }
     });
   }
+
+  test('the link at the end of the pinned track is on screen when it takes focus at 1280×720', async ({ page }) => {
+    // Dimuat langsung di 1280×720 (openPage memakai tinggi 900).
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await withContent(page, seedContent());
+    await page.goto('/');
+    await waitForIntro(page);
+    // Jalur keyboard nyata: dari hero, Tab melewati setiap kartu, lalu satu Tab lagi ke tautan di ujung trek.
+    await page.locator('#home a').last().focus();
+    const cards = await page.locator('[data-series-card]').count();
+    for (let i = 0; i <= cards; i++) {
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(1200);
+    }
+    const box = await page.evaluate(() => {
+      const el = document.activeElement!;
+      const r = el.getBoundingClientRect();
+      return { inTrack: !!el.closest('.work-track-end'), left: r.left, right: r.right, vw: innerWidth };
+    });
+    expect(box.inTrack).toBe(true);
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.right).toBeLessThanOrEqual(box.vw);
+  });
 });

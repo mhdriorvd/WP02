@@ -6,7 +6,7 @@ import { getSiteConfig, loadContent } from './lib/siteData';
 import { applyLang, applyTheme } from './lib/theme';
 import { uiText } from './lib/uiText';
 import { refreshAfterAssets } from './motion/gsap';
-import { initSmoothScroll } from './motion/smoothScroll';
+import { initPinnedAnchors, initSmoothScroll } from './motion/smoothScroll';
 import { PublicPage } from './PublicPage';
 
 type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; content: PortfolioContent };
@@ -52,8 +52,12 @@ function Page({ initialContent }: { initialContent: PortfolioContent | null }) {
   useEffect(() => {
     if (!ready) return;
     const destroy = initSmoothScroll();
+    const destroyAnchors = initPinnedAnchors();
     refreshAfterAssets();
-    return destroy;
+    return () => {
+      destroyAnchors();
+      destroy();
+    };
   }, [ready]);
 
   if (state.status !== 'ready') {

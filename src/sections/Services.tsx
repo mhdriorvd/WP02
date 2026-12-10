@@ -23,8 +23,10 @@ export function Services() {
       const list = listRef.current;
       if (mode === 'reduced' || !list) return;
       const trigger = { trigger: list, start: 'top 85%', once: true };
+      // Hanya opacity, bukan autoAlpha: visibility: hidden akan menyembunyikan tautan paket dari Tab dan pembaca
+      // layar sampai daftar ini di-scroll ke layar.
       gsap.from(list.querySelectorAll('[data-package]'), {
-        autoAlpha: 0,
+        opacity: 0,
         y: 24,
         duration: 0.8,
         ease: 'power4.out',

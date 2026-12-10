@@ -22,7 +22,8 @@ const NAV_HEIGHT = 64;
 function useHeroPassed(): boolean {
   const [passed, setPassed] = useState(false);
   useEffect(() => {
-    const next = document.querySelector<HTMLElement>('#main > section:not(#home)');
+    // Bagian setelah hero bisa dibungkus pin-spacer ScrollTrigger (Karya bila Tentang disembunyikan).
+    const next = document.querySelector<HTMLElement>('#main > section:not(#home), #main > .pin-spacer > section:not(#home)');
     const hero = document.getElementById('home');
     // Dibaca langsung di event scroll, yang dikirim di awal frame sebelum callback rAF: layout masih bersih, jadi
     // murah. Di dalam rAF, setelah GSAP dan Lenis menulis transform, pembacaan yang sama memaksa layout ulang setiap

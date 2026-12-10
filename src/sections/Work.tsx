@@ -147,7 +147,8 @@ export function Work() {
     // menggeser halaman.
     let focusFrame = 0;
     const onFocusIn = (event: FocusEvent) => {
-      const card = (event.target as HTMLElement).closest<HTMLElement>('[data-series-card]');
+      // Tautan "Lanjut ke galeri" di ujung trek juga bisa berada di luar layar; tujuannya selalu akhir pin.
+      const card = (event.target as HTMLElement).closest<HTMLElement>('[data-series-card], .work-track-end');
       const trigger = tween.scrollTrigger;
       if (!card || !trigger) return;
       cancelAnimationFrame(focusFrame);
@@ -157,6 +158,10 @@ export function Work() {
         const settled =
           scroll >= trigger.start && scroll <= trigger.end && left >= 0 && left + card.offsetWidth <= window.innerWidth;
         if (settled) return;
+        if (card.classList.contains('work-track-end')) {
+          scrollToY(trigger.end, true);
+          return;
+        }
         scrollToY(
           scrollYForCard({
             cardLeft: pad() + card.offsetLeft,

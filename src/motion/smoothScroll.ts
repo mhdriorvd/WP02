@@ -80,10 +80,47 @@ export function isScrollPaused(): boolean {
   return pauseCount > 0;
 }
 
+/**
+ * Posisi scroll untuk anchor ke bagian yang di-pin (hero, trek Karya), atau `null` bila posisi bawaan sudah benar.
+ * Elemen yang di-pin berposisi fixed selama pin dan bergeser ke bawah sesudahnya, jadi posisinya saat itu bukan
+ * tujuannya: tujuannya awal pin. Bagian lain tetap memakai posisi bawaan (pin-spacer sudah menghitung tingginya).
+ */
+export function pinnedAnchorY(el: HTMLElement): number | null {
+  if (typeof window.matchMedia !== 'function') return null;
+  const trigger = ScrollTrigger.getAll().find((st) => st.pin instanceof HTMLElement && st.pin.contains(el));
+  return trigger ? Math.max(0, Math.round(trigger.start)) : null;
+}
+
 /** Gulir ke sebuah bagian: halus lewat Lenis bila aktif, selain itu `scrollIntoView` (memakai `scroll-margin-top`). */
 export function scrollToElement(el: HTMLElement): void {
-  if (lenis) lenis.scrollTo(el, { offset: -NAV_OFFSET });
+  const pinnedY = pinnedAnchorY(el);
+  if (pinnedY !== null) scrollToY(pinnedY);
+  else if (lenis) lenis.scrollTo(el, { offset: -NAV_OFFSET });
   else el.scrollIntoView({ block: 'start' });
+}
+
+/**
+ * Tautan `#…` di halaman ke bagian yang di-pin dibelokkan ke awal pin (lihat `pinnedAnchorY`); tautan lain dibiarkan
+ * bawaan peramban. Hash tetap dicatat, dan fokus dipindah ke tujuan agar Tab berikutnya berlanjut dari sana.
+ */
+export function initPinnedAnchors(): () => void {
+  const onClick = (event: MouseEvent) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = (event.target as Element | null)?.closest?.('a[href^="#"]');
+    const href = link?.getAttribute('href');
+    if (!href || href.length < 2) return;
+    const target = document.getElementById(decodeURIComponent(href.slice(1)));
+    const y = target ? pinnedAnchorY(target) : null;
+    if (!target || y === null) return;
+    event.preventDefault();
+    scrollToY(y);
+    if (window.location.hash === href) window.history.replaceState(null, '', href);
+    else window.history.pushState(null, '', href);
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+  };
+  document.addEventListener('click', onClick);
+  return () => document.removeEventListener('click', onClick);
 }
 
 /** Gulir ke posisi halaman tertentu, misalnya agar kartu yang terfokus di trek Karya berada di viewport. */
