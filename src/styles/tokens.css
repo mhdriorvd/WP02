@@ -158,6 +158,12 @@ body[data-grain='on']::after {
     line-height: 0.9;
   }
 
+  /* Efek E: salinan garis judul Kontak di belakang judul asli yang terisi baris demi baris (DESIGN §6). */
+  .type-outline {
+    color: transparent;
+    -webkit-text-stroke: 1px var(--text);
+  }
+
   /* Label kecil bergaya lembar kontak: nomor frame, EXIF, penghitung (DESIGN §3). */
   .type-mono {
     font-family: var(--font-mono);

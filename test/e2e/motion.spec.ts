@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { maxContent, minContent, seedContent } from '../fixtures/content';
 import { formatStat, marqueePhotos } from '../../src/lib/content';
@@ -380,5 +381,48 @@ test.describe('gallery marquee', () => {
       await expect(page.locator('#gallery').getByRole('button', { name: text.pauseGallery })).toHaveCount(0);
       await expect(page.locator('#gallery [data-gallery-row]').first()).toHaveCSS('overflow-x', 'auto');
     });
+  });
+});
+
+test.describe('contact', () => {
+  /** Gulir sampai puncak judul Kontak berada di `fraction` tinggi layar. */
+  async function headingAt(page: Page, fraction: number) {
+    const top = await page.locator('#contact h2').evaluate((el, f) => el.getBoundingClientRect().top + window.scrollY - window.innerHeight * f, fraction);
+    await scrollToY(page, top);
+    await page.waitForTimeout(500);
+  }
+
+  test('the heading lines fill in over their outline as it scrolls up', async ({ page }) => {
+    await openPage(page, 1440);
+    await expect(page.locator('#contact [aria-hidden="true"].type-outline')).toBeVisible();
+    await headingAt(page, 0.8);
+    const lines = () => page.locator('#contact h2').evaluate((h) => [...h.children].map((l) => Number(getComputedStyle(l).opacity)));
+    expect(Math.min(...(await lines()))).toBeLessThan(1);
+    await headingAt(page, 0.35);
+    expect(await lines()).toEqual(expect.arrayContaining([1]));
+    expect(Math.min(...(await lines()))).toBe(1);
+    const { violations } = await new AxeBuilder({ page }).include('#contact').analyze();
+    expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  });
+
+  test('the WhatsApp button leans toward a nearby pointer but not toward keyboard focus', async ({ page }) => {
+    await openPage(page, 1440);
+    const button = page.locator('#contact [data-magnetic]').first();
+    await button.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    const transform = () => button.evaluate((el) => getComputedStyle(el).transform);
+    await button.focus();
+    await page.waitForTimeout(500);
+    expect(await transform()).toBe('none');
+    const box = (await button.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.move(box.x + box.width + 30, box.y + box.height / 2, { steps: 4 });
+    await page.waitForTimeout(500);
+    const [, , , , x] = (await transform()).match(/matrix\(([^)]+)\)/)![1].split(',').map(Number).concat([0]);
+    expect(x).toBeGreaterThan(5);
+    expect(x).toBeLessThanOrEqual(20);
+    await page.mouse.move(5, 5, { steps: 3 });
+    await page.waitForTimeout(1000);
+    expect(await transform()).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
   });
 });
