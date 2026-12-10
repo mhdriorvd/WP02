@@ -1,3 +1,5 @@
+import { Footer } from './components/Footer';
+import { Navbar } from './components/Navbar';
 import { useSite } from './components/SiteContext';
 
 /** Halaman publik: urutan tetap PRD §9 (Hero → Tentang → Karya → Galeri → Layanan → Kontak → footer). */
@@ -8,6 +10,7 @@ export function PublicPage() {
       <a className="skip-link" href="#main">
         {text.skipLink}
       </a>
+      <Navbar />
       <main id="main">
         <section id="home">
           <h1 className="type-display">
@@ -15,6 +18,7 @@ export function PublicPage() {
           </h1>
         </section>
       </main>
+      <Footer />
     </>
   );
 }

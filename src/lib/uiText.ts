@@ -6,6 +6,7 @@ import type { SectionId } from './content';
 export interface UiText {
   skipLink: string;
   mainNav: string;
+  footerNav: string;
   menu: string;
   close: string;
   contactButton: string;
@@ -40,6 +41,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
   id: {
     skipLink: 'Langsung ke konten',
     mainNav: 'Navigasi utama',
+    footerNav: 'Navigasi footer',
     menu: 'Menu',
     close: 'Tutup',
     contactButton: 'Hubungi',
@@ -72,6 +74,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
   en: {
     skipLink: 'Skip to content',
     mainNav: 'Main navigation',
+    footerNav: 'Footer navigation',
     menu: 'Menu',
     close: 'Close',
     contactButton: 'Contact',

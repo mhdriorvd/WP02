@@ -1,0 +1,72 @@
+import { useRef, type MouseEvent } from 'react';
+import { useModalDialog } from '../hooks/useModalDialog';
+import { navItems } from '../lib/content';
+import { IconClose } from './Icons';
+import { useSite } from './SiteContext';
+
+export const MOBILE_MENU_ID = 'mobile-menu';
+
+/**
+ * Menu layar penuh untuk < 1024 px. Selalu ada di DOM (agar `aria-controls` tombol Menu menunjuk elemen nyata),
+ * tetapi `hidden` saat tertutup. Fokus terkunci, Esc menutup, fokus kembali ke tombol Menu (lewat useModalDialog).
+ */
+export function MobileMenu({
+  open,
+  onClose,
+  onNavigate,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onNavigate: (href: string) => void;
+}) {
+  const { content, text } = useSite();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useModalDialog({ open, dialogRef, initialFocusRef: closeRef, onClose });
+
+  const choose = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
+    event.preventDefault();
+    onNavigate(href);
+  };
+
+  return (
+    <div
+      ref={dialogRef}
+      id={MOBILE_MENU_ID}
+      role="dialog"
+      aria-modal="true"
+      aria-label={text.menu}
+      hidden={!open}
+      tabIndex={-1}
+      className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-bg px-4 pb-8 sm:px-8 lg:hidden"
+    >
+      <div className="flex min-h-16 items-center justify-between gap-4">
+        <span className="type-mono text-muted">{content.meta.fullName}</span>
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={onClose}
+          className="-mr-2.5 inline-flex min-h-11 items-center gap-2 px-2.5 type-mono"
+        >
+          {text.close}
+          <IconClose />
+        </button>
+      </div>
+      <nav aria-label={text.mainNav} className="mt-8 flex-1">
+        <ul className="border-t border-line">
+          {navItems(content).map((item) => (
+            <li key={item.id} className="border-b border-line">
+              <a
+                href={item.href}
+                onClick={(event) => choose(event, item.href)}
+                className="block py-4 type-display text-[clamp(2.75rem,13vw,5rem)]"
+              >
+                {text.nav[item.id]}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  );
+}
