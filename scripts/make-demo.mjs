@@ -2,18 +2,28 @@
 // public/content.json dari scripts/demo-content.mjs + daftar foto hasil render.
 // Jalankan: npm run demo:build. Idempoten: file ditimpa, dan content.json hasilnya selalu sama.
 //
+// Foto asli: bila `demo-source/` (di-gitignore) berisi file bernama sesuai PRD §14.2 (`hero.jpg`,
+// `about.jpg`, `wedding-01.jpg` … `commercial-06.jpg`), foto itu yang diproses; slot tanpa file tetap
+// memakai placeholder.
+//
 // Placeholder sengaja tidak menyerupai foto: gradasi gelap berona redup per seri, nomor frame besar,
 // tanda crop di sudut, dan label mono "DEMO · <SERI>", ala lembar kontak film (DESIGN.md §1).
 // Teks memakai font sistem yang umum lalu keluarga generik. Generik saja tidak cukup: fontconfig
 // bawaan sharp di Windows tidak punya alias, sehingga sans-serif dan monospace jatuh ke font serif.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { demoContent } from './demo-content.mjs';
+import { findSourceFile, sourceBaseName, toHex, variantSizes } from './demo-photos.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT_DIR = path.join(ROOT, 'public', 'images', 'demo');
+const SOURCE_DIR = path.join(ROOT, 'demo-source');
+/** Kualitas WebP untuk foto asli, diturunkan bertahap sampai varian lg ≤ LG_MAX_BYTES (PRD §14.2). */
+const SOURCE_QUALITIES = [80, 72, 64];
+const LG_MAX_BYTES = 900 * 1024;
+const FULL_LONG_SIDE = 2400;
 const CONTENT_FILE = path.join(ROOT, 'public', 'content.json');
 const SRC_BASE = '/images/demo/';
 const QUALITY = 80;
@@ -156,6 +166,57 @@ function placeholderSvg(spec, outW, outH) {
 </svg>`;
 }
 
+/** Satu foto asli dari `demo-source/` menjadi tiga varian WebP. */
+async function renderSource(spec, file) {
+  const source = sharp(file).rotate();
+  const meta = await source.metadata();
+  const upright = (meta.orientation ?? 1) >= 5;
+  const width = upright ? meta.height : meta.width;
+  const height = upright ? meta.width : meta.height;
+  const sizes = variantSizes(width, height);
+  const widths = {};
+  let lg = null;
+  let bytes = 0;
+  for (const v of VARIANTS) {
+    const [w, h] = sizes[v];
+    const out = path.join(OUT_DIR, `${spec.id}-${v}.webp`);
+    const qualities = v === 'lg' ? SOURCE_QUALITIES : [QUALITY];
+    let info = null;
+    for (const quality of qualities) {
+      info = await sharp(file).rotate().resize({ width: w, height: h, fit: 'inside' }).webp({ quality, smartSubsample: true }).toFile(out);
+      if (info.size <= LG_MAX_BYTES) break;
+    }
+    widths[v] = info.width;
+    bytes += info.size;
+    if (v === 'lg') lg = info;
+  }
+  const { dominant } = await sharp(file).stats();
+  return {
+    photo: photoRecord(spec, widths, lg, toHex(dominant)),
+    bytes,
+    small: Math.max(width, height) < FULL_LONG_SIDE,
+    heavy: lg.size > LG_MAX_BYTES,
+  };
+}
+
+function photoRecord(spec, widths, lg, color) {
+  return {
+    id: spec.id,
+    src: SRC_BASE + spec.id,
+    ext: 'webp',
+    variants: { sm: widths.sm, md: widths.md, lg: widths.lg },
+    w: lg.width,
+    h: lg.height,
+    color,
+    alt: spec.alt,
+    caption: '',
+    seriesId: spec.seriesId,
+    inMarquee: spec.seriesId !== null,
+    focusX: 50,
+    focusY: 50,
+  };
+}
+
 async function renderPhoto(spec) {
   const widths = {};
   let lg = null;
@@ -170,22 +231,7 @@ async function renderPhoto(spec) {
     bytes += info.size;
     if (v === 'lg') lg = info;
   }
-  const photo = {
-    id: spec.id,
-    src: SRC_BASE + spec.id,
-    ext: 'webp',
-    variants: { sm: widths.sm, md: widths.md, lg: widths.lg },
-    w: lg.width,
-    h: lg.height,
-    color: spec.hue,
-    alt: spec.alt,
-    caption: '',
-    seriesId: spec.seriesId,
-    inMarquee: spec.seriesId !== null,
-    focusX: 50,
-    focusY: 50,
-  };
-  return { photo, bytes };
+  return { photo: photoRecord(spec, widths, lg, spec.hue), bytes };
 }
 
 /** Sisipkan `photos` tepat setelah `work`, sesuai urutan field PortfolioContent. */
@@ -201,18 +247,36 @@ function withPhotos(content, photos) {
 
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
+  const sourceFiles = await readdir(SOURCE_DIR).catch(() => []);
   const photos = [];
+  const placeholders = [];
+  const small = [];
+  const heavy = [];
   let totalBytes = 0;
   for (const spec of photoSpecs()) {
-    const { photo, bytes } = await renderPhoto(spec);
-    photos.push(photo);
-    totalBytes += bytes;
+    const baseName = sourceBaseName(spec.id);
+    const file = findSourceFile(baseName, sourceFiles);
+    if (file) {
+      const result = await renderSource(spec, path.join(SOURCE_DIR, file));
+      photos.push(result.photo);
+      totalBytes += result.bytes;
+      if (result.small) small.push(file);
+      if (result.heavy) heavy.push(file);
+    } else {
+      const { photo, bytes } = await renderPhoto(spec);
+      photos.push(photo);
+      totalBytes += bytes;
+      placeholders.push(baseName);
+    }
   }
   const content = withPhotos(demoContent, photos);
   await writeFile(CONTENT_FILE, `${JSON.stringify(content, null, 2)}\n`, 'utf8');
   const files = photos.length * VARIANTS.length;
   console.log(`${files} file WebP di public/images/demo (${(totalBytes / 1024 / 1024).toFixed(2)} MB).`);
   console.log(`public/content.json ditulis: ${photos.length} foto, ${photos.filter((p) => p.inMarquee).length} di marquee.`);
+  if (placeholders.length > 0) console.log(`Masih placeholder (${placeholders.length}): ${placeholders.join(', ')}`);
+  if (small.length > 0) console.log(`Sisi panjang di bawah ${FULL_LONG_SIDE} px (tidak di-upscale): ${small.join(', ')}`);
+  if (heavy.length > 0) console.log(`Varian lg masih di atas 900 KB setelah kualitas 64: ${heavy.join(', ')}`);
 }
 
 main().catch((err) => {

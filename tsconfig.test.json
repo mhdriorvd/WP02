@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "types": ["node"] },
-  "include": ["shared", "test/shared", "test/src", "src/vite-env.d.ts"]
+  "include": ["shared", "test/shared", "test/src", "test/scripts", "src/vite-env.d.ts"]
 }

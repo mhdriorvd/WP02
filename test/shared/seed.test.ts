@@ -1,6 +1,6 @@
 // test/shared/seed.test.ts
 import { it, expect } from 'vitest';
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { validateContent, photoVariantUrl } from '../../shared';
 const seed = JSON.parse(readFileSync('public/content.json', 'utf8'));
 it('seed is valid', () => expect(validateContent(seed)).toMatchObject({ ok: true }));
@@ -9,6 +9,11 @@ it('seed is a validator fixed point', () => expect(validateContent(seed)).toEqua
 it('demo folder holds exactly the seed variants', () => {
   const expected = seed.photos.flatMap((p: any) => (['sm', 'md', 'lg'] as const).map((v) => photoVariantUrl(p, v, '').split('/').pop())).sort();
   expect(readdirSync('public/images/demo').sort()).toEqual(expected);
+});
+// PRD §14.2: foto asli menaikkan folder demo; batas lama 6 MB diganti ≤ 30 MB.
+it('demo folder total ≤ 30 MB', () => {
+  const total = readdirSync('public/images/demo').reduce((sum, f) => sum + statSync(`public/images/demo/${f}`).size, 0);
+  expect(total).toBeLessThanOrEqual(30 * 1024 * 1024);
 });
 it('seed meets acceptance demo minimum (PRD §13)', () => {
   expect(seed.work.series.length).toBeGreaterThanOrEqual(4);

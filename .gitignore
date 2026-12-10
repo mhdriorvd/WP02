@@ -20,3 +20,6 @@ npm-debug.log*
 # OS & editor artifacts
 .DS_Store
 Thumbs.db
+
+# Foto demo asli dari owner (hanya hasil proses di public/ yang di-commit)
+demo-source/
