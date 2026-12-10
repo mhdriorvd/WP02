@@ -6,27 +6,40 @@ Dokumen acuan:
 
 - PRD (disetujui owner): `docs/superpowers/specs/2026-12-09-wp02-fotografer-portfolio-design.md`
 - Copy demo: `docs/superpowers/specs/2026-12-09-wp02-demo-copy.md`
-- Rencana implementasi: `docs/superpowers/plans/` (Plan 1: fondasi & backend)
+- Rencana implementasi: `docs/superpowers/plans/` (Plan 1: fondasi & backend; Plan 2: halaman publik + responsif)
 - Arah desain UI (wajib untuk Plan 2–4): `DESIGN.md`
 
-Status saat ini (akhir Plan 1): backend Worker lengkap dan teruji; frontend masih stub yang menampilkan nama dan foto hero dari konten. Halaman publik dibangun di Plan 2, efek gerak di Plan 3, CMS di Plan 4, skrip deploy per klien di Plan 5.
+Status saat ini (akhir Plan 2): backend Worker lengkap; halaman publik `/` lengkap dan statis (Navbar, Hero, Tentang, Karya, Galeri, Layanan, Kontak, Footer), responsif dari 360 px, dengan tes unit dan e2e. `/admin` masih placeholder. Efek gerak dibangun di Plan 3, CMS di Plan 4, skrip deploy per klien di Plan 5.
 
 ## Arsitektur singkat
 
 - **Satu Cloudflare Worker + static assets** (bukan Pages; tanpa folder `functions/`). Konfigurasi di `wrangler.toml`.
 - `run_worker_first` hanya untuk `/`, `/index.html`, `/admin`, `/admin/*`, `/api/*`, `/content.json`, dan `/images/uploads/*`. Aset lain disajikan langsung tanpa Worker.
 - Worker menulis ulang `index.html` di setiap kunjungan: konten aktif disisipkan sebagai `<script type="application/json" id="cms-content">`, konfigurasi situs sebagai `#site-config`, plus meta SEO/OG, preload foto hero, dan JSON-LD.
-- Frontend: React 19 + Vite + TypeScript strict + Tailwind CSS v4. `src/lib/siteData.ts` membaca konten dari sisipan itu; fetch `/api/cms/content` lalu `/content.json` hanya cadangan.
+- Frontend: React 19 + Vite + TypeScript strict + Tailwind CSS v4, tanpa router. `src/main.tsx` membaca konten dari sisipan itu **sebelum** render pertama (`readInlineContent`), jadi halaman langsung tampil tanpa layar memuat. Fetch `/api/cms/content` lalu `/content.json` hanya cadangan, dengan batas waktu 8 detik sebelum layar error.
 - Skema konten, validator, dan migrasi ada di `shared/`, dipakai bersama oleh Worker dan frontend (loader konten sekarang, CMS di Plan 4).
 
 | Folder | Isi |
 |---|---|
 | `shared/` | tipe `PortfolioContent`, batas, `validateContent`, `migrateContent`, preset aksen, helper URL foto |
 | `worker/` | router (`index.ts`), `lib/` (http, auth, store R2, rewrite HTML), `routes/` |
-| `src/` | aplikasi React (masih stub) dan `lib/siteData.ts` |
+| `src/` | aplikasi React, lihat tabel di bawah |
 | `public/` | seed `content.json`, foto placeholder `images/demo/`, favicon |
-| `scripts/` | `make-demo.mjs` dan `demo-content.mjs` (sumber seed) |
-| `test/` | `shared/`, `src/` (unit, Node) dan `worker/` (workerd) |
+| `public/fonts/`, `public/textures/` | woff2 Archivo + JetBrains Mono (hasil `fonts:build`) dan `grain.webp` (hasil `grain:build`) |
+| `scripts/` | `make-demo.mjs`, `demo-photos.mjs`, `demo-content.mjs` (sumber seed), `copy-fonts.mjs`, `make-grain.mjs` |
+| `test/` | `shared/`, `src/`, `scripts/` (unit; Node, atau jsdom per file), `worker/` (workerd), `e2e/` (Playwright), `fixtures/` (konten seed/max/min) |
+
+Isi `src/`:
+
+| Path | Isi |
+|---|---|
+| `main.tsx`, `App.tsx`, `PublicPage.tsx` | baca konten inline + tema, status memuat/error, rute `/admin`, urutan bagian |
+| `lib/content.ts` | aturan konten murni: bagian yang tampil, menu, tujuan CTA (dengan cadangan kontak), token `{year}`/`{name}`, baris galeri, format angka |
+| `lib/siteData.ts`, `lib/uiText.ts`, `lib/theme.ts`, `lib/fitText.ts` | pemuat konten, teks UI id/en, aksen + grain, ukuran nama hero |
+| `components/` | `SiteContext`, `Navbar`, `MobileMenu`, `Footer`, `SectionLabel`, `ResponsiveImage`, `PhotoViewer`, `QuickForm`, `Icons` |
+| `sections/` | `Hero`, `About`, `Work` (+ `work.css`), `Gallery`, `Services`, `Contact` |
+| `hooks/` | `useActiveSection`, `useFitText`, `useMediaQuery`, `useModalDialog`; `useSmoothScroll` belum dipakai sampai Plan 3 |
+| `styles/` | `tokens.css` (token DESIGN.md, fokus, grain, kelas teks/tombol) dan `fonts.css` (hasil `fonts:build`) |
 
 ### Penyimpanan R2
 
@@ -89,8 +102,9 @@ npm install
 | Perintah | Isi |
 |---|---|
 | `npm test` | `test:unit` lalu `test:worker` |
-| `npm run test:unit` | Vitest di Node: `test/shared/` dan `test/src/` |
+| `npm run test:unit` | Vitest: `test/shared/`, `test/src/`, `test/scripts/` (komponen memakai `// @vitest-environment jsdom`) |
 | `npm run test:worker` | Vitest + `@cloudflare/vitest-plugin` (runtime workerd): `test/worker/` |
+| `npm run test:e2e` | Playwright di `npm run dev` port 5199 (dipakai ulang bila sudah jalan): overflow 360/768/1440 untuk konten seed/max/min, keyboard, menu, viewer, foto gagal, axe, `/admin`. Sekali saja sebelumnya: `npx playwright install chromium` |
 | `npm run typecheck` | `tsc` untuk `tsconfig.json` (src, shared), `tsconfig.worker.json`, dan `tsconfig.test.json` |
 | `npm run build` | `typecheck` lalu `vite build` → `dist/client/` dan `dist/worker/` (termasuk `wrangler.json` hasil generate) |
 | `npm run cf-typegen` | membuat ulang `worker/worker-configuration.d.ts`; jalankan setiap kali `wrangler.toml` berubah |
@@ -107,7 +121,16 @@ Satu file tes saja: `npm run test:unit -- siteData`.
 npm run demo:build
 ```
 
-Membuat foto placeholder `public/images/demo/*.webp` (3 varian per foto, dengan sharp) dan menulis `public/content.json` dari `scripts/demo-content.mjs`. Jalankan hanya bila data demo berubah: font dan libvips di OS lain menghasilkan byte gambar yang berbeda.
+Membuat foto `public/images/demo/*.webp` (3 varian per foto, dengan sharp) dan menulis `public/content.json` dari `scripts/demo-content.mjs`. Jalankan hanya bila data demo berubah: font dan libvips di OS lain menghasilkan byte gambar yang berbeda.
+
+Foto asli: taruh file di `demo-source/` (di-gitignore) dengan nama `hero`, `about`, `wedding-01` … `wedding-06`, `portrait-01` …, `street-01` …, `commercial-01` … `commercial-06` (ekstensi jpg/jpeg/png/webp), lalu jalankan `npm run demo:build`. Slot tanpa file tetap memakai placeholder, dan skrip mencetak slot mana yang masih placeholder. Foto tidak diperbesar. Varian lg dikompres bertahap (kualitas 80 → 72 → 64) agar ≤ 900 KB; foto yang masih di atas batas itu dilaporkan.
+
+Aset tampilan lain (jalankan hanya bila sumbernya berubah):
+
+| Perintah | Hasil |
+|---|---|
+| `npm run fonts:build` | salin woff2 latin dari `@fontsource-variable/archivo` dan `@fontsource/jetbrains-mono` ke `public/fonts/`, tulis `src/styles/fonts.css` (termasuk metric fallback Arial) |
+| `npm run grain:build` | tulis `public/textures/grain.webp` (tile noise 128 px, deterministik) |
 
 ## API
 

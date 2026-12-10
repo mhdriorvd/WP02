@@ -353,7 +353,34 @@ Perilaku (PRD §9.1, DESIGN §4):
 
 ## Catatan untuk Plan 3
 
-(Diisi di Task 14 Step 3.)
+Ditulis di akhir Plan 2 (2026-12-10). Nilai awal efek ada di "Hasil uji rasa" di atas (prototipe `proto/uji-rasa`).
+
+**Titik pasang per komponen** (markup Plan 2 sudah menyiapkannya; Plan 3 menambah gerak tanpa mengubah struktur luar):
+
+| Komponen | Titik pasang | Efek Plan 3 |
+|---|---|---|
+| `Navbar` | `<header data-solid>`; `useHeroPassed` (IO pada `#home`) | sembunyi saat scroll turun, muncul saat naik |
+| `Hero` | `section#home`, `<img>` absolut, `h1` dengan satu `span.block` per baris, blok teks pembungkus, label "Scroll" (`aria-hidden`) | preloader, efek A (pin, foto mengecil + menggelap, tirai Tentang), split nama, indikator Scroll berhenti setelah scroll pertama. `useFitText` menulis `font-size` inline: split setelah ukuran terpasang dan ulangi saat resize |
+| `About` | bingkai 4:5 `overflow:hidden` + pembungkus `[data-parallax]` (gambar bisa dibuat 115%); angka `[data-stat-value]` (`aria-hidden`, teks akhir di `sr-only`) | curtain reveal, parallax di dalam bingkai, counter |
+| `SectionLabel` | `span` nomor bab | efek D (odometer) |
+| `Work` | `ul.work-track`, `li` kartu (`relative`), tombol judul dengan `after:absolute inset-0` (area klik seluruh kartu), cover di `div` rasio | pin trek horizontal di desktop penuh, parallax kartu (juga HP), efek C (tilt + label "LIHAT"), efek F (Flip dari cover ke gambar viewer). Wajib: Tab ke kartu di luar layar menggulir trek (DESIGN §7) |
+| `Gallery` | `ul[data-gallery-row]` per baris, `li` dengan `aspect-ratio` | marquee berlawanan arah + tombol Jeda terlihat, efek B (skew dan laju dari kecepatan scroll). Strip geser sekarang tetap menjadi bentuk reduced motion |
+| `Services` | `li[data-package]` | split judul, baris masuk bergiliran |
+| `Contact` | `h2` judul, tombol WhatsApp, tautan Instagram | efek E (outline → penuh), magnetic hanya di dua elemen itu |
+| `PhotoViewer` | `[data-testid="viewer-stage"]`, gambar ber-`key` per foto | animasi masuk, efek F (target Flip) |
+| `MobileMenu` | dialog selalu di DOM, `hidden` saat tertutup | animasi buka/tutup; navigasi memakai `location.hash`, ganti ke `scrollToTarget` bila Lenis aktif |
+
+**Ditunda dengan sengaja ke Plan 3:** sembunyi navbar saat scroll, indikator SCROLL bergerak, marquee + Pause, pin Karya, split text, curtain, counter, odometer, magnetic, preloader, efek A–F, hash `#work/<slug>` (opsional). `gsap` dan `lenis` belum diimpor di bundle publik.
+
+**Hal yang perlu diketahui:**
+
+- Lapisan z: grain 40, navbar 50, menu mobile 60, viewer 70. Viewer dan menu menutupi grain (DESIGN §4).
+- Ring fokus global ada di `@layer base`, jadi komponen bisa memindahkannya ke pembungkus (kartu Karya) tanpa menghapusnya. Aturan tanpa layer di `tokens.css` mengalahkan utilitas Tailwind: hindari.
+- `section[id]` punya `scroll-margin-top: 4rem` (tinggi navbar). Pin/Lenis perlu memperhitungkannya.
+- Nama hero dibatasi tinggi 58% layar: di 1440×900 baris terpanjang ≈ 87% lebar, di 1366×768 ≈ 78% (tinggi menang agar teks di atasnya tidak terpotong).
+- Kartu Karya di grid desktop dibatasi tinggi `68svh`. Saat trek di-pin, prototipe memakai kartu `44svh`.
+- Ukuran bundle belum diukur karena agen tidak menjalankan `npm run build` (menyalin `.dev.vars`). Periksa ≤ 150 KB gzip JS awal saat build oleh owner atau di Plan 5, terutama setelah GSAP masuk.
+- Sufiks stat ikut kapital karena gaya display (`9 TH`). Bila owner ingin huruf kecil, sufiks perlu `span` sendiri.
 
 ## Self-Review (sudah dijalankan saat menulis plan)
 
