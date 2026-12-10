@@ -4,6 +4,7 @@ import { useSite } from './components/SiteContext';
 import { About } from './sections/About';
 import { Gallery } from './sections/Gallery';
 import { Hero } from './sections/Hero';
+import { Services } from './sections/Services';
 import { Work } from './sections/Work';
 
 /** Halaman publik: urutan tetap PRD §9 (Hero → Tentang → Karya → Galeri → Layanan → Kontak → footer). */
@@ -21,6 +22,7 @@ export function PublicPage() {
         {shown.has('about') && <About />}
         {shown.has('work') && <Work />}
         {shown.has('gallery') && <Gallery />}
+        {shown.has('services') && <Services />}
       </main>
       <Footer />
     </>

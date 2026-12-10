@@ -148,3 +148,31 @@ describe('Gallery', () => {
     expect(within(screen.getByRole('dialog')).getByTestId('viewer-counter').textContent).toBe('05 / 24');
   });
 });
+
+describe('Services', () => {
+  const services = (container: HTMLElement) => container.querySelector('#services') as HTMLElement;
+
+  it('lists every package without a highlight label by default', () => {
+    const c = seedContent();
+    const { container } = render(<App initialContent={c} />);
+    expect(services(container).querySelectorAll('[data-package]')).toHaveLength(c.services.packages.length);
+    expect(services(container).querySelector('[data-highlight]')).toBeNull();
+  });
+
+  it('shows the highlight label only on a highlighted package', () => {
+    const c = seedContent();
+    c.services.packages[1] = { ...c.services.packages[1], highlighted: true, highlightLabel: 'Paling dipilih' };
+    const { container } = render(<App initialContent={c} />);
+    const labels = services(container).querySelectorAll('[data-highlight]');
+    expect(labels).toHaveLength(1);
+    expect(labels[0].textContent).toBe('Paling dipilih');
+  });
+
+  it('sends the package name along in the WhatsApp message', () => {
+    const c = seedContent();
+    const first = c.services.packages[0];
+    const { container } = render(<App initialContent={c} />);
+    const cta = within(services(container)).getByRole('link', { name: first.ctaLabel });
+    expect(cta.getAttribute('href')).toContain(encodeURIComponent(first.name));
+  });
+});
