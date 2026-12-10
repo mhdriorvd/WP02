@@ -3,7 +3,7 @@ import type { PortfolioContent } from '../shared';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SiteProvider } from './components/SiteContext';
 import { getSiteConfig, loadContent } from './lib/siteData';
-import { applyTheme } from './lib/theme';
+import { applyLang, applyTheme } from './lib/theme';
 import { uiText } from './lib/uiText';
 import { PublicPage } from './PublicPage';
 
@@ -40,7 +40,9 @@ function Page({ initialContent }: { initialContent: PortfolioContent | null }) {
   }, [initialContent]);
 
   useEffect(() => {
-    if (state.status === 'ready') applyTheme(state.content.theme, document.body);
+    if (state.status !== 'ready') return;
+    applyTheme(state.content.theme, document.body);
+    applyLang(state.content.meta.lang);
   }, [state]);
 
   if (state.status !== 'ready') {

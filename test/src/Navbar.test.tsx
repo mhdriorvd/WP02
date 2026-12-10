@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { PortfolioContent } from '../../shared';
 import { SiteProvider } from '../../src/components/SiteContext';
@@ -76,6 +76,23 @@ describe('Navbar', () => {
     fireEvent.click(link);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(window.location.hash).toBe('#gallery');
+  });
+});
+
+describe('Navbar, choosing the section already in the address bar', () => {
+  it('still scrolls to it', () => {
+    window.history.replaceState(null, '', '/#services');
+    const target = document.createElement('section');
+    target.id = 'services';
+    const scroll = vi.fn();
+    target.scrollIntoView = scroll;
+    document.body.appendChild(target);
+    renderChrome(seedContent());
+    fireEvent.click(screen.getByRole('button', { name: text.menu }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('link', { name: /Layanan/ }));
+    expect(scroll).toHaveBeenCalledTimes(1);
+    target.remove();
+    window.history.replaceState(null, '', '/');
   });
 });
 

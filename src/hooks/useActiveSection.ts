@@ -16,9 +16,16 @@ export function useActiveSection(ids: readonly string[]): string | null {
       .filter((el): el is HTMLElement => el !== null);
     if (elements.length === 0) return;
 
+    // Bagian yang sedang melintasi pita; kosong (misalnya saat hero tampil) berarti tidak ada tautan aktif.
+    const inBand = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) if (entry.isIntersecting) setActive(entry.target.id);
+        for (const entry of entries) {
+          if (entry.isIntersecting) inBand.add(entry.target.id);
+          else inBand.delete(entry.target.id);
+        }
+        const last = elements.filter((el) => inBand.has(el.id)).at(-1);
+        setActive(last ? last.id : null);
       },
       { rootMargin: '-45% 0px -50% 0px' },
     );

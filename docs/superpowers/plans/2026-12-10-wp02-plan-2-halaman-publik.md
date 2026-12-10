@@ -374,6 +374,7 @@ Ditulis di akhir Plan 2 (2026-12-10). Nilai awal efek ada di "Hasil uji rasa" di
 
 **Hal yang perlu diketahui:**
 
+- Penyimpangan kecil dari DESIGN §4 yang disengaja: hero punya scrim tipis kedua di atas (`from-black/45`, 7rem) agar navbar transparan tetap terbaca di foto terang. Fungsinya sama dengan scrim bawah (keterbacaan), bukan hiasan.
 - Lapisan z: grain 40, navbar 50, menu mobile 60, viewer 70. Viewer dan menu menutupi grain (DESIGN §4).
 - Ring fokus global ada di `@layer base`, jadi komponen bisa memindahkannya ke pembungkus (kartu Karya) tanpa menghapusnya. Aturan tanpa layer di `tokens.css` mengalahkan utilitas Tailwind: hindari.
 - `section[id]` punya `scroll-margin-top: 4rem` (tinggi navbar). Pin/Lenis perlu memperhitungkannya.

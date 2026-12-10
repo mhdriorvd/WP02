@@ -4,7 +4,7 @@ import { ResponsiveImage } from '../components/ResponsiveImage';
 import { SectionLabel } from '../components/SectionLabel';
 import { useSite } from '../components/SiteContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { gallerySizes, marqueePhotos, rowCount, splitRows } from '../lib/content';
+import { formatCounter, gallerySizes, marqueePhotos, rowCount, splitRows } from '../lib/content';
 
 /**
  * Strip foto full-bleed 2–3 baris, tinggi tetap, rasio asli (DESIGN §5). Setiap baris bisa digeser sendiri dengan
@@ -54,13 +54,13 @@ export function Gallery() {
           <ul
             key={r}
             data-gallery-row
-            className="flex h-[clamp(120px,20vh,170px)] snap-x snap-proximity gap-3 overflow-x-auto overscroll-x-contain px-4 [scrollbar-color:var(--line)_transparent] [scrollbar-width:thin] sm:px-8 md:h-[clamp(180px,28vh,320px)] lg:gap-4"
+            className="flex h-[clamp(132px,20vh,182px)] snap-x snap-proximity gap-3 overflow-x-auto overscroll-x-contain px-4 py-1.5 [scrollbar-color:var(--line)_transparent] [scrollbar-width:thin] sm:px-8 md:h-[clamp(192px,28vh,332px)] lg:gap-4"
           >
             {row.map(({ photo, index }) => (
               <li key={photo.id} className="h-full shrink-0 snap-start" style={{ aspectRatio: `${photo.w} / ${photo.h}` }}>
                 <button
                   type="button"
-                  aria-label={text.openPhoto(photo.alt)}
+                  aria-label={text.openPhoto(photo.alt.trim() || photo.caption.trim() || formatCounter(index, photos.length))}
                   onClick={(event) => open(event, index)}
                   className="block size-full"
                 >

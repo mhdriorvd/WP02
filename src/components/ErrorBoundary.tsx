@@ -34,7 +34,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-6 min-h-12 rounded-full border border-current px-6 text-sm font-semibold"
+              className="mt-6 min-h-12 border border-current px-6 text-sm font-semibold"
             >
               Muat ulang
             </button>

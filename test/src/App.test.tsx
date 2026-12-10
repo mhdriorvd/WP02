@@ -139,6 +139,19 @@ describe('Gallery', () => {
     expect(gallery(container).querySelectorAll('[data-gallery-row]')).toHaveLength(2);
   });
 
+  it('names photos without alt text by caption, then by position', () => {
+    vi.stubGlobal('matchMedia', fakeMatchMedia(false));
+    const c = seedContent();
+    const photos = marqueePhotos(c);
+    for (const p of c.photos) p.alt = '';
+    const withCaption = c.photos.find((p) => p.id === photos[0].id)!;
+    withCaption.caption = 'Akad di Lembang';
+    const { container } = render(<App initialContent={c} />);
+    const g = within(gallery(container));
+    expect(g.getByRole('button', { name: text.openPhoto('Akad di Lembang') })).toBeTruthy();
+    expect(g.getByRole('button', { name: text.openPhoto('02 / 24') })).toBeTruthy();
+  });
+
   it('opens the lightbox over all marquee photos, at the clicked one', () => {
     vi.stubGlobal('matchMedia', fakeMatchMedia(false));
     const c = seedContent();
@@ -166,6 +179,16 @@ describe('Services', () => {
     const labels = services(container).querySelectorAll('[data-highlight]');
     expect(labels).toHaveLength(1);
     expect(labels[0].textContent).toBe('Paling dipilih');
+  });
+
+  it('labels a package CTA by the channel it really opens', () => {
+    const c = seedContent();
+    c.services.packages[0].ctaLabel = '';
+    c.contact.whatsappNumber = '';
+    c.contact.email = 'halo@contoh.com';
+    const { container } = render(<App initialContent={c} />);
+    const cta = within(services(container)).getByRole('link', { name: text.emailButton });
+    expect(cta.getAttribute('href')).toBe('mailto:halo@contoh.com');
   });
 
   it('sends the package name along in the WhatsApp message', () => {

@@ -57,7 +57,8 @@ export function Services() {
                       {...(cta.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                       className="mt-6 inline-flex min-h-11 items-center link-underline"
                     >
-                      {pkg.ctaLabel || text.whatsappButton}
+                      {pkg.ctaLabel ||
+                        (cta.href.startsWith('mailto:') ? text.emailButton : cta.external ? text.whatsappButton : text.contactButton)}
                     </a>
                   )}
                 </li>

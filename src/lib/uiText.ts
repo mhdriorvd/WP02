@@ -25,6 +25,7 @@ export interface UiText {
   adminPlaceholder: string;
   packageMessage: (name: string, pkg: string) => string;
   whatsappButton: string;
+  emailButton: string;
   downloadCv: string;
   admin: string;
   quickForm: {
@@ -60,6 +61,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
     adminPlaceholder: 'Panel admin sedang disiapkan.',
     packageMessage: (name, pkg) => `Halo ${name}, saya tertarik dengan paket ${pkg}.`,
     whatsappButton: 'Chat WhatsApp',
+    emailButton: 'Kirim email',
     downloadCv: 'Unduh CV',
     admin: 'Admin',
     quickForm: {
@@ -93,6 +95,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
     adminPlaceholder: 'The admin panel is being prepared.',
     packageMessage: (name, pkg) => `Hi ${name}, I am interested in the ${pkg} package.`,
     whatsappButton: 'Chat on WhatsApp',
+    emailButton: 'Send email',
     downloadCv: 'Download CV',
     admin: 'Admin',
     quickForm: {

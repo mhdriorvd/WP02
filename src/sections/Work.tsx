@@ -1,4 +1,4 @@
-import { useCallback, useState, type MouseEvent } from 'react';
+import { useCallback, useMemo, useState, type MouseEvent } from 'react';
 import { IconArrowRight } from '../components/Icons';
 import { PhotoViewer, type ViewerItem } from '../components/PhotoViewer';
 import { ResponsiveImage } from '../components/ResponsiveImage';
@@ -8,6 +8,17 @@ import { seriesWithPhotos, type SeriesEntry } from '../lib/content';
 import './work.css';
 
 const two = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * Lebar tampil cover, sejajar dengan `work.css`: grid 2 kolom (desktop penuh, atau reduced motion ≥ 768 px), grid
+ * 1 kolom (reduced motion di HP), selain itu kartu carousel `min(80vw, 28rem)`.
+ */
+const COVER_SIZES = [
+  '(prefers-reduced-motion: reduce) and (min-width: 768px) 48vw',
+  '(prefers-reduced-motion: reduce) 100vw',
+  '(min-width: 1024px) and (hover: hover) 48vw',
+  'min(80vw, 28rem)',
+].join(', ');
 
 /** Rasio kartu mengikuti cover, dibatasi 4:5 (tegak) sampai 3:2 (melebar). */
 function coverRatio(entry: SeriesEntry): number {
@@ -36,9 +47,10 @@ export function Work() {
   };
 
   const opened = openIndex === null ? null : entries[openIndex];
-  const viewerItems: ViewerItem[] = opened
-    ? opened.photos.map((photo) => ({ photo, caption: photo.caption, group: opened.series.title }))
-    : [];
+  const viewerItems: ViewerItem[] = useMemo(
+    () => (opened ? opened.photos.map((photo) => ({ photo, caption: photo.caption, group: opened.series.title })) : []),
+    [opened],
+  );
 
   return (
     <section
@@ -69,8 +81,8 @@ export function Work() {
             <div className="max-h-[68svh] w-full overflow-hidden bg-surface" style={{ aspectRatio: coverRatio(entry) }}>
               <ResponsiveImage
                 photo={entry.cover}
-                sizes="(min-width: 1024px) 30vw, 80vw"
-                variants={['sm', 'md']}
+                sizes={COVER_SIZES}
+                variants={['sm', 'md', 'lg']}
                 fit="cover"
                 className="size-full"
               />

@@ -39,9 +39,12 @@ export function Navbar() {
 
   // Pindah ke anchor setelah menu tertutup, saat kunci scroll sudah dilepas dan fokus sudah kembali.
   useEffect(() => {
-    if (open || !pendingHref.current) return;
-    window.location.hash = pendingHref.current;
+    const href = pendingHref.current;
+    if (open || !href) return;
     pendingHref.current = null;
+    // Setter `location.hash` tidak berbuat apa-apa bila hash-nya sama (spesifikasi HTML), jadi gulir manual.
+    if (window.location.hash === href) document.getElementById(href.slice(1))?.scrollIntoView();
+    else window.location.hash = href;
   }, [open]);
 
   // Menu mobile tidak boleh tetap terbuka (dan mengunci scroll) bila layar melebar ke desktop.

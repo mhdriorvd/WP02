@@ -26,7 +26,7 @@ export function Hero() {
   const cvUrl = meta.cv.visible ? sanitizeHttpUrl(meta.cv.url) : '';
 
   return (
-    <section id="home" className="relative flex min-h-[36rem] flex-col justify-end overflow-hidden bg-surface h-svh">
+    <section id="home" className="relative flex min-h-[max(36rem,100svh)] flex-col justify-end overflow-hidden bg-surface">
       {photo && (
         <ResponsiveImage
           photo={photo}
@@ -41,7 +41,7 @@ export function Hero() {
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-28 bg-linear-to-b from-black/45 to-transparent" />
 
       {/* Scrim bawah ikut setinggi blok teks, minimal 45% layar, agar teks terbaca di foto apa pun. */}
-      <div className="relative min-h-[45%] bg-[linear-gradient(to_bottom,transparent,rgb(0_0_0/0.5)_35%,var(--scrim))] px-4 pt-24 pb-6 sm:px-8 lg:pb-8 flex flex-col justify-end">
+      <div className="relative min-h-[45svh] shrink-0 bg-[linear-gradient(to_bottom,transparent,rgb(0_0_0/0.5)_35%,var(--scrim))] px-4 pt-24 pb-6 sm:px-8 lg:pb-8 flex flex-col justify-end">
         {hero.eyebrow && <p className="type-mono">{hero.eyebrow}</p>}
         <h1 ref={nameRef} className="type-display mt-3 text-[clamp(2.5rem,16vw,20rem)] leading-[0.84]">
           {lines.map((line, i) => (

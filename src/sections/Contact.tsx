@@ -41,8 +41,8 @@ export function Contact() {
           )}
           {facts.length > 0 && (
             <ul className="type-mono flex flex-col gap-1 text-muted">
-              {facts.map((fact) => (
-                <li key={fact}>{fact}</li>
+              {facts.map((fact, i) => (
+                <li key={i}>{fact}</li>
               ))}
             </ul>
           )}
