@@ -1,11 +1,15 @@
-import { useCallback, useMemo, useState, type MouseEvent } from 'react';
+import { useCallback, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { IconArrowRight } from '../components/Icons';
 import { PhotoViewer, type ViewerItem } from '../components/PhotoViewer';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import { RevealHeading } from '../components/RevealHeading';
 import { SectionLabel } from '../components/SectionLabel';
 import { useSite } from '../components/SiteContext';
-import { seriesWithPhotos, type SeriesEntry } from '../lib/content';
+import { formatCounter, seriesWithPhotos, type SeriesEntry } from '../lib/content';
+import { gsap, ScrollTrigger } from '../motion/gsap';
+import { scrollToY } from '../motion/smoothScroll';
+import { useMotion } from '../motion/useMotion';
+import { scrollYForCard, shouldPinWork } from '../motion/work';
 import './work.css';
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -32,7 +36,8 @@ function seriesTitle(entry: SeriesEntry, index: number): string {
 
 /**
  * Kartu seri bernomor frame (DESIGN §5). Klik membuka viewer seri; fokus kembali ke kartu saat viewer ditutup.
- * Trek horizontal yang di-pin, parallax, tilt, dan efek F adalah Plan 3.
+ * Desktop penuh: trek horizontal yang di-pin dengan parallax di dalam kartu (PRD §9.5). Selain itu tata letak
+ * Plan 2 (carousel atau grid, lihat `work.css`).
  */
 export function Work() {
   const { content, text, visible } = useSite();
@@ -40,6 +45,103 @@ export function Work() {
   const entries = seriesWithPhotos(content);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const close = useCallback(() => setOpenIndex(null), []);
+  const sectionRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLUListElement>(null);
+  const barRef = useRef<HTMLSpanElement>(null);
+  const countRef = useRef<HTMLSpanElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+
+  useMotion(
+    sectionRef,
+    (mode) => {
+      const section = sectionRef.current;
+      const track = trackRef.current;
+      if (mode !== 'full' || !section || !track) return;
+      // Tata letak baris (CSS `data-pinned`) dipasang dulu, baru lebar treknya bisa diukur.
+      section.dataset.pinned = 'true';
+      if (!shouldPinWork(entries.length, track.scrollWidth, window.innerWidth)) {
+        delete section.dataset.pinned;
+        return;
+      }
+      // Kartu kami lebih tinggi dari prototipe (bingkai, deskripsi): bila bagian melebihi layar, cover dikecilkan
+      // sebesar kelebihannya. Dihitung ulang setiap ScrollTrigger refresh (resize, font).
+      const fitCovers = () => {
+        section.style.removeProperty('--work-cover-h');
+        const progress = progressRef.current;
+        if (!progress) return;
+        const paddingBottom = parseFloat(getComputedStyle(section).paddingBottom) || 0;
+        const over = progress.getBoundingClientRect().bottom + paddingBottom - section.getBoundingClientRect().bottom;
+        const cover = track.querySelector<HTMLElement>('.work-cover');
+        if (over > 0 && cover) section.style.setProperty('--work-cover-h', `${Math.max(160, cover.offsetHeight - over)}px`);
+      };
+      fitCovers();
+      ScrollTrigger.addEventListener('refreshInit', fitCovers);
+      const pad = () => parseFloat(getComputedStyle(section).paddingLeft) || 0;
+      const trackWidth = () => track.scrollWidth + 2 * pad();
+      const distance = () => Math.max(0, trackWidth() - window.innerWidth);
+      const cards = [...track.querySelectorAll<HTMLElement>('[data-series-card]')];
+      const total = cards.length;
+
+      const tween = gsap.to(track, {
+        x: () => -distance(),
+        ease: 'none',
+        scrollTrigger: {
+          trigger: section,
+          start: 'top top',
+          end: () => `+=${distance()}`,
+          pin: true,
+          scrub: 1,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            if (barRef.current) barRef.current.style.transform = `scaleX(${self.progress})`;
+            const index = Math.min(total - 1, Math.floor(self.progress * total));
+            if (countRef.current) countRef.current.textContent = formatCounter(index, total);
+          },
+        },
+      });
+
+      // Parallax di dalam kartu: foto 120% lebar bergeser ±8% selama kartu melintas (PRD §8.5).
+      for (const card of cards) {
+        const img = card.querySelector('img');
+        if (!img) continue;
+        gsap.fromTo(
+          img,
+          { xPercent: -8 },
+          {
+            xPercent: 8,
+            ease: 'none',
+            scrollTrigger: { trigger: card, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true },
+          },
+        );
+      }
+
+      // Tab ke kartu yang belum terlihat: gulir halaman sampai kartu itu berada di tengah layar.
+      const onFocusIn = (event: FocusEvent) => {
+        const card = (event.target as HTMLElement).closest<HTMLElement>('[data-series-card]');
+        const trigger = tween.scrollTrigger;
+        if (!card || !trigger) return;
+        scrollToY(
+          scrollYForCard({
+            cardLeft: pad() + card.offsetLeft,
+            cardWidth: card.offsetWidth,
+            trackWidth: trackWidth(),
+            viewportWidth: window.innerWidth,
+            start: trigger.start,
+            end: trigger.end,
+          }),
+          true,
+        );
+      };
+      track.addEventListener('focusin', onFocusIn);
+      return () => {
+        track.removeEventListener('focusin', onFocusIn);
+        ScrollTrigger.removeEventListener('refreshInit', fitCovers);
+        section.style.removeProperty('--work-cover-h');
+        delete section.dataset.pinned;
+      };
+    },
+    [entries.length],
+  );
 
   const open = (event: MouseEvent<HTMLButtonElement>, index: number) => {
     // Safari tidak memfokuskan tombol saat diklik; fokus dipasang di sini agar viewer bisa mengembalikannya.
@@ -55,6 +157,7 @@ export function Work() {
 
   return (
     <section
+      ref={sectionRef}
       id="work"
       className="px-[var(--section-pad)] pt-28 pb-24 [--section-pad:1rem] sm:[--section-pad:2rem] lg:pt-40 lg:pb-32"
     >
@@ -71,15 +174,19 @@ export function Work() {
         <IconArrowRight width={18} height={18} />
       </p>
 
-      <ul className="work-track mt-4 lg:mt-16">
+      <ul ref={trackRef} className="work-track mt-4 lg:mt-16">
         {entries.map((entry, i) => (
           // Hanya judul yang menjadi tombol (nama aksesibel "Buka seri X" memuat teks yang terlihat, WCAG 2.5.3);
           // `after:` merentangkan area kliknya ke seluruh kartu, dan ring fokus digambar di kartu.
           <li
             key={entry.series.id}
+            data-series-card
             className="relative min-w-0 border border-line p-3 transition-colors hover:border-muted has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-3 has-[button:focus-visible]:outline-text sm:p-4"
           >
-            <div className="max-h-[68svh] w-full overflow-hidden bg-surface" style={{ aspectRatio: coverRatio(entry) }}>
+            <div
+              className="work-cover relative max-h-[68svh] w-full overflow-hidden bg-surface"
+              style={{ aspectRatio: coverRatio(entry) }}
+            >
               <ResponsiveImage
                 photo={entry.cover}
                 sizes={COVER_SIZES}
@@ -109,10 +216,25 @@ export function Work() {
             )}
           </li>
         ))}
+        {/* Ujung trek yang di-pin; di tata letak lain tersembunyi dan tautan di bawah trek yang dipakai. */}
+        {visible.includes('gallery') && (
+          <li className="work-track-end">
+            <a href="#gallery" className="btn-line">
+              {text.toGallery}
+            </a>
+          </li>
+        )}
       </ul>
 
+      <div ref={progressRef} className="work-progress type-mono text-muted" aria-hidden="true">
+        <span ref={countRef}>{formatCounter(0, entries.length)}</span>
+        <span className="relative h-px flex-1 bg-line">
+          <span ref={barRef} className="absolute inset-0 origin-left bg-accent" style={{ transform: 'scaleX(0)' }} />
+        </span>
+      </div>
+
       {visible.includes('gallery') && (
-        <p className="mt-10 flex justify-end">
+        <p className="work-gallery-link mt-10 flex justify-end">
           <a href="#gallery" className="inline-flex min-h-11 items-center type-mono link-underline">
             {text.toGallery}
           </a>

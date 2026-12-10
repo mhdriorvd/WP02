@@ -1,5 +1,5 @@
 /*
- * Tata letak Karya, hanya CSS (pin horizontal desktop adalah Plan 3).
+ * Tata letak Karya.
  * Default: grid (1 kolom HP, 2 kolom ≥ 768 px), dipakai di desktop penuh dan saat reduced motion di semua ukuran.
  * Layar < 1024 px atau tanpa hover, bila gerak diizinkan: carousel horizontal dengan snap.
  */
@@ -43,4 +43,72 @@
   .work-swipe {
     display: inline-flex;
   }
+}
+
+/* Bagian di luar trek yang di-pin: ujung trek dan progres hanya tampil saat di-pin. */
+.work-track-end,
+.work-progress {
+  display: none;
+}
+
+/*
+ * Desktop penuh dengan cukup seri: `data-pinned` dipasang oleh useMotion (Work.tsx). Bagian setinggi layar, trek
+ * satu baris yang digeser `x`, kartu setinggi 44svh (uji rasa Plan 2). Aturan ini tanpa layer agar menang atas
+ * utilitas Tailwind di elemen yang sama.
+ */
+#work[data-pinned='true'] {
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  /* `safe`: bila tetap lebih tinggi dari layar, kepala bagian tidak terpotong di atas. */
+  justify-content: safe center;
+  padding-top: 5.5rem;
+  padding-bottom: 1.5rem;
+  /* `clip`, bukan `hidden`: fokus keyboard tidak boleh menggulir bagian ini ke samping diam-diam. */
+  overflow-x: clip;
+}
+#work[data-pinned='true'] h2 {
+  font-size: clamp(2.75rem, 6vw, 6.5rem);
+}
+#work[data-pinned='true'] .work-track {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(1.5rem, 3vw, 3rem);
+  width: max-content;
+  margin-top: 2rem;
+  will-change: transform;
+}
+#work[data-pinned='true'] .work-track > li[data-series-card] {
+  flex: none;
+  width: min-content;
+}
+/* 44svh dari uji rasa; Work.tsx mengecilkannya lewat `--work-cover-h` bila kartu dan kepala tidak muat. */
+#work[data-pinned='true'] .work-cover {
+  width: auto;
+  height: var(--work-cover-h, 44svh);
+  max-height: none;
+}
+/* Foto 120% lebar agar parallax ±8% tidak memperlihatkan tepi. */
+#work[data-pinned='true'] .work-cover img {
+  position: absolute;
+  top: 0;
+  left: -10%;
+  width: 120%;
+  max-width: none;
+  height: 100%;
+}
+#work[data-pinned='true'] .work-track-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-inline: 4vw;
+}
+#work[data-pinned='true'] .work-progress {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 1.5rem;
+}
+#work[data-pinned='true'] .work-gallery-link {
+  display: none;
 }

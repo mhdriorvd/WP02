@@ -1,7 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
-import { seedContent } from '../fixtures/content';
+import { maxContent, minContent, seedContent } from '../fixtures/content';
 import { formatStat } from '../../src/lib/content';
-import { openPage, scrollToY } from './helpers';
+import { horizontalOverflow, openPage, scrollToY } from './helpers';
+import { uiText } from '../../src/lib/uiText';
+
+const text = uiText('id');
 
 /** Bagian halaman yang terlihat di titik layar tertentu (elemen teratas di sana). */
 function sectionAt(page: Page, x: number, y: number) {
@@ -83,5 +86,93 @@ test.describe('about', () => {
     await page.locator('#about figure').evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await page.waitForTimeout(1800);
     await expect(page.locator('#about [data-curtain]')).toHaveCount(0);
+  });
+});
+
+/** Awal dan akhir rentang scroll pin Karya, dari pin-spacer ScrollTrigger. */
+function workPinRange(page: Page) {
+  return page.evaluate(() => {
+    const spacer = document.getElementById('work')!.parentElement!;
+    const top = spacer.getBoundingClientRect().top + window.scrollY;
+    return { start: top, end: top + spacer.offsetHeight - window.innerHeight };
+  });
+}
+
+function cardBox(page: Page, index: number) {
+  return page.locator('#work [data-series-card]').nth(index).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, right: r.right };
+  });
+}
+
+test.describe('work track', () => {
+  test('pins on a wide screen and slides the track sideways', async ({ page }) => {
+    await openPage(page, 1440);
+    await expect(page.locator('#work')).toHaveAttribute('data-pinned', 'true');
+    const { start, end } = await workPinRange(page);
+    await scrollToY(page, (start + end) / 2);
+    await page.waitForTimeout(1300);
+    const transform = await page.locator('#work .work-track').evaluate((el) => getComputedStyle(el).transform);
+    expect(transform).not.toBe('none');
+    await expect(page.locator('#work').getByRole('link', { name: text.toGallery })).toHaveCount(1);
+  });
+
+  test('tabbing to a card off to the right brings it into view', async ({ page }) => {
+    await openPage(page, 1440);
+    const buttons = page.locator('#work [data-series-card] h3 button');
+    await buttons.first().focus();
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+    await expect(buttons.nth(3)).toBeFocused();
+    await page.waitForTimeout(1600);
+    const box = await cardBox(page, 3);
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.right).toBeLessThanOrEqual(1440);
+  });
+
+  test('the last card is still reachable after a resize in the middle of the track', async ({ page }) => {
+    await openPage(page, 1440);
+    let range = await workPinRange(page);
+    await scrollToY(page, (range.start + range.end) / 2);
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.waitForTimeout(600);
+    range = await workPinRange(page);
+    await scrollToY(page, range.end);
+    await page.waitForTimeout(1500);
+    const last = await cardBox(page, 3);
+    expect(last.left).toBeGreaterThanOrEqual(0);
+    expect(last.right).toBeLessThanOrEqual(1100);
+  });
+
+  for (const id of ['contact', 'services'] as const) {
+    test(`the menu link to ${id} lands on its heading below the pinned track`, async ({ page }) => {
+      await openPage(page, 1440);
+      await page.getByRole('navigation', { name: text.mainNav }).getByRole('link', { name: text.nav[id] }).click();
+      await page.waitForTimeout(1500);
+      const top = await page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top);
+      expect(top).toBeGreaterThanOrEqual(0);
+      expect(top).toBeLessThanOrEqual(200);
+    });
+  }
+
+  for (const [name, make] of [['max', maxContent], ['min', minContent]] as const) {
+    test(`${name} content keeps the page whole without console errors`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      // Koneksi HMR Vite (dev server dengan --host) bukan bagian dari halaman; abaikan.
+      page.on('console', (m) => m.type() === 'error' && !/WebSocket|ws:\/\//.test(m.text()) && errors.push(m.text()));
+      await openPage(page, 1440, make());
+      // Konten min tidak punya Karya; konten max punya 8 seri (trek panjang).
+      const range = (await page.locator('#work').count()) ? await workPinRange(page) : { start: 0, end: 0 };
+      await scrollToY(page, range.end);
+      await page.waitForTimeout(800);
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('a phone keeps the swipe carousel with one gallery link', async ({ page }) => {
+    await openPage(page, 390);
+    await expect(page.locator('#work')).not.toHaveAttribute('data-pinned', 'true');
+    await expect(page.locator('#work').getByRole('link', { name: text.toGallery })).toHaveCount(1);
   });
 });

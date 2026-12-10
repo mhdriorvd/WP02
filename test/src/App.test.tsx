@@ -106,7 +106,9 @@ describe('Work', () => {
   it('links on to the gallery only when the gallery is shown', () => {
     const c = seedContent();
     const { container } = render(<App initialContent={c} />);
-    expect(within(work(container)).getByRole('link', { name: text.toGallery }).getAttribute('href')).toBe('#gallery');
+    // Dua tautan: di ujung trek yang di-pin dan di bawah trek; CSS menampilkan salah satunya (lihat e2e motion).
+    const links = within(work(container)).getAllByRole('link', { name: text.toGallery });
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['#gallery', '#gallery']);
     cleanup();
 
     c.gallery.visible = false;
