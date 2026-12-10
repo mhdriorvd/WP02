@@ -2,6 +2,7 @@ import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
 import { useSite } from './components/SiteContext';
 import { About } from './sections/About';
+import { Contact } from './sections/Contact';
 import { Gallery } from './sections/Gallery';
 import { Hero } from './sections/Hero';
 import { Services } from './sections/Services';
@@ -23,6 +24,7 @@ export function PublicPage() {
         {shown.has('work') && <Work />}
         {shown.has('gallery') && <Gallery />}
         {shown.has('services') && <Services />}
+        {shown.has('contact') && <Contact />}
       </main>
       <Footer />
     </>

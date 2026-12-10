@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { App, resetContentRequestForTests } from '../../src/App';
 import { formatStat, marqueePhotos, seriesWithPhotos } from '../../src/lib/content';
 import { uiText } from '../../src/lib/uiText';
-import { seedContent } from '../fixtures/content';
+import { minContent, seedContent } from '../fixtures/content';
 
 const text = uiText('id');
 
@@ -174,5 +174,52 @@ describe('Services', () => {
     const { container } = render(<App initialContent={c} />);
     const cta = within(services(container)).getByRole('link', { name: first.ctaLabel });
     expect(cta.getAttribute('href')).toContain(encodeURIComponent(first.name));
+  });
+});
+
+describe('Contact', () => {
+  const contact = (container: HTMLElement) => container.querySelector('#contact') as HTMLElement;
+
+  it('offers WhatsApp and Instagram on the seed, without an empty mail link', () => {
+    const { container } = render(<App initialContent={seedContent()} />);
+    const wa = within(contact(container)).getByRole('link', { name: new RegExp(text.whatsappButton) });
+    expect(wa.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/6281200000000\?text=/);
+    expect(contact(container).querySelector('a[href^="https://www.instagram.com/raka.demo"]')).not.toBeNull();
+    expect(contact(container).querySelector('a[href^="mailto:"]')).toBeNull();
+  });
+
+  it('falls back to email when there is no WhatsApp number', () => {
+    const { container } = render(<App initialContent={minContent()} />);
+    expect(contact(container).querySelector('a[href="mailto:halo@contoh.com"]')).not.toBeNull();
+    expect(contact(container).querySelector('a[href*="wa.me"]')).toBeNull();
+  });
+
+  it('shows no links at all when every channel is empty', () => {
+    const c = minContent();
+    c.contact.email = '';
+    const { container } = render(<App initialContent={c} />);
+    expect(contact(container).querySelectorAll('a')).toHaveLength(0);
+    expect(contact(container).textContent).toContain(c.contact.location);
+  });
+
+  it('renders the quick form only when it is switched on', () => {
+    const c = seedContent();
+    const { container } = render(<App initialContent={c} />);
+    expect(contact(container).querySelector('form')).toBeNull();
+    cleanup();
+
+    c.contact.quickForm = true;
+    const open = vi.fn();
+    vi.stubGlobal('open', open);
+    const second = render(<App initialContent={c} />);
+    const form = within(contact(second.container));
+    fireEvent.change(form.getByLabelText(text.quickForm.name), { target: { value: 'Dimas' } });
+    fireEvent.change(form.getByLabelText(text.quickForm.location), { target: { value: 'Bandung' } });
+    fireEvent.click(form.getByRole('button', { name: text.quickForm.submit }));
+    expect(open).toHaveBeenCalledTimes(1);
+    const url = String(open.mock.calls[0][0]);
+    expect(url).toMatch(/^https:\/\/wa\.me\/6281200000000\?text=/);
+    expect(decodeURIComponent(url.split('text=')[1])).toContain('Nama: Dimas');
+    expect(decodeURIComponent(url.split('text=')[1])).not.toContain('Tanggal:');
   });
 });
