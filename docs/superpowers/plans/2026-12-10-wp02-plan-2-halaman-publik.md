@@ -343,7 +343,13 @@ Perilaku (PRD §9.1, DESIGN §4):
 
 ## Hasil uji rasa
 
-(Diisi di Task 3 Step 6.)
+- **2026-12-10: owner menyatakan "sudah terasa".** Dicoba dari dev server (laptop `localhost`, HP lewat Wi-Fi) dengan foto placeholder, karena `demo-source/` belum berisi foto asli. Tidak ada angka di PRD §9.12 atau DESIGN.md §6 yang diubah.
+- Prototipe ada di branch `proto/uji-rasa` (commit `ef6a750`), tidak di-merge. Nilai yang dipakai dan menjadi titik awal Plan 3:
+  - Preloader: counter mengejar target dengan `shown += (target - shown) * 0.12` per frame, dibatasi waktu minimum 1,0 s dan maksimum 2,5 s (HP 2,0 s); kunjungan ulang (`sessionStorage`) langsung split-open 0,55 s.
+  - Hero A (desktop penuh): pin `end: '+=100%'`, `pinSpacing: false`, bagian berikutnya `position: relative; z-index: 2` dengan latar solid. Foto `scale 0.88` + `borderRadius 14`, lapisan hitam `opacity 0.55`, media `yPercent 12, scale 1.05`, huruf `x = (jarak ke tengah nama) * 0.35`, blok teks `yPercent -25` dan hilang. HP: `scale 0.92`, gelap 0,5, `yPercent 8`.
+  - Karya (desktop penuh): kartu setinggi `44svh`, judul bagian dikecilkan ke `clamp(2.75rem, 6vw, 6.5rem)` saat di-pin agar kartu dan judul kartu muat di 900 px; `scrub: 1`; gambar 120% lebar, `xPercent -8 → 8` lewat `containerAnimation`.
+  - Galeri: kecepatan dasar 34 px/s (medium 52), HP × 0,7; kecepatan scroll diambil dari `ScrollTrigger.getVelocity()` dan diredam `× 0.92` per frame; `skewX = clamp(-v / 250, ±6°)` (HP ±3°) dihaluskan `× 0.12`; dorongan laju `1 + min(|v| / 350, 5)`; hover melambat ke 0 dalam ±0,4 s.
+- Penilaian ulang dengan foto asli tetap dianjurkan saat foto owner masuk `demo-source/`.
 
 ## Catatan untuk Plan 3
 
