@@ -5,7 +5,7 @@
 // (satu `get` R2 di jalur normal), satu loop yang berhenti begitu foto hero dan foto OG ketemu, satu `safeJson` atas
 // konten, lalu `HTMLRewriter` yang men-stream body aset tanpa menampungnya.
 import type { Env } from '../env';
-import { photoSrcSet, photoVariantUrl, type Photo, type PortfolioContent } from '../../shared';
+import { instagramProfileUrl, photoSrcSet, photoVariantUrl, type Photo, type PortfolioContent } from '../../shared';
 import { applySecurityHeaders, describeError, imageBaseFrom } from './http';
 import { readContent } from './store';
 
@@ -82,7 +82,9 @@ function personJsonLd(content: PortfolioContent): Record<string, unknown> {
   const person: Record<string, unknown> = { '@context': 'https://schema.org', '@type': 'Person', name: meta.fullName };
   if (hero.eyebrow) person.jobTitle = hero.eyebrow;
   if (meta.location) person.address = { '@type': 'PostalAddress', addressLocality: meta.location };
-  if (contact.instagramUrl) person.sameAs = [contact.instagramUrl];
+  // Semua URL sosial sudah divalidasi skema sebagai http(s); yang kosong dibuang.
+  const sameAs = [instagramProfileUrl(contact), contact.tiktokUrl, contact.youtubeUrl].filter((link) => link !== '');
+  if (sameAs.length > 0) person.sameAs = sameAs;
   return person;
 }
 
@@ -100,10 +102,11 @@ function buildRewrite(content: PortfolioContent, url: URL, env: Env, imageBase: 
   // Foto demo dan foto unggahan tanpa `IMAGE_BASE_URL` berupa path; diselesaikan terhadap `meta.siteUrl` (origin
   // situs yang dikonfigurasi) atau origin request.
   const siteBase = meta.siteUrl || url.origin;
-  const ogUrl = meta.siteUrl ? meta.siteUrl.replace(/\/+$/, '') + '/' : url.origin + '/';
+  // Root situs yang bersih: path, query, dan fragment di `meta.siteUrl` dibuang.
+  const ogUrl = new URL('/', siteBase).href;
   const ogImage = ogPhoto ? absoluteUrl(photoVariantUrl(ogPhoto, 'md', imageBase), siteBase) : '';
   const title = meta.siteTitle || meta.fullName;
-  const description = meta.siteDescription;
+  const description = meta.siteDescription || hero.tagline;
 
   const metaValues = new Map<string, string>([
     ['name:description', description],

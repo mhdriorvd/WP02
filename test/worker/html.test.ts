@@ -96,12 +96,12 @@ function recordingAssets(log: Request[], inner: Fetcher = fakeAssets()): Fetcher
 }
 
 /** ASSETS dengan rute tambahan di atas `fakeAssets()`. */
-function assetsWith(routes: Record<string, () => Response>): Fetcher {
+function assetsWith(routes: Record<string, (request: Request) => Response | Promise<Response>>): Fetcher {
   const inner = fakeAssets();
   const fetchAsset = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const request = new Request(input, init);
     const route = routes[new URL(request.url).pathname];
-    return route ? route() : inner.fetch(request);
+    return route ? route(request) : inner.fetch(request);
   };
   return { fetch: fetchAsset } as unknown as Fetcher;
 }
@@ -163,6 +163,36 @@ describe('html rewrite: meta tags and structured data', () => {
     expect(metaContent(t, 'property', 'og:url')).toBe('https://raka.my.id/');
     expect(metaContent(t, 'property', 'og:image')).toBe(`https://raka.my.id${other.src}-md.${other.ext}`);
   });
+  it('og:url is the clean site root even when meta.siteUrl has a path, query or fragment', async () => {
+    const c = seedContent();
+    c.meta.siteUrl = 'https://raka.my.id/?ref=ig#top';
+    await putContent(c);
+    let { t } = await html();
+    expect(metaContent(t, 'property', 'og:url')).toBe('https://raka.my.id/');
+    expect(metaContent(t, 'property', 'og:image')).toBe('https://raka.my.id/images/demo/ph-demo-hero01-md.webp');
+    c.meta.siteUrl = 'https://raka.my.id/portfolio/';
+    await putContent(c);
+    ({ t } = await html());
+    expect(metaContent(t, 'property', 'og:url')).toBe('https://raka.my.id/');
+  });
+  it('description tags fall back to hero.tagline when meta.siteDescription is empty', async () => {
+    const c = seedContent();
+    c.meta.siteDescription = '';
+    c.hero.tagline = 'Tagline hero sebagai deskripsi';
+    await putContent(c);
+    const { t } = await html();
+    expect(metaContent(t, 'name', 'description')).toBe('Tagline hero sebagai deskripsi');
+    expect(metaContent(t, 'property', 'og:description')).toBe('Tagline hero sebagai deskripsi');
+    expect(metaContent(t, 'name', 'twitter:description')).toBe('Tagline hero sebagai deskripsi');
+  });
+  it('escapes & in <title>', async () => {
+    const c = seedContent();
+    c.meta.siteTitle = 'A & B &amp;';
+    await putContent(c);
+    const { t } = await html();
+    expect(t).toContain('<title>A &amp; B &amp;amp;</title>');
+    expect(metaContent(t, 'property', 'og:title')).toBe('A &amp; B &amp;amp;');
+  });
   it('uploaded og photo without IMAGE_BASE_URL is absolute on the site origin', async () => {
     const c = seedContent();
     c.photos.push({ ...c.photos[0], id: 'ph-0123456789ab', src: '/images/uploads/ph-0123456789ab', seriesId: null });
@@ -189,8 +219,9 @@ describe('html rewrite: meta tags and structured data', () => {
       '<link rel="preload" as="image" imagesrcset="/images/demo/ph-demo-hero01-md.webp 1200w, /images/demo/ph-demo-hero01-lg.webp 2400w" imagesizes="100vw" fetchpriority="high">',
     );
   });
-  it('JSON-LD Person from meta, hero eyebrow and instagram URL', async () => {
+  it('JSON-LD Person from meta, hero eyebrow and the Instagram handle', async () => {
     const c = seedContent();
+    expect(c.contact.instagramUrl).toBe('');
     let { t } = await html();
     expect(ldJson(t)).toEqual({
       '@context': 'https://schema.org',
@@ -198,6 +229,7 @@ describe('html rewrite: meta tags and structured data', () => {
       name: c.meta.fullName,
       jobTitle: c.hero.eyebrow,
       address: { '@type': 'PostalAddress', addressLocality: c.meta.location },
+      sameAs: [`https://www.instagram.com/${c.contact.instagramHandle}/`],
     });
     c.contact.instagramUrl = 'https://instagram.com/raka.demo';
     c.hero.eyebrow = '</script> & co';
@@ -206,6 +238,20 @@ describe('html rewrite: meta tags and structured data', () => {
     expect(ldJson(t).sameAs).toEqual(['https://instagram.com/raka.demo']);
     expect(ldJson(t).jobTitle).toBe('</script> & co');
     expect(rawScript(t, '<script type="application/ld\\+json">')).not.toMatch(/[<>&]/);
+  });
+  it('JSON-LD sameAs lists Instagram, TikTok and YouTube, drops empty ones, and is omitted when none', async () => {
+    const c = seedContent();
+    c.contact.instagramHandle = '';
+    c.contact.tiktokUrl = 'https://www.tiktok.com/@raka.demo';
+    c.contact.youtubeUrl = 'https://www.youtube.com/@rakademo';
+    await putContent(c);
+    let { t } = await html();
+    expect(ldJson(t).sameAs).toEqual(['https://www.tiktok.com/@raka.demo', 'https://www.youtube.com/@rakademo']);
+    c.contact.tiktokUrl = '';
+    c.contact.youtubeUrl = '';
+    await putContent(c);
+    ({ t } = await html());
+    expect(ldJson(t)).not.toHaveProperty('sameAs');
   });
   it('public pages are not noindex; /admin/* (SPA fallback) is', async () => {
     const home = await html();
@@ -329,11 +375,40 @@ describe('html rewrite: fallbacks and pass-through', () => {
     expect(missing.headers.get('Cache-Control')).toBeNull();
     expect(missing.headers.get('Content-Security-Policy')).toContain("default-src 'self'");
 
-    const assets = assetsWith({ '/index.html': () => new Response(null, { status: 307, headers: { Location: '/' } }) });
-    const redirect = await call('/index.html', {}, { ASSETS: assets });
+  });
+  it('3xx from ASSETS (/index.html → /) reaches the client untouched instead of being followed', async () => {
+    // Seperti `fetch`: redirect diikuti kecuali request meminta `redirect: 'manual'`.
+    const assets = assetsWith({
+      '/index.html': (request) =>
+        request.redirect === 'manual'
+          ? new Response(null, { status: 307, headers: { Location: '/' } })
+          : fakeAssets().fetch(new URL('/', request.url), { method: request.method, headers: request.headers }),
+    });
+    const r2: string[] = [];
+    const redirect = await call('/index.html', {}, { ASSETS: assets, CMS_BUCKET: countingBucket(r2) });
     expect(redirect.status).toBe(307);
     expect(redirect.headers.get('Location')).toBe('/');
+    expect(await redirect.text()).toBe('');
+    expect(redirect.headers.get('Cache-Control')).toBeNull();
     expect(redirect.headers.get('X-Frame-Options')).toBe('DENY');
+    expect(r2).toEqual([]);
+  });
+  it('R2 get throwing on GET /: original HTML, security headers, no-cache, structured warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const failing = {
+      get: async () => {
+        throw new Error('R2 unavailable');
+      },
+    } as unknown as R2Bucket;
+    const r = await call('/', {}, { CMS_BUCKET: failing });
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe(INDEX_HTML);
+    expect(r.headers.get('Cache-Control')).toBe('no-cache');
+    expect(r.headers.get('Content-Security-Policy')).toContain("default-src 'self'");
+    const logged = warn.mock.calls.map((args) => JSON.parse(String(args[0])));
+    expect(logged).toContainEqual(
+      expect.objectContaining({ message: expect.stringContaining('html rewrite skipped'), path: '/', error: 'Error: R2 unavailable' }),
+    );
   });
   it('non-HTML 200 asset responses pass through untouched with security headers', async () => {
     const svg = '<svg xmlns="http://www.w3.org/2000/svg"><title>x</title></svg>';

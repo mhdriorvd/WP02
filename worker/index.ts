@@ -108,12 +108,15 @@ function withSecurityHeaders(response: Response, imageBaseUrl: string): Response
 const CONDITIONAL_HEADERS = ['If-None-Match', 'If-Modified-Since', 'If-Match', 'If-Unmodified-Since', 'If-Range', 'Range'];
 const HAS_FILE_EXTENSION = /\.[a-z0-9]+$/i;
 
-/** Salinan GET/HEAD tanpa header kondisional dan `Range`, untuk `pathname` lain bila diberikan (tanpa query). */
+/**
+ * Salinan GET/HEAD tanpa header kondisional dan `Range`, untuk `pathname` lain bila diberikan (tanpa query).
+ * `redirect: 'manual'`: 3xx dari ASSETS (misalnya `/index.html` → `/`) diteruskan ke browser, tidak diikuti di sini.
+ */
 function assetRequest(request: Request, pathname?: string): Request {
   const headers = new Headers(request.headers);
   for (const name of CONDITIONAL_HEADERS) headers.delete(name);
   const url = pathname === undefined ? request.url : new URL(pathname, request.url).href;
-  return new Request(url, { method: request.method, headers });
+  return new Request(url, { method: request.method, headers, redirect: 'manual' });
 }
 
 /**
