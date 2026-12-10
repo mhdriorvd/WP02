@@ -5,6 +5,8 @@ import { SiteProvider } from './components/SiteContext';
 import { getSiteConfig, loadContent } from './lib/siteData';
 import { applyLang, applyTheme } from './lib/theme';
 import { uiText } from './lib/uiText';
+import { refreshAfterAssets } from './motion/gsap';
+import { initSmoothScroll } from './motion/smoothScroll';
 import { PublicPage } from './PublicPage';
 
 type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; content: PortfolioContent };
@@ -44,6 +46,15 @@ function Page({ initialContent }: { initialContent: PortfolioContent | null }) {
     applyTheme(state.content.theme, document.body);
     applyLang(state.content.meta.lang);
   }, [state]);
+
+  // Scroll halus dan refresh posisi trigger hanya untuk halaman publik yang sudah berisi konten, bukan /admin.
+  const ready = state.status === 'ready';
+  useEffect(() => {
+    if (!ready) return;
+    const destroy = initSmoothScroll();
+    refreshAfterAssets();
+    return destroy;
+  }, [ready]);
 
   if (state.status !== 'ready') {
     const text = uiText('id');

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useActiveSection } from '../hooks/useActiveSection';
 import { navItems, resolveCta } from '../lib/content';
+import { scrollToElement } from '../motion/smoothScroll';
 import { IconMenu } from './Icons';
 import { MOBILE_MENU_ID, MobileMenu } from './MobileMenu';
 import { useSite } from './SiteContext';
@@ -42,9 +43,11 @@ export function Navbar() {
     const href = pendingHref.current;
     if (open || !href) return;
     pendingHref.current = null;
-    // Setter `location.hash` tidak berbuat apa-apa bila hash-nya sama (spesifikasi HTML), jadi gulir manual.
-    if (window.location.hash === href) document.getElementById(href.slice(1))?.scrollIntoView();
-    else window.location.hash = href;
+    // Gulir sendiri (halus lewat Lenis bila aktif), lalu catat hash tanpa membuat peramban melompat.
+    const target = document.getElementById(href.slice(1));
+    if (target) scrollToElement(target);
+    if (window.location.hash === href) window.history.replaceState(null, '', href);
+    else window.history.pushState(null, '', href);
   }, [open]);
 
   // Menu mobile tidak boleh tetap terbuka (dan mengunci scroll) bila layar melebar ke desktop.

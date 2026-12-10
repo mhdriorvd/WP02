@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react';
+import { pauseScroll } from '../motion/smoothScroll';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -36,6 +37,8 @@ export function useModalDialog({
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    // Lenis menggulir lewat transform JS, jadi `overflow: hidden` saja tidak menghentikan wheel.
+    const releaseScroll = pauseScroll();
 
     const focusTarget = initialFocusRef?.current ?? dialogRef.current;
     focusTarget?.focus();
@@ -92,6 +95,7 @@ export function useModalDialog({
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = prevOverflow;
+      releaseScroll();
       if (previouslyFocused && document.contains(previouslyFocused)) {
         previouslyFocused.focus();
       }

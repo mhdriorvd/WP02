@@ -38,7 +38,7 @@ Isi `src/`:
 | `lib/siteData.ts`, `lib/uiText.ts`, `lib/theme.ts`, `lib/fitText.ts` | pemuat konten, teks UI id/en, aksen + grain, ukuran nama hero |
 | `components/` | `SiteContext`, `Navbar`, `MobileMenu`, `Footer`, `SectionLabel`, `ResponsiveImage`, `PhotoViewer`, `QuickForm`, `Icons` |
 | `sections/` | `Hero`, `About`, `Work` (+ `work.css`), `Gallery`, `Services`, `Contact` |
-| `hooks/` | `useActiveSection`, `useFitText`, `useMediaQuery`, `useModalDialog`; `useSmoothScroll` belum dipakai sampai Plan 3 |
+| `hooks/` | `useActiveSection`, `useFitText`, `useMediaQuery`, `useModalDialog` |
 | `styles/` | `tokens.css` (token DESIGN.md, fokus, grain, kelas teks/tombol) dan `fonts.css` (hasil `fonts:build`) |
 
 ### Penyimpanan R2
@@ -107,6 +107,7 @@ npm install
 | `npm run test:e2e` | Playwright di `npm run dev` port 5199 (dipakai ulang bila sudah jalan): overflow 360/768/1440 untuk konten seed/max/min, keyboard, menu, viewer, foto gagal, axe, `/admin`. Sekali saja sebelumnya: `npx playwright install chromium` |
 | `npm run typecheck` | `tsc` untuk `tsconfig.json` (src, shared), `tsconfig.worker.json`, dan `tsconfig.test.json` |
 | `npm run build` | `typecheck` lalu `vite build` → `dist/client/` dan `dist/worker/` (termasuk `wrangler.json` hasil generate) |
+| `node scripts/measure-bundle.mjs` | perkiraan JS publik awal dengan esbuild, gzip, keluar 1 bila > 150 KB (PRD §13.1). Tidak memanggil `npm run build`. `--without-motion` untuk pembanding tanpa gsap/lenis |
 | `npm run cf-typegen` | membuat ulang `worker/worker-configuration.d.ts`; jalankan setiap kali `wrangler.toml` berubah |
 
 Satu file tes saja: `npm run test:unit -- siteData`.
