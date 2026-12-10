@@ -2,7 +2,11 @@ import { useLayoutEffect, type RefObject } from 'react';
 import { gsap, motionSupported } from './gsap';
 import { MOTION_CONDITIONS, motionModeFrom, type MotionFlags, type MotionMode } from './modes';
 
-type MotionSetup = (mode: MotionMode) => void | (() => void);
+/**
+ * `context` adalah konteks matchMedia: animasi yang dibuat nanti (di callback event) dibungkus `context.add(() => …)`
+ * agar ikut di-revert.
+ */
+type MotionSetup = (mode: MotionMode, context: gsap.Context) => void | (() => void);
 
 /**
  * Satu `gsap.matchMedia()` per komponen (PRD §8.4). `setup` dijalankan ulang setiap mode berubah; semua tween,
@@ -13,7 +17,9 @@ export function useMotion(scope: RefObject<HTMLElement | null>, setup: MotionSet
   useLayoutEffect(() => {
     if (!motionSupported || !scope.current) return;
     const mm = gsap.matchMedia(scope.current);
-    mm.add(MOTION_CONDITIONS, (context) => setup(motionModeFrom(context.conditions as unknown as MotionFlags)));
+    mm.add(MOTION_CONDITIONS, (context) =>
+      setup(motionModeFrom(context.conditions as unknown as MotionFlags), context),
+    );
     return () => mm.revert();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);

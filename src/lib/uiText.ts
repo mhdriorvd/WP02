@@ -21,6 +21,8 @@ export interface UiText {
   openPhoto: (alt: string) => string;
   toGallery: string;
   loading: string;
+  /** Label mono di preloader, PRD §9.2. */
+  introLabel: (name: string) => string;
   loadError: string;
   adminPlaceholder: string;
   packageMessage: (name: string, pkg: string) => string;
@@ -57,6 +59,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
     openPhoto: (alt) => `Perbesar foto: ${alt}`,
     toGallery: 'Lanjut ke galeri',
     loading: 'Memuat…',
+    introLabel: (name) => `${name}: Portfolio`,
     loadError: 'Konten tidak bisa dimuat. Muat ulang halaman untuk mencoba lagi.',
     adminPlaceholder: 'Panel admin sedang disiapkan.',
     packageMessage: (name, pkg) => `Halo ${name}, saya tertarik dengan paket ${pkg}.`,
@@ -91,6 +94,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
     openPhoto: (alt) => `Enlarge photo: ${alt}`,
     toGallery: 'Continue to the gallery',
     loading: 'Loading…',
+    introLabel: (name) => `${name}: Portfolio`,
     loadError: 'The content could not be loaded. Reload the page to try again.',
     adminPlaceholder: 'The admin panel is being prepared.',
     packageMessage: (name, pkg) => `Hi ${name}, I am interested in the ${pkg} package.`,

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { PortfolioContent } from '../../shared';
 
 /**
@@ -25,4 +25,12 @@ export async function withContent(page: Page, content: PortfolioContent): Promis
 /** Lebar dokumen melebihi viewport (geser ke samping), dalam px. */
 export function horizontalOverflow(page: Page): Promise<number> {
   return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+}
+
+/**
+ * Preloader selesai (atau tidak ada): `html[data-intro="done"]`. Intro maksimal 2,5 s ditambah sekitar 1,5 s panel
+ * keluar; dev server yang melayani beberapa worker sekaligus bisa menunda mulainya beberapa detik.
+ */
+export async function waitForIntro(page: Page): Promise<void> {
+  await expect(page.locator('html[data-intro="done"]')).toBeAttached({ timeout: 10_000 });
 }

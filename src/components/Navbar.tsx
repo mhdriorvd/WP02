@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useActiveSection } from '../hooks/useActiveSection';
 import { navItems, resolveCta } from '../lib/content';
+import { gsap } from '../motion/gsap';
+import { onIntroExit, resolveIntro } from '../motion/introState';
 import { scrollToElement } from '../motion/smoothScroll';
+import { useMotion } from '../motion/useMotion';
 import { IconMenu } from './Icons';
 import { MOBILE_MENU_ID, MobileMenu } from './MobileMenu';
 import { useSite } from './SiteContext';
@@ -31,6 +34,31 @@ export function Navbar() {
   const solid = useHeroPassed();
   const [open, setOpen] = useState(false);
   const pendingHref = useRef<string | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
+
+  // Navbar muncul bersama teks hero setelah preloader terbuka (PRD §9.2 langkah 4).
+  useMotion(
+    headerRef,
+    (mode, context) => {
+      const header = headerRef.current;
+      if (mode === 'reduced' || !header || resolveIntro(content.intro.enabled).phase !== 'pending') return;
+      gsap.set(header, { autoAlpha: 0, yPercent: -40 });
+      return onIntroExit((kind) => {
+        let tween: gsap.core.Tween | undefined;
+        context.add(() => {
+          tween = gsap.to(header, {
+            autoAlpha: 1,
+            yPercent: 0,
+            duration: 0.8,
+            ease: 'power4.out',
+            delay: kind === 'short' ? 0.45 : 0.75,
+          });
+        });
+        return tween;
+      });
+    },
+    [content.intro.enabled],
+  );
 
   const close = useCallback(() => setOpen(false), []);
   const navigate = useCallback((href: string) => {
@@ -61,6 +89,7 @@ export function Navbar() {
 
   return (
     <header
+      ref={headerRef}
       data-solid={solid ? 'true' : 'false'}
       className="fixed inset-x-0 top-0 z-50 transition-colors duration-200 data-[solid=true]:bg-[var(--nav-solid)]"
     >

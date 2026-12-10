@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { maxContent, minContent, seedContent } from '../fixtures/content';
 import { uiText } from '../../src/lib/uiText';
-import { horizontalOverflow, withContent } from './helpers';
+import { horizontalOverflow, waitForIntro, withContent } from './helpers';
 
 const text = uiText('id');
 const fixtures = { seed: seedContent, max: maxContent, min: minContent };
@@ -12,6 +12,7 @@ async function open(page: Page, width: number, content = seedContent()) {
   await page.setViewportSize({ width, height: width < 768 ? 780 : 900 });
   await withContent(page, content);
   await page.goto('/');
+  await waitForIntro(page);
   await expect(page.locator('#home h1')).toBeVisible();
 }
 

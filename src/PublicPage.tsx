@@ -1,5 +1,6 @@
 import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
+import { Preloader } from './components/Preloader';
 import { useSite } from './components/SiteContext';
 import { About } from './sections/About';
 import { Contact } from './sections/Contact';
@@ -27,6 +28,7 @@ export function PublicPage() {
         {shown.has('contact') && <Contact />}
       </main>
       <Footer />
+      <Preloader />
     </>
   );
 }

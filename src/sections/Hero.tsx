@@ -3,21 +3,35 @@ import { ResponsiveImage } from '../components/ResponsiveImage';
 import { useSite } from '../components/SiteContext';
 import { useFitText } from '../hooks/useFitText';
 import { findPhoto, resolveCta, type ResolvedLink } from '../lib/content';
+import { gsap, SplitText } from '../motion/gsap';
+import type { IntroKind } from '../motion/intro';
+import { onIntroExit, resolveIntro } from '../motion/introState';
+import { useMotion } from '../motion/useMotion';
 import { sanitizeHttpUrl } from '../utils/url';
 
 function linkProps(link: ResolvedLink) {
   return link.external ? { href: link.href, target: '_blank', rel: 'noopener noreferrer' } : { href: link.href };
 }
 
+/** Nama sependek ini muncul per huruf di desktop penuh; yang lebih panjang per baris (PRD §9.3). */
+const CHAR_REVEAL_MAX = 16;
+
 /**
- * Foto penuh layar, teks di kiri bawah, nama raksasa (DESIGN §5). Gerak efek A (pin, foto mengecil) adalah Plan 3;
- * di sini semuanya statis.
+ * Foto penuh layar, teks di kiri bawah, nama raksasa (DESIGN §5). Gerak: reveal setelah preloader (PRD §9.2).
+ * Tanpa gerak (reduced motion, tanpa JS gerak) semuanya statis dalam keadaan akhir.
  */
 export function Hero() {
   const { content, text } = useSite();
   const { hero, meta } = content;
   const photo = findPhoto(content, hero.photoId);
+  const sectionRef = useRef<HTMLElement>(null);
+  const mediaRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLHeadingElement>(null);
+  const eyebrowRef = useRef<HTMLParagraphElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const footRef = useRef<HTMLDivElement>(null);
+  /** Reveal nama sudah diputar sekali; mode yang berganti di tengah sesi tidak memutarnya lagi. */
+  const revealedRef = useRef(false);
   const lines = [hero.nameLine1, hero.nameLine2].filter((line) => line.trim() !== '');
   useFitText(nameRef, lines, { min: 40, max: 320, heightShare: 0.58 });
 
@@ -25,24 +39,88 @@ export function Hero() {
   const secondary = hero.secondaryCta.visible ? resolveCta(hero.secondaryCta.target, content) : null;
   const cvUrl = meta.cv.visible ? sanitizeHttpUrl(meta.cv.url) : '';
 
+  useMotion(
+    sectionRef,
+    (mode, context) => {
+      const name = nameRef.current;
+      if (mode === 'reduced' || !name) return;
+      const intro = resolveIntro(content.intro.enabled);
+      const rest = [eyebrowRef.current, bodyRef.current, footRef.current].filter((el) => el !== null);
+
+      const reveal = (kind: IntroKind) => {
+        const byChars = mode === 'full' && (name.textContent ?? '').replace(/\s/g, '').length <= CHAR_REVEAL_MAX;
+        const split = SplitText.create(name, { type: byChars ? 'lines,chars' : 'lines', mask: 'lines', aria: 'auto' });
+        gsap.set(name, { autoAlpha: 1 });
+        const nameAt = kind === 'full' ? 0.45 : kind === 'short' ? 0.15 : 0;
+        const tl = gsap.timeline({
+          onComplete: () => {
+            revealedRef.current = true;
+            // Karakter nama dipakai lagi oleh efek A di desktop penuh; selain itu DOM dikembalikan utuh (§9.9).
+            if (mode !== 'full') split.revert();
+          },
+        });
+        if (kind !== 'none' && mediaRef.current) {
+          tl.fromTo(mediaRef.current, { scale: 1.15 }, { scale: 1, duration: 1.4, ease: 'power3.out' }, 0);
+        }
+        tl.from(
+          byChars ? split.chars : split.lines,
+          { yPercent: 100, duration: 0.9, ease: 'power4.out', stagger: byChars ? 0.04 : 0.08 },
+          nameAt,
+        );
+        if (kind !== 'none' && rest.length > 0) {
+          tl.to(rest, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power4.out', stagger: 0.08 }, nameAt + 0.3);
+        }
+        return tl;
+      };
+
+      if (intro.phase === 'pending') {
+        // Disembunyikan di bawah preloader, lalu muncul saat panelnya terbuka.
+        gsap.set(name, { autoAlpha: 0 });
+        gsap.set(rest, { autoAlpha: 0, y: 24 });
+        return onIntroExit((kind) => {
+          let timeline: gsap.core.Timeline | undefined;
+          context.add(() => {
+            timeline = reveal(kind);
+          });
+          return timeline;
+        });
+      }
+      // Intro dimatikan pemilik: hanya nama yang muncul saat halaman dimuat.
+      if (intro.kind === 'none' && !revealedRef.current) reveal('none');
+    },
+    [content.intro.enabled],
+  );
+
   return (
-    <section id="home" className="relative flex min-h-[max(36rem,100svh)] flex-col justify-end overflow-hidden bg-surface">
+    <section
+      ref={sectionRef}
+      id="home"
+      className="relative flex min-h-[max(36rem,100svh)] flex-col justify-end overflow-hidden bg-surface"
+    >
       {photo && (
-        <ResponsiveImage
-          photo={photo}
-          priority
-          sizes="100vw"
-          variants={['md', 'lg']}
-          fit="cover"
-          className="absolute inset-0 size-full"
-        />
+        <div data-hero-frame className="absolute inset-0 overflow-hidden">
+          <div ref={mediaRef} className="absolute inset-0">
+            <ResponsiveImage
+              photo={photo}
+              priority
+              sizes="100vw"
+              variants={['md', 'lg']}
+              fit="cover"
+              className="absolute inset-0 size-full"
+            />
+          </div>
+        </div>
       )}
       {/* Scrim tipis di atas agar navbar transparan tetap terbaca di foto yang terang. */}
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-28 bg-linear-to-b from-black/45 to-transparent" />
 
       {/* Scrim bawah ikut setinggi blok teks, minimal 45% layar, agar teks terbaca di foto apa pun. */}
       <div className="relative min-h-[45svh] shrink-0 bg-[linear-gradient(to_bottom,transparent,rgb(0_0_0/0.5)_35%,var(--scrim))] px-4 pt-24 pb-6 sm:px-8 lg:pb-8 flex flex-col justify-end">
-        {hero.eyebrow && <p className="type-mono">{hero.eyebrow}</p>}
+        {hero.eyebrow && (
+          <p ref={eyebrowRef} className="type-mono">
+            {hero.eyebrow}
+          </p>
+        )}
         <h1 ref={nameRef} className="type-display mt-3 text-[clamp(2.5rem,16vw,20rem)] leading-[0.84]">
           {lines.map((line, i) => (
             <span key={i} className="block">
@@ -52,7 +130,7 @@ export function Hero() {
           ))}
         </h1>
 
-        <div className="mt-6 flex flex-col gap-6 lg:mt-8 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
+        <div ref={bodyRef} className="mt-6 flex flex-col gap-6 lg:mt-8 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
           {hero.tagline && <p className="max-w-[46ch] text-base lg:text-lg">{hero.tagline}</p>}
           {(primary || secondary || cvUrl) && (
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -83,7 +161,7 @@ export function Hero() {
           )}
         </div>
 
-        <div className="mt-8 flex items-end justify-between gap-6 type-mono text-muted">
+        <div ref={footRef} className="mt-8 flex items-end justify-between gap-6 type-mono text-muted">
           <span aria-hidden="true">{text.scroll}</span>
           {hero.cornerLabel && <span className="text-right">{hero.cornerLabel}</span>}
         </div>
