@@ -50,6 +50,35 @@ describe('useMotion', () => {
     expect(setup).toHaveBeenCalledWith('full', expect.anything());
   });
 
+  it('survives a setup that throws: logs once and leaves no inline styles', async () => {
+    vi.stubGlobal('matchMedia', fakeMatchMedia(['all', 'min-width: 1024px', 'hover: hover']));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { gsap } = await import('../../../src/motion/gsap');
+    const { useMotion } = await import('../../../src/motion/useMotion');
+    function Broken() {
+      const ref = useRef<HTMLDivElement>(null);
+      useMotion(
+        ref,
+        () => {
+          gsap.set(ref.current, { opacity: 0, y: 40 });
+          throw new Error('rusak');
+        },
+        [],
+      );
+      return (
+        <div ref={ref} data-testid="broken">
+          Isi tetap tampil
+        </div>
+      );
+    }
+    const { getByTestId } = render(<Broken />);
+    const el = getByTestId('broken');
+    expect(el.textContent).toBe('Isi tetap tampil');
+    expect(el.getAttribute('style') ?? '').toBe('');
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
   it('does nothing without matchMedia', async () => {
     const setup = vi.fn();
     await renderWithMotion(setup);

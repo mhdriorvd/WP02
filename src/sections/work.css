@@ -96,6 +96,8 @@
   width: 120%;
   max-width: none;
   height: 100%;
+  /* Lapisan sendiri selama pin: parallax menggeser foto setiap frame tanpa melukis ulang kartu. */
+  will-change: transform;
 }
 #work[data-pinned='true'] .work-track-end {
   display: flex;

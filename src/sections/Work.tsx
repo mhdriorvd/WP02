@@ -101,6 +101,7 @@ export function Work() {
     const trackWidth = () => track.scrollWidth + 2 * pad();
     const distance = () => Math.max(0, trackWidth() - window.innerWidth);
     const total = cards.length;
+    let shownIndex = -1;
 
     const tween = gsap.to(track, {
       x: () => -distance(),
@@ -115,7 +116,11 @@ export function Work() {
         onUpdate: (self) => {
           if (barRef.current) barRef.current.style.transform = `scaleX(${self.progress})`;
           const index = Math.min(total - 1, Math.floor(self.progress * total));
-          if (countRef.current) countRef.current.textContent = formatCounter(index, total);
+          // Teks hanya ditulis saat berganti: menulis ulang setiap frame membatalkan style dan layout.
+          if (countRef.current && index !== shownIndex) {
+            shownIndex = index;
+            countRef.current.textContent = formatCounter(index, total);
+          }
         },
       },
     });

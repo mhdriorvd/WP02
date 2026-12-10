@@ -24,23 +24,20 @@ function useHeroPassed(): boolean {
   useEffect(() => {
     const next = document.querySelector<HTMLElement>('#main > section:not(#home)');
     const hero = document.getElementById('home');
-    let frame = 0;
+    // Dibaca langsung di event scroll, yang dikirim di awal frame sebelum callback rAF: layout masih bersih, jadi
+    // murah. Di dalam rAF, setelah GSAP dan Lenis menulis transform, pembacaan yang sama memaksa layout ulang setiap
+    // frame (terukur sekitar 250 ms per 6 s di trek Karya dengan CPU 4× lebih lambat).
     const check = () => {
-      frame = 0;
       if (next) setPassed(next.getBoundingClientRect().top <= NAV_HEIGHT);
       else if (hero) setPassed(hero.getBoundingClientRect().bottom <= NAV_HEIGHT);
       else setPassed(true);
     };
-    const schedule = () => {
-      frame ||= requestAnimationFrame(check);
-    };
     check();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
     return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
+      window.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
     };
   }, []);
   return passed;

@@ -426,3 +426,31 @@ test.describe('contact', () => {
     expect(await transform()).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
   });
 });
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const width of [360, 1440]) {
+    test(`shows every heading, photo and stat in its final state at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width < 768 ? 780 : 900 });
+      await page.goto('/');
+      await expect(page.locator('html[data-intro="done"]')).toBeAttached({ timeout: 300 });
+      await expect(page.locator('.fixed.inset-0.z-\\[80\\]')).toHaveCount(0);
+      await expect(page.locator('#work')).not.toHaveAttribute('data-pinned', /.*/);
+      await expect(page.locator('#gallery').getByRole('button', { name: text.pauseGallery })).toHaveCount(0);
+
+      // Turun sampai bawah agar trigger apa pun yang tersisa sempat berjalan, lalu periksa keadaan akhir.
+      for (let y = 0; y < 20000; y += 900) await scrollToY(page, y);
+      const bad = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('main h2, #main img, [data-stat-value]')]
+          .map((el) => ({ el: el.tagName + (el.id ? `#${el.id}` : ''), style: getComputedStyle(el) }))
+          .filter(({ style }) => style.opacity !== '1' || style.transform !== 'none')
+          .map(({ el, style }) => `${el} opacity=${style.opacity} transform=${style.transform}`),
+      );
+      expect(bad).toEqual([]);
+      expect(await page.locator('main h2, #main img, [data-stat-value]').count()).toBeGreaterThan(20);
+      const expected = seedContent().about.stats.map((stat) => formatStat(stat, 'id'));
+      await expect(page.locator('#about [data-stat-value]')).toHaveText(expected);
+    });
+  }
+});
