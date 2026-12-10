@@ -36,10 +36,24 @@ Isi `src/`:
 | `main.tsx`, `App.tsx`, `PublicPage.tsx` | baca konten inline + tema, status memuat/error, rute `/admin`, urutan bagian |
 | `lib/content.ts` | aturan konten murni: bagian yang tampil, menu, tujuan CTA (dengan cadangan kontak), token `{year}`/`{name}`, baris galeri, format angka |
 | `lib/siteData.ts`, `lib/uiText.ts`, `lib/theme.ts`, `lib/fitText.ts` | pemuat konten, teks UI id/en, aksen + grain, ukuran nama hero |
-| `components/` | `SiteContext`, `Navbar`, `MobileMenu`, `Footer`, `SectionLabel`, `ResponsiveImage`, `PhotoViewer`, `QuickForm`, `Icons` |
+| `components/` | `SiteContext`, `Navbar`, `MobileMenu`, `Footer`, `SectionLabel`, `RevealHeading`, `Preloader`, `ResponsiveImage`, `PhotoViewer`, `QuickForm`, `Icons` |
 | `sections/` | `Hero`, `About`, `Work` (+ `work.css`), `Gallery`, `Services`, `Contact` |
 | `hooks/` | `useActiveSection`, `useFitText`, `useMediaQuery`, `useModalDialog` |
+| `motion/` | efek gerak (GSAP + Lenis), lihat "Gerak" di bawah |
 | `styles/` | `tokens.css` (token DESIGN.md, fokus, grain, kelas teks/tombol) dan `fonts.css` (hasil `fonts:build`) |
+
+### Gerak
+
+Semua gerak ada di `src/motion/` dan merupakan lapisan tambahan: tanpa JavaScript gerak, atau bila efek melempar error, halaman tampil utuh dalam keadaan akhir.
+
+- **Tiga mode** (`modes.ts`), dipilih per komponen lewat `useMotion` (satu `gsap.matchMedia` per komponen, di-revert saat mode berubah atau komponen dilepas):
+  - `full`: lebar ≥ 1024 px, pointer halus dengan hover, tanpa reduced motion. Semua efek, termasuk pin hero dan trek Karya, kartu miring, magnetic.
+  - `light`: gerak diizinkan tetapi bukan `full` (HP, tablet, layar sentuh). Efek lebih ringan tanpa pin: carousel Karya, marquee lebih pelan.
+  - `reduced`: `prefers-reduced-motion: reduce`. Statis: tanpa preloader, tanpa pin, Galeri berupa strip geser manual tanpa tombol Jeda.
+- **Lenis** (`smoothScroll.ts`) hanya aktif di luar `reduced`. Dialog dan menu memanggil `pauseScroll()` selama terbuka. Gulir dari kode memakai `scrollToElement` / `scrollToY` agar Lenis dan ScrollTrigger tetap sinkron.
+- **Isi folder:** `gsap.ts` (registrasi plugin, `refreshAfterAssets`), `intro.ts` + `introState.ts` (preloader), `reveal.ts` (judul per baris, tirai foto), `counter.ts`, `work.ts`, `viewerFlip.ts`, `marquee.ts`, `magnetic.ts`. Fungsi hitungan murni di setiap file dites di `test/src/motion/`.
+- **Mematikan intro:** isi konten `intro.enabled: false`. Kunjungan ulang dalam satu sesi browser sudah otomatis memakai intro pendek.
+- **Anggaran:** JS awal ≤ 150 KB gzip (`node scripts/measure-bundle.mjs`, sekarang sekitar 142 KB). Target ≥ 50 fps rata-rata dengan CPU 4× lebih lambat (PRD §13.2); hasil ukur ada di plan 3, bagian "Hasil cek rasa".
 
 ### Penyimpanan R2
 
@@ -104,7 +118,7 @@ npm install
 | `npm test` | `test:unit` lalu `test:worker` |
 | `npm run test:unit` | Vitest: `test/shared/`, `test/src/`, `test/scripts/` (komponen memakai `// @vitest-environment jsdom`) |
 | `npm run test:worker` | Vitest + `@cloudflare/vitest-plugin` (runtime workerd): `test/worker/` |
-| `npm run test:e2e` | Playwright di `npm run dev` port 5199 (dipakai ulang bila sudah jalan): overflow 360/768/1440 untuk konten seed/max/min, keyboard, menu, viewer, foto gagal, axe, `/admin`. Sekali saja sebelumnya: `npx playwright install chromium` |
+| `npm run test:e2e` | Playwright di `npm run dev` port 5199 (dipakai ulang bila sudah jalan): overflow 360/768/1440 untuk konten seed/max/min, keyboard, menu, viewer, foto gagal, axe, `/admin`, plus `motion.spec.ts` (intro, pin, viewer, marquee, Kontak, reduced motion). Sekali saja sebelumnya: `npx playwright install chromium` |
 | `npm run typecheck` | `tsc` untuk `tsconfig.json` (src, shared), `tsconfig.worker.json`, dan `tsconfig.test.json` |
 | `npm run build` | `typecheck` lalu `vite build` → `dist/client/` dan `dist/worker/` (termasuk `wrangler.json` hasil generate) |
 | `node scripts/measure-bundle.mjs` | perkiraan JS publik awal dengan esbuild, gzip, keluar 1 bila > 150 KB (PRD §13.1). Tidak memanggil `npm run build`. `--without-motion` untuk pembanding tanpa gsap/lenis |

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useMemo, useRef, useState, type FocusEvent as ReactFocusEvent, type MouseEvent } from 'react';
 import { IconArrowRight } from '../components/Icons';
 import { PhotoViewer, type ViewerItem } from '../components/PhotoViewer';
 import { ResponsiveImage } from '../components/ResponsiveImage';
@@ -140,29 +140,40 @@ export function Work() {
       );
     }
 
-    // Tab ke kartu yang belum terlihat: gulir halaman sampai kartu itu berada di tengah layar.
+    // Tab ke kartu yang belum terlihat: gulir halaman sampai kartu itu berada di tengah layar. Diputuskan satu frame
+    // kemudian, setelah gulir bawaan browser untuk fokus, dan dari progres ScrollTrigger (posisi tujuan trek), bukan
+    // dari posisi visual: trek tertinggal karena scrub, jadi kartu bisa tampak di layar padahal sedang bergeser keluar.
+    // Kartu yang memang akan tetap terlihat dibiarkan, agar klik kartu dan fokus yang kembali dari viewer tidak
+    // menggeser halaman.
+    let focusFrame = 0;
     const onFocusIn = (event: FocusEvent) => {
       const card = (event.target as HTMLElement).closest<HTMLElement>('[data-series-card]');
       const trigger = tween.scrollTrigger;
       if (!card || !trigger) return;
-      // Kartu yang sudah utuh di layar dibiarkan: klik kartu dan fokus yang kembali dari viewer tidak boleh menggeser halaman.
-      const box = card.getBoundingClientRect();
-      if (box.left >= 0 && box.right <= window.innerWidth) return;
-      scrollToY(
-        scrollYForCard({
-          cardLeft: pad() + card.offsetLeft,
-          cardWidth: card.offsetWidth,
-          trackWidth: trackWidth(),
-          viewportWidth: window.innerWidth,
-          start: trigger.start,
-          end: trigger.end,
-        }),
-        true,
-      );
+      cancelAnimationFrame(focusFrame);
+      focusFrame = requestAnimationFrame(() => {
+        const scroll = trigger.scroll();
+        const left = pad() + card.offsetLeft - distance() * trigger.progress;
+        const settled =
+          scroll >= trigger.start && scroll <= trigger.end && left >= 0 && left + card.offsetWidth <= window.innerWidth;
+        if (settled) return;
+        scrollToY(
+          scrollYForCard({
+            cardLeft: pad() + card.offsetLeft,
+            cardWidth: card.offsetWidth,
+            trackWidth: trackWidth(),
+            viewportWidth: window.innerWidth,
+            start: trigger.start,
+            end: trigger.end,
+          }),
+          true,
+        );
+      });
     };
     track.addEventListener('focusin', onFocusIn);
     return () => {
       track.removeEventListener('focusin', onFocusIn);
+      cancelAnimationFrame(focusFrame);
       ScrollTrigger.removeEventListener('refreshInit', fitCovers);
       section.style.removeProperty('--work-cover-h');
       delete section.dataset.pinned;
@@ -253,6 +264,20 @@ export function Work() {
     };
   }
 
+  // Carousel HP (scroll-snap mandatory): gulir bawaan saat fokus bisa ditarik kembali ke titik snap lama, sehingga
+  // kartu terfokus tetap di luar layar. Kartu yang belum utuh disejajarkan ke awal carousel. Trek yang di-pin diurus
+  // oleh pinTrack, dan grid tidak menggulir ke samping.
+  const onTrackFocus = (event: ReactFocusEvent<HTMLUListElement>) => {
+    const track = event.currentTarget;
+    if (sectionRef.current?.dataset.pinned === 'true' || getComputedStyle(track).overflowX !== 'auto') return;
+    const card = (event.target as HTMLElement).closest<HTMLElement>('[data-series-card]');
+    if (!card) return;
+    const t = track.getBoundingClientRect();
+    const c = card.getBoundingClientRect();
+    if (c.left >= t.left && c.right <= t.right) return;
+    card.scrollIntoView({ inline: 'start', block: 'nearest' });
+  };
+
   const open = (event: MouseEvent<HTMLButtonElement>, index: number) => {
     // Safari tidak memfokuskan tombol saat diklik; fokus dipasang di sini agar viewer bisa mengembalikannya.
     event.currentTarget.focus();
@@ -286,7 +311,7 @@ export function Work() {
         <IconArrowRight width={18} height={18} />
       </p>
 
-      <ul ref={trackRef} className="work-track mt-4 lg:mt-16">
+      <ul ref={trackRef} onFocus={onTrackFocus} className="work-track mt-4 lg:mt-16">
         {entries.map((entry, i) => (
           // Hanya judul yang menjadi tombol (nama aksesibel "Buka seri X" memuat teks yang terlihat, WCAG 2.5.3);
           // `after:` merentangkan area kliknya ke seluruh kartu, dan ring fokus digambar di kartu.

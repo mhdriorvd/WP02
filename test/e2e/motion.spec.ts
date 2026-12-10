@@ -347,12 +347,21 @@ test.describe('gallery marquee', () => {
     const seen = new Set<string>();
     for (let i = 0; i < photoCount; i++) {
       await page.keyboard.press('Tab');
+      await page.waitForTimeout(50);
       const info = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement;
-        return { label: el.getAttribute('aria-label') ?? '', inGallery: !!el.closest('#gallery'), hidden: !!el.closest('[aria-hidden="true"]') };
+        const r = el.getBoundingClientRect();
+        return {
+          label: el.getAttribute('aria-label') ?? '',
+          inGallery: !!el.closest('#gallery'),
+          hidden: !!el.closest('[aria-hidden="true"]'),
+          onScreen: r.left >= 0 && r.right <= window.innerWidth,
+        };
       });
       expect(info.inGallery).toBe(true);
       expect(info.hidden).toBe(false);
+      // Foto yang menerima fokus keyboard selalu terlihat utuh (WCAG 2.4.11), meski barisnya sedang di posisi lain.
+      expect(info.onScreen, info.label).toBe(true);
       seen.add(info.label);
     }
     expect(seen.size).toBe(photoCount);
@@ -451,6 +460,30 @@ test.describe('reduced motion', () => {
       expect(await page.locator('main h2, #main img, [data-stat-value]').count()).toBeGreaterThan(20);
       const expected = seedContent().about.stats.map((stat) => formatStat(stat, 'id'));
       await expect(page.locator('#about [data-stat-value]')).toHaveText(expected);
+    });
+  }
+});
+
+test.describe('work keyboard', () => {
+  const focusedCardBox = (page: Page) =>
+    page.evaluate(() => {
+      const card = document.activeElement!.closest('[data-series-card]')!.getBoundingClientRect();
+      return { left: card.left, right: card.right, top: card.top, bottom: card.bottom, vw: innerWidth, vh: innerHeight };
+    });
+
+  for (const [width, cards] of [[1440, 1], [390, 2]] as const) {
+    test(`tabbing from the hero into the cards keeps each focused card on screen at ${width} px`, async ({ page }) => {
+      await openPage(page, width);
+      await page.locator('#home a').last().focus();
+      for (let i = 0; i < cards; i++) {
+        await page.keyboard.press('Tab');
+        await page.waitForTimeout(1500);
+        const box = await focusedCardBox(page);
+        expect(box.left).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual(box.vw);
+        expect(box.top).toBeGreaterThanOrEqual(0);
+        expect(box.bottom).toBeLessThanOrEqual(box.vh);
+      }
     });
   }
 });

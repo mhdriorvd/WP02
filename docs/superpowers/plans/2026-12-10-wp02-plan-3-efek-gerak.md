@@ -367,11 +367,32 @@ Nilai (hasil uji rasa, sudah disetujui):
 
 ## Hasil cek rasa
 
-(Diisi di gerbang Task 3, 8, 9, dan hasil ukur Task 11.)
+- **Gerbang 1 (Task 3: preloader, hero, navbar):** "lanjut", tanpa koreksi.
+- **Gerbang 2 (Task 8: Tentang, Karya, viewer):** dua koreksi, lalu "lanjut".
+  - Panah sebelumnya/berikutnya viewer dipindah dari kanan bawah ke kiri-kanan, sejajar tengah foto. Koreksi kedua ("terlalu di ujung"): panah menempel di sisi foto, 8 px di luar tepinya bila ada ruang (laptop), atau 0,5 rem di dalam tepinya dengan latar `--bg` 70% bila foto memenuhi lebar (HP).
+  - Klik di mana saja pada viewer menutupnya, kecuali di tombol dan di akhir geseran (> 10 px). Kursor `zoom-out`.
+- **Gerbang 3 (Task 9: Galeri):** "lanjut", tanpa koreksi. Tombol Jeda tetap berlabel "Jeda galeri" dengan `aria-pressed` (owner diberi tahu, tidak keberatan).
+- **Performa (Task 11):** server dev, Chromium, 1440×900, CPU 4× lebih lambat lewat CDP, wheel 60 px per 40 ms selama 6 s. Variasi antar-run di mesin ini besar, jadi angka di bawah adalah run yang tenang.
+  - Sebelum perbaikan: Karya median sekitar 44 fps; Galeri 50–56 fps. Galeri berjalan dan Galeri dijeda memakai waktu main-thread yang sama (sekitar 4,2 s per 6 s), jadi marquee bukan biayanya.
+  - Profil Karya: Navbar membaca posisi hero di dalam rAF setelah GSAP menulis transform (layout paksa 248 ms per 6 s), dan penghitung trek ditulis ulang setiap frame.
+  - Perbaikan: posisi hero dibaca di event `scroll`, penghitung hanya ditulis saat berganti, foto cover diberi `will-change: transform` selama pin.
+  - Sesudah: Karya 49,4 / 51,1 / 51,1 fps (0–1 frame > 50 ms), Galeri 50–58,7 fps. JS awal 141,7 KB gzip (batas 150 KB).
+  - Build dev menambah sekitar 1,5 s script per 6 s; ukur ulang di build produksi saat deploy (Plan 5). Bila trek Karya di bawah 50 fps di perangkat nyata, langkah pertama sesuai PRD §9.5: matikan parallax foto di kartu.
 
 ## Catatan untuk Plan 4
 
-(Diisi di Task 12 Step 3.)
+Yang harus dijaga CMS:
+
+- **`intro.enabled`** perlu toggle di admin. Nilai `false` langsung menandai intro selesai tanpa preloader; kunjungan ulang dalam satu sesi sudah memakai intro pendek tanpa pengaturan.
+- **Pratinjau admin tidak memuat gerak publik.** Sekarang `/admin` hanya placeholder, tetapi GSAP dan Lenis ikut di bundle yang sama (Lenis dan `refreshAfterAssets` sengaja tidak dijalankan di `/admin`, lihat `App.tsx`). Admin yang sebenarnya sebaiknya dipisah dengan `import()` agar JS halaman publik tetap ≤ 150 KB dan pratinjau tidak menjalankan pin atau marquee di dalam editor. Pratinjau yang memakai komponen publik sebaiknya dipaksa ke mode `reduced`.
+- **Konten yang berubah tidak memerlukan refresh ScrollTrigger manual.** Setiap efek memasang ulang dirinya lewat deps `useMotion` (judul, jumlah kartu, foto marquee) dan `invalidateOnRefresh`. Bila CMS menukar konten tanpa memuat ulang halaman (pratinjau langsung), cukup render ulang; jangan memanggil `ScrollTrigger.refresh()` dari kode CMS.
+- **Jumlah konten:** 1–2 seri membuat Karya tidak di-pin (grid), dan kurang dari 6 foto marquee membuat Galeri satu baris. Validasi CMS tidak perlu mencegah keduanya.
+
+Yang sengaja tidak dibuat:
+
+- Hash `#work/<slug>` untuk membuka seri langsung dari tautan.
+- Scramble teks pada label selain preloader (odometer nomor bab sudah memberi gerak pada label).
+- Label kursor di Galeri ("Geser"); hanya kartu Karya yang punya label "Lihat".
 
 ## Keputusan yang sudah diambil di plan ini
 

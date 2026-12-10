@@ -68,6 +68,13 @@ function startMarquee(section: HTMLElement, { mode, speed, paused }: MarqueeOpti
     const boost = velocityBoost(velocity);
     for (const r of rows) {
       if (r.setWidth <= 0) continue;
+      // Baris dengan fokus keyboard diam di posisi yang memperlihatkan foto terfokus (lihat focusIn): tidak dibungkus
+      // ulang, karena pembungkusan memindahkan set asli (tempat fokus berada) sejauh satu set.
+      if (r.focused) {
+        r.rate = 0;
+        r.track.style.transform = `translate3d(${r.x}px, 0, 0) skewX(${skew}deg)`;
+        continue;
+      }
       const target = still || r.focused || (r.hovered && mode === 'full') ? 0 : 1;
       r.rate = still || r.focused ? 0 : r.rate + (target - r.rate) * (1 - Math.exp(-dt / HOVER_EASE_S));
       r.x = wrapOffset(r.x + r.dir * speed * boost * r.rate * dt, r.setWidth);
@@ -88,8 +95,20 @@ function startMarquee(section: HTMLElement, { mode, speed, paused }: MarqueeOpti
   const cleanups = rows.map((r) => {
     const enter = () => (r.hovered = true);
     const leave = () => (r.hovered = false);
-    // Hanya fokus keyboard yang menghentikan baris; klik foto (yang juga memfokuskan tombolnya) tidak.
-    const focusIn = (event: FocusEvent) => (r.focused = (event.target as HTMLElement).matches(':focus-visible'));
+    // Hanya fokus keyboard yang menghentikan baris; klik foto (yang juga memfokuskan tombolnya) tidak. Foto yang
+    // menerima fokus digeser masuk layar bila sedang di luar (WCAG 2.4.11), dengan sisa jarak setara padding halaman.
+    const focusIn = (event: FocusEvent) => {
+      const target = event.target as HTMLElement;
+      r.focused = target.matches(':focus-visible');
+      if (!r.focused) return;
+      const box = target.getBoundingClientRect();
+      const margin = 16;
+      const shift =
+        box.left < margin ? margin - box.left : box.right > innerWidth - margin ? innerWidth - margin - box.right : 0;
+      if (shift === 0) return;
+      r.x += shift;
+      r.track.style.transform = `translate3d(${r.x}px, 0, 0) skewX(${skew}deg)`;
+    };
     const focusOut = () => (r.focused = false);
     r.row.addEventListener('pointerenter', enter);
     r.row.addEventListener('pointerleave', leave);
