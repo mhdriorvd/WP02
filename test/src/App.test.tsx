@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { App, resetContentRequestForTests } from '../../src/App';
-import { formatStat } from '../../src/lib/content';
+import { formatStat, seriesWithPhotos } from '../../src/lib/content';
 import { uiText } from '../../src/lib/uiText';
 import { seedContent } from '../fixtures/content';
 
@@ -76,5 +76,41 @@ describe('About', () => {
     c.about.visible = false;
     const { container } = render(<App initialContent={c} />);
     expect(about(container)).toBeNull();
+  });
+});
+
+describe('Work', () => {
+  const work = (container: HTMLElement) => container.querySelector('#work') as HTMLElement;
+
+  it('renders one button per series that has photos', () => {
+    const c = seedContent();
+    const { container } = render(<App initialContent={c} />);
+    const names = within(work(container))
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual(seriesWithPhotos(c).map((e) => text.openSeries(e.series.title)));
+    expect(names).toHaveLength(4);
+  });
+
+  it('opens the series viewer at its first photo, and returns focus to the card', () => {
+    const { container } = render(<App initialContent={seedContent()} />);
+    const card = within(work(container)).getByRole('button', { name: text.openSeries('Wedding') });
+    fireEvent.click(card);
+    const dialog = screen.getByRole('dialog', { name: 'Wedding' });
+    expect(within(dialog).getByTestId('viewer-counter').textContent).toBe('01 / 06');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(card);
+  });
+
+  it('links on to the gallery only when the gallery is shown', () => {
+    const c = seedContent();
+    const { container } = render(<App initialContent={c} />);
+    expect(within(work(container)).getByRole('link', { name: text.toGallery }).getAttribute('href')).toBe('#gallery');
+    cleanup();
+
+    c.gallery.visible = false;
+    const second = render(<App initialContent={c} />);
+    expect(work(second.container).querySelector('a[href="#gallery"]')).toBeNull();
   });
 });

@@ -1,0 +1,113 @@
+import { useCallback, useState, type MouseEvent } from 'react';
+import { IconArrowRight } from '../components/Icons';
+import { PhotoViewer, type ViewerItem } from '../components/PhotoViewer';
+import { ResponsiveImage } from '../components/ResponsiveImage';
+import { SectionLabel } from '../components/SectionLabel';
+import { useSite } from '../components/SiteContext';
+import { seriesWithPhotos, type SeriesEntry } from '../lib/content';
+import './work.css';
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** Rasio kartu mengikuti cover, dibatasi 4:5 (tegak) sampai 3:2 (melebar). */
+function coverRatio(entry: SeriesEntry): number {
+  return Math.min(1.5, Math.max(0.8, entry.cover.w / entry.cover.h));
+}
+
+function seriesTitle(entry: SeriesEntry, index: number): string {
+  return entry.series.title.trim() || two(index + 1);
+}
+
+/**
+ * Kartu seri bernomor frame (DESIGN §5). Klik membuka viewer seri; fokus kembali ke kartu saat viewer ditutup.
+ * Trek horizontal yang di-pin, parallax, tilt, dan efek F adalah Plan 3.
+ */
+export function Work() {
+  const { content, text, visible } = useSite();
+  const { work } = content;
+  const entries = seriesWithPhotos(content);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const close = useCallback(() => setOpenIndex(null), []);
+
+  const open = (event: MouseEvent<HTMLButtonElement>, index: number) => {
+    // Safari tidak memfokuskan tombol saat diklik; fokus dipasang di sini agar viewer bisa mengembalikannya.
+    event.currentTarget.focus();
+    setOpenIndex(index);
+  };
+
+  const opened = openIndex === null ? null : entries[openIndex];
+  const viewerItems: ViewerItem[] = opened
+    ? opened.photos.map((photo) => ({ photo, caption: photo.caption, group: opened.series.title }))
+    : [];
+
+  return (
+    <section
+      id="work"
+      className="px-[var(--section-pad)] pt-28 pb-24 [--section-pad:1rem] sm:[--section-pad:2rem] lg:pt-40 lg:pb-32"
+    >
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-8">
+        <div className="lg:col-span-8">
+          <SectionLabel id="work" label={work.label} />
+          {work.heading && <h2 className="type-display mt-6 text-[clamp(3rem,7vw,8rem)]">{work.heading}</h2>}
+        </div>
+        {work.intro && <p className="max-w-[46ch] text-muted lg:col-span-4">{work.intro}</p>}
+      </div>
+
+      <p className="work-swipe type-mono mt-12 items-center gap-2 text-muted" aria-hidden="true">
+        {text.swipe}
+        <IconArrowRight width={18} height={18} />
+      </p>
+
+      <ul className="work-track mt-4 lg:mt-16">
+        {entries.map((entry, i) => (
+          <li key={entry.series.id} className="min-w-0">
+            <button
+              type="button"
+              aria-label={text.openSeries(seriesTitle(entry, i))}
+              onClick={(event) => open(event, i)}
+              className="group block w-full border border-line p-3 text-left transition-colors hover:border-muted sm:p-4"
+            >
+              <span className="block max-h-[68svh] w-full overflow-hidden bg-surface" style={{ aspectRatio: coverRatio(entry) }}>
+                <ResponsiveImage
+                  photo={entry.cover}
+                  sizes="(min-width: 1024px) 30vw, 80vw"
+                  variants={['sm', 'md']}
+                  fit="cover"
+                  className="size-full"
+                />
+              </span>
+              <span className="mt-4 flex items-baseline justify-between gap-4 type-mono text-muted">
+                <span>{two(i + 1)}</span>
+                <span className="text-right">
+                  {[entry.series.meta, text.photoCount(entry.photos.length)].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              {entry.series.title && (
+                <span className="type-display mt-3 block text-[clamp(2rem,4vw,3.5rem)]">{entry.series.title}</span>
+              )}
+              {entry.series.description && (
+                <span className="mt-3 block max-w-[52ch] text-sm text-muted">{entry.series.description}</span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {visible.includes('gallery') && (
+        <p className="mt-10 flex justify-end">
+          <a href="#gallery" className="inline-flex min-h-11 items-center type-mono link-underline">
+            {text.toGallery}
+          </a>
+        </p>
+      )}
+
+      <PhotoViewer
+        open={opened !== null}
+        items={viewerItems}
+        startIndex={0}
+        title={opened ? seriesTitle(opened, openIndex ?? 0) : ''}
+        onClose={close}
+      />
+    </section>
+  );
+}

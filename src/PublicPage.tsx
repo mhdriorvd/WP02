@@ -3,6 +3,7 @@ import { Navbar } from './components/Navbar';
 import { useSite } from './components/SiteContext';
 import { About } from './sections/About';
 import { Hero } from './sections/Hero';
+import { Work } from './sections/Work';
 
 /** Halaman publik: urutan tetap PRD §9 (Hero → Tentang → Karya → Galeri → Layanan → Kontak → footer). */
 export function PublicPage() {
@@ -17,6 +18,7 @@ export function PublicPage() {
       <main id="main">
         <Hero />
         {shown.has('about') && <About />}
+        {shown.has('work') && <Work />}
       </main>
       <Footer />
     </>
