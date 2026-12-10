@@ -1,0 +1,142 @@
+/* Token DESIGN.md §2–§4. Aksen hanya untuk tombol utama dan penanda progres (DESIGN §2). */
+:root {
+  --bg: #0e0e0e;
+  --bg-2: #151515;
+  --surface: #1c1c1c;
+  --line: #2a2a2a;
+  --text: #ece8e1;
+  --muted: #9b968e;
+  /* Diganti applyTheme() dari preset konten; default Tungsten. */
+  --accent: #e8a33d;
+  --on-accent: #0e0e0e;
+  --scrim: rgb(0 0 0 / 0.7);
+  --nav-solid: rgb(14 14 14 / 0.92);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --font-display: 'Archivo', 'Archivo Fallback', Arial, sans-serif;
+  --font-body: 'Archivo', 'Archivo Fallback', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --radius-sm: 2px;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-stretch: 100%;
+  font-weight: 400;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  /* Kata panjang tanpa spasi (handle, email, judul) patah ke baris baru, bukan meluber (Review Focus 1). */
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* Grain statis (PRD §9.11): di atas halaman, di bawah navbar, viewer, dan menu. */
+body[data-grain='on']::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background-image: url('/textures/grain.webp');
+  background-size: 128px 128px;
+  opacity: 0.06;
+}
+
+@layer components {
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 100;
+    padding: 0.75rem 1rem;
+    background: var(--text);
+    color: var(--bg);
+    font-weight: 500;
+    transform: translateY(-200%);
+  }
+  .skip-link:focus-visible {
+    transform: none;
+  }
+
+  /* Judul display: Archivo sempit dan tebal, kapital (DESIGN §3). */
+  .type-display {
+    font-family: var(--font-display);
+    font-stretch: 68%;
+    font-weight: 850;
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+    line-height: 0.9;
+  }
+
+  /* Label kecil bergaya lembar kontak: nomor frame, EXIF, penghitung (DESIGN §3). */
+  .type-mono {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Tombol utama: satu-satunya pemakaian aksen di luar penanda progres. */
+  .btn-accent {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 44px;
+    padding: 0.75rem 1.25rem;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+    border-radius: 0;
+  }
+
+  /* Tombol sekunder: garis --text, tanpa aksen. */
+  .btn-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 44px;
+    padding: 0.75rem 1.25rem;
+    border: 1px solid var(--text);
+    color: var(--text);
+    font-weight: 500;
+    border-radius: 0;
+  }
+
+  .link-underline {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+}

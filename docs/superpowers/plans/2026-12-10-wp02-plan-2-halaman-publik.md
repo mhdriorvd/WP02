@@ -117,6 +117,11 @@ Catatan owner: foto asli ditaruh di `demo-source/` dengan nama PRD §14.2 (`hero
 - [ ] **Step 8: Jalankan** `npm run typecheck`, `npm test`, `npm run test:e2e` → PASS.
 - [ ] **Step 9: Commit** `feat(ui): design tokens, self-hosted fonts, grain, icons, image component, test infra`.
 
+**Diputuskan saat implementasi (2026-12-10):**
+- Font: Archivo variable latin (wdth + wght) 88 KB + JetBrains Mono 400 21 KB = 109 KB. JetBrains Mono 500 tidak dipakai, karena dengan bobot itu total 130 KB melewati batas 120 KB; label mono memakai 400. Archivo tetap dipakai, tidak perlu cadangan Barlow.
+- Fallback metric dihitung dari lebar kalimat contoh pada Archivo `wdth 100, wght 400` dibanding Arial (`size-adjust` 98,35%). `xAvgCharWidth` font variable menghasilkan 130% yang keliru.
+- Grain: tile 128 px berisi piksel putih/hitam dengan alpha (13,4 KB), bukan abu-abu buram, supaya latar `#0E0E0E` tidak ikut terangkat ±7 level oleh opacity 6%.
+
 ---
 
 ### Task 3: Prototipe "uji rasa" dan GERBANG owner

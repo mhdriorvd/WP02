@@ -1,7 +1,3 @@
 @import "tailwindcss";
-
-:root {
-  color-scheme: dark;
-  background: #0E0E0E;
-  color: #ECE8E1;
-}
+@import "./styles/fonts.css";
+@import "./styles/tokens.css";
