@@ -79,6 +79,32 @@ describe('PhotoViewer', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it('closes on a click anywhere except its buttons, and not at the end of a swipe', () => {
+    const onClose = vi.fn();
+    render(<PhotoViewer open items={items} startIndex={0} title="Wedding" onClose={onClose} />);
+    const stage = screen.getByTestId('viewer-stage');
+    fireEvent.click(screen.getByRole('button', { name: text.nextPhoto }));
+    fireEvent.click(screen.getByRole('button', { name: text.prevPhoto }));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(stage, { clientX: 200, clientY: 300 });
+    fireEvent.pointerUp(stage, { clientX: 100, clientY: 305 });
+    fireEvent.click(stage);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(stage, { clientX: 200, clientY: 300 });
+    fireEvent.pointerUp(stage, { clientX: 202, clientY: 301 });
+    fireEvent.click(stage);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText('Foto 2'));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('places the arrows beside the photo, inside the stage', () => {
+    render(<PhotoViewer open items={items} startIndex={0} title="Wedding" onClose={() => {}} />);
+    const stage = screen.getByTestId('viewer-stage');
+    expect(stage.contains(screen.getByRole('button', { name: text.prevPhoto }))).toBe(true);
+    expect(stage.contains(screen.getByRole('button', { name: text.nextPhoto }))).toBe(true);
+  });
+
   it('never opens with zero photos', () => {
     render(<PhotoViewer open items={[]} startIndex={0} title="Kosong" onClose={() => {}} />);
     expect(screen.queryByRole('dialog')).toBeNull();

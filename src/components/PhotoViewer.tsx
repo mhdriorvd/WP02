@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { photoSrcSet, type Photo } from '../../shared';
 import { useModalDialog } from '../hooks/useModalDialog';
@@ -20,6 +20,8 @@ export interface ViewerItem {
 
 const VARIANTS = ['md', 'lg'] as const;
 const SWIPE_MIN_PX = 50;
+/** Gerak pointer di atas ini dianggap geser, sehingga klik yang menyusul tidak menutup viewer. */
+const TAP_MAX_PX = 10;
 
 interface PhotoViewerProps {
   open: boolean;
@@ -172,12 +174,15 @@ export function PhotoViewer({ open, items, startIndex, title, onClose, flipFrom 
   const onPointerDown = (event: PointerEvent) => {
     swipeStart.current = { x: event.clientX, y: event.clientY };
   };
+  const dragged = useRef(false);
   const onPointerUp = (event: PointerEvent) => {
     const start = swipeStart.current;
     swipeStart.current = null;
-    if (!start || total < 2) return;
+    if (!start) return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
+    dragged.current = Math.hypot(dx, dy) > TAP_MAX_PX;
+    if (total < 2) return;
     if (Math.abs(dx) > SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy)) {
       if (dx < 0) next();
       else prev();
@@ -186,10 +191,20 @@ export function PhotoViewer({ open, items, startIndex, title, onClose, flipFrom 
 
   latest.current = { onClose, flipFrom, current, startIndex, photo: items[startIndex]?.photo };
 
+  // Klik di mana saja menutup viewer (koreksi owner, cek rasa 2), kecuali di tombol dan di akhir sebuah geseran.
+  const onDialogClick = (event: MouseEvent) => {
+    if (dragged.current) {
+      dragged.current = false;
+      return;
+    }
+    if ((event.target as HTMLElement).closest('button')) return;
+    requestClose();
+  };
+
   if (!active) return null;
   const item = items[current];
   const controlClass =
-    'inline-flex size-11 items-center justify-center text-text transition-colors hover:bg-surface disabled:opacity-40';
+    'pointer-events-auto inline-flex size-11 items-center justify-center bg-bg/70 text-text transition-colors hover:bg-surface disabled:opacity-40';
 
   // Portal ke <body>: section Karya yang di-pin membuat stacking context sendiri, sehingga dialog di dalamnya akan
   // tertutup navbar dan ikut bergeser bersama pin.
@@ -200,7 +215,8 @@ export function PhotoViewer({ open, items, startIndex, title, onClose, flipFrom 
       aria-modal="true"
       aria-label={title}
       tabIndex={-1}
-      className="fixed inset-0 z-[70] flex flex-col bg-bg"
+      onClick={onDialogClick}
+      className="fixed inset-0 z-[70] flex cursor-zoom-out flex-col bg-bg [&_button]:cursor-pointer"
     >
       <div ref={(el) => void (chromeRefs.current[0] = el)} className="flex min-h-16 items-center justify-between gap-4 px-4 sm:px-8">
         <p data-testid="viewer-counter" aria-live="polite" className="type-mono text-muted">
@@ -231,17 +247,13 @@ export function PhotoViewer({ open, items, startIndex, title, onClose, flipFrom 
             style={{ backgroundColor: 'transparent' }}
           />
         </div>
-      </div>
-
-      <div
-        ref={(el) => void (chromeRefs.current[1] = el)}
-        className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-end sm:justify-between sm:gap-8 sm:px-8 sm:py-6">
-        <div className="min-w-0">
-          {item.caption && <p className="max-w-[60ch]">{item.caption}</p>}
-          {item.group && <p className="type-mono mt-1 text-muted">{item.group}</p>}
-        </div>
         {total > 1 && (
-          <div className="flex shrink-0 gap-2 self-end">
+          // Panah di kiri dan kanan, sejajar tengah foto (koreksi owner, cek rasa 2). Latar tipis menjaga kontras di
+          // atas foto terang; wadahnya tidak menangkap pointer agar geser di atas foto tetap jalan.
+          <div
+            ref={(el) => void (chromeRefs.current[2] = el)}
+            className="pointer-events-none absolute inset-y-0 inset-x-1 flex items-center justify-between sm:inset-x-4"
+          >
             <button type="button" onClick={prev} aria-label={text.prevPhoto} className={controlClass}>
               <IconArrowLeft />
             </button>
@@ -250,6 +262,14 @@ export function PhotoViewer({ open, items, startIndex, title, onClose, flipFrom 
             </button>
           </div>
         )}
+      </div>
+
+      <div
+        ref={(el) => void (chromeRefs.current[1] = el)}
+        className="min-h-16 px-4 py-4 sm:px-8 sm:py-6"
+      >
+        {item.caption && <p className="max-w-[60ch]">{item.caption}</p>}
+        {item.group && <p className="type-mono mt-1 text-muted">{item.group}</p>}
       </div>
     </div>,
     document.body,
