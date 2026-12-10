@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, it, expect, vi } from 'vitest';
+import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { PhotoViewer, type ViewerItem } from '../../src/components/PhotoViewer';
 import { uiText } from '../../src/lib/uiText';
@@ -39,6 +40,43 @@ describe('PhotoViewer', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: text.close }));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('closes once on Escape, even with a card to fly back to, and returns focus to the trigger', () => {
+    const onClose = vi.fn();
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      const [card, setCard] = useState<HTMLElement | null>(null);
+      return (
+        <>
+          <div ref={setCard} data-testid="card" />
+          <button type="button" onClick={() => setOpen(true)}>
+            Buka
+          </button>
+          <PhotoViewer
+            open={open}
+            items={items}
+            startIndex={0}
+            title="Wedding"
+            flipFrom={card}
+            onClose={() => {
+              onClose();
+              setOpen(false);
+            }}
+          />
+        </>
+      );
+    }
+    render(<Harness />);
+    const trigger = screen.getByRole('button', { name: 'Buka' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: text.close }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('never opens with zero photos', () => {

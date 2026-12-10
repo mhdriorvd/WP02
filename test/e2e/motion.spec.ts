@@ -211,3 +211,69 @@ test.describe('work cards', () => {
     await expect(card.locator('[data-view-label]')).toHaveCSS('opacity', '1');
   });
 });
+
+test.describe('viewer', () => {
+  test('a card grows into the viewer and Escape sends it back with focus on the card', async ({ page }) => {
+    await openPage(page, 1440);
+    const { start } = await workPinRange(page);
+    await scrollToY(page, start);
+    await page.waitForTimeout(800);
+    const button = page.locator('#work').getByRole('button', { name: text.openSeries('Wedding') });
+    await button.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible({ timeout: 1000 });
+    await expect(page.getByTestId('viewer-counter')).toHaveText('01 / 06');
+    await page.waitForTimeout(900);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden({ timeout: 1000 });
+    await expect(button).toBeFocused();
+  });
+
+  test('opening and closing the viewer mid-track keeps the scroll position', async ({ page }) => {
+    await openPage(page, 1440);
+    const { start, end } = await workPinRange(page);
+    await scrollToY(page, start + (end - start) * 0.3);
+    await page.waitForTimeout(1300);
+    const before = await page.evaluate(() => window.scrollY);
+    // Kartu yang utuh di layar pada posisi ini; kartu pertama sudah tergeser keluar di kiri.
+    const inView = await page.evaluate(() =>
+      [...document.querySelectorAll('#work [data-series-card]')].findIndex((card) => {
+        const r = card.getBoundingClientRect();
+        return r.left >= 0 && r.right <= window.innerWidth;
+      }),
+    );
+    expect(inView).toBeGreaterThanOrEqual(0);
+    await page.locator('#work [data-series-card] h3 button').nth(inView).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.waitForTimeout(900);
+    await page.getByRole('button', { name: text.close }).click();
+    await expect(page.getByRole('dialog')).toBeHidden({ timeout: 1000 });
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThanOrEqual(1);
+  });
+
+  test('a gallery photo fades into the lightbox and out again', async ({ page }) => {
+    await openPage(page, 1440);
+    const photo = page.locator('#gallery li button').first();
+    await photo.scrollIntoViewIfNeeded();
+    await photo.click();
+    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 1000 });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden({ timeout: 1000 });
+    await expect(photo).toBeFocused();
+  });
+
+  test('opening and closing the phone menu keeps the scroll position', async ({ page }) => {
+    await openPage(page, 390);
+    await scrollToY(page, 1800);
+    // Sedikit ke atas agar navbar yang menyingkir saat turun muncul kembali.
+    await scrollToY(page, 1700);
+    await page.waitForTimeout(500);
+    const before = await page.evaluate(() => window.scrollY);
+    await page.getByRole('button', { name: text.menu }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await page.waitForTimeout(300);
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThanOrEqual(1);
+  });
+});

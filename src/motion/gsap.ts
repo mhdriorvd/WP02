@@ -17,16 +17,6 @@ if (motionSupported) {
 export { gsap, ScrollTrigger, SplitText };
 
 /**
- * Flip hanya dipakai saat viewer dibuka dari kartu (efek F), jadi dimuat terpisah agar tidak menambah JS awal
- * (sekitar 10 KB gzip; batas PRD §13.1 150 KB).
- */
-export async function loadFlip() {
-  const { Flip } = await import('gsap/Flip');
-  gsap.registerPlugin(Flip);
-  return Flip;
-}
-
-/**
  * Posisi pin dan trigger dihitung ulang setelah font dan foto hero siap (PRD §8.4), karena keduanya mengubah tinggi
  * halaman setelah render pertama.
  */

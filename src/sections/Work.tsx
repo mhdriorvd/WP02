@@ -45,6 +45,7 @@ export function Work() {
   const { work } = content;
   const entries = seriesWithPhotos(content);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [flipFrom, setFlipFrom] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setOpenIndex(null), []);
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLUListElement>(null);
@@ -139,6 +140,9 @@ export function Work() {
       const card = (event.target as HTMLElement).closest<HTMLElement>('[data-series-card]');
       const trigger = tween.scrollTrigger;
       if (!card || !trigger) return;
+      // Kartu yang sudah utuh di layar dibiarkan: klik kartu dan fokus yang kembali dari viewer tidak boleh menggeser halaman.
+      const box = card.getBoundingClientRect();
+      if (box.left >= 0 && box.right <= window.innerWidth) return;
       scrollToY(
         scrollYForCard({
           cardLeft: pad() + card.offsetLeft,
@@ -247,6 +251,8 @@ export function Work() {
   const open = (event: MouseEvent<HTMLButtonElement>, index: number) => {
     // Safari tidak memfokuskan tombol saat diklik; fokus dipasang di sini agar viewer bisa mengembalikannya.
     event.currentTarget.focus();
+    // Efek F terbang dari bingkai cover (bagian yang terlihat), bukan dari <img> yang lebih besar karena paralaks.
+    setFlipFrom(event.currentTarget.closest('[data-series-card]')?.querySelector<HTMLElement>('.work-cover') ?? null);
     setOpenIndex(index);
   };
 
@@ -353,9 +359,10 @@ export function Work() {
       <PhotoViewer
         open={opened !== null}
         items={viewerItems}
-        startIndex={0}
+        startIndex={opened ? Math.max(0, opened.photos.indexOf(opened.cover)) : 0}
         title={opened ? seriesTitle(opened, openIndex ?? 0) : ''}
         onClose={close}
+        flipFrom={flipFrom}
       />
     </section>
   );
