@@ -23,3 +23,7 @@ Thumbs.db
 
 # Foto demo asli dari owner (hanya hasil proses di public/ yang di-commit)
 demo-source/
+
+# Playwright
+test-results/
+playwright-report/
