@@ -1,6 +1,10 @@
+import { useRef } from 'react';
+import { RevealHeading } from '../components/RevealHeading';
 import { SectionLabel } from '../components/SectionLabel';
 import { useSite } from '../components/SiteContext';
 import { firstName, resolveCta } from '../lib/content';
+import { gsap } from '../motion/gsap';
+import { useMotion } from '../motion/useMotion';
 
 /**
  * Daftar harga editorial (DESIGN §5): satu baris lebar per paket, dipisah garis tipis, tanpa kartu. Jumlah paket
@@ -10,23 +14,54 @@ export function Services() {
   const { content, text } = useSite();
   const { services, meta } = content;
   const name = firstName(meta.fullName);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  // Baris paket muncul bergiliran, dan garis pemisahnya tumbuh dari kiri (PRD §9.8).
+  useMotion(
+    listRef,
+    (mode) => {
+      const list = listRef.current;
+      if (mode === 'reduced' || !list) return;
+      const trigger = { trigger: list, start: 'top 85%', once: true };
+      gsap.from(list.querySelectorAll('[data-package]'), {
+        autoAlpha: 0,
+        y: 24,
+        duration: 0.8,
+        ease: 'power4.out',
+        stagger: 0.1,
+        scrollTrigger: trigger,
+      });
+      gsap.from(list.querySelectorAll('[data-rule]'), {
+        scaleX: 0,
+        duration: 1,
+        ease: 'power4.inOut',
+        stagger: 0.1,
+        scrollTrigger: trigger,
+      });
+    },
+    [services.packages.length],
+  );
 
   return (
     <section id="services" className="px-4 pt-28 pb-24 sm:px-8 lg:pt-36 lg:pb-32">
       <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-5">
           <SectionLabel id="services" label={services.label} />
-          {services.heading && <h2 className="type-display mt-6 text-[clamp(3rem,6vw,7rem)]">{services.heading}</h2>}
+          {services.heading && (
+            <RevealHeading className="type-display mt-6 text-[clamp(3rem,6vw,7rem)]">{services.heading}</RevealHeading>
+          )}
           {services.intro && <p className="mt-6 max-w-[46ch] text-muted">{services.intro}</p>}
         </div>
 
         <div className="lg:col-span-7 lg:pt-10">
-          <ul className="max-w-[72ch] border-t border-line">
+          <ul ref={listRef} className="max-w-[72ch] border-t border-line">
             {services.packages.map((pkg) => {
               const cta = resolveCta('whatsapp', content, text.packageMessage(name, pkg.name));
               const features = pkg.features.filter((f) => f.trim() !== '');
               return (
-                <li key={pkg.id} data-package className="border-b border-line py-8 lg:py-10">
+                <li key={pkg.id} data-package className="relative py-8 lg:py-10">
+                  {/* Garis pemisah sebagai elemen agar bisa tumbuh dengan transform; tanpa gerak tampil penuh. */}
+                  <span data-rule aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px origin-left bg-line" />
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8">
                     <h3 className="type-display text-[clamp(1.75rem,3.2vw,2.75rem)]">
                       {pkg.name}

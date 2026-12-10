@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState, type MouseEvent } from 'react';
 import { IconArrowRight } from '../components/Icons';
 import { PhotoViewer, type ViewerItem } from '../components/PhotoViewer';
 import { ResponsiveImage } from '../components/ResponsiveImage';
+import { RevealHeading } from '../components/RevealHeading';
 import { SectionLabel } from '../components/SectionLabel';
 import { useSite } from '../components/SiteContext';
 import { seriesWithPhotos, type SeriesEntry } from '../lib/content';
@@ -60,7 +61,7 @@ export function Work() {
       <div className="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-8">
         <div className="lg:col-span-8">
           <SectionLabel id="work" label={work.label} />
-          {work.heading && <h2 className="type-display mt-6 text-[clamp(3rem,7vw,8rem)]">{work.heading}</h2>}
+          {work.heading && <RevealHeading className="type-display mt-6 text-[clamp(3rem,7vw,8rem)]">{work.heading}</RevealHeading>}
         </div>
         {work.intro && <p className="max-w-[46ch] text-muted lg:col-span-4">{work.intro}</p>}
       </div>

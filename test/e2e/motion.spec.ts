@@ -35,3 +35,35 @@ test.describe('hero and navbar', () => {
     expect(await sectionAt(page, 720, 800)).toBe('work');
   });
 });
+
+test.describe('reveals', () => {
+  test('a section heading rises once, then is plain text again, even after a resize', async ({ page }) => {
+    await openPage(page, 1440);
+    const heading = page.locator('#about h2');
+    await heading.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(1500);
+    const read = () =>
+      heading.evaluate((el) => ({ splitParts: el.querySelectorAll('div').length, opacity: getComputedStyle(el).opacity }));
+    expect(await read()).toEqual({ splitParts: 0, opacity: '1' });
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.waitForTimeout(400);
+    expect(await read()).toEqual({ splitParts: 0, opacity: '1' });
+  });
+
+  test('chapter numbers roll to their digit and service rows end fully drawn', async ({ page }) => {
+    await openPage(page, 1440);
+    const services = page.locator('#services');
+    await services.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await page.waitForTimeout(1800);
+    const digits = await page.locator('#services [data-odometer]').evaluateAll((cols) =>
+      cols.map((c) => {
+        const frame = c.parentElement!.getBoundingClientRect();
+        const shown = [...c.children].find((d) => Math.abs(d.getBoundingClientRect().top - frame.top) < 1);
+        return shown?.textContent;
+      }),
+    );
+    expect(digits.join('')).toBe('05');
+    const rules = await page.locator('#services [data-rule]').evaluateAll((els) => els.map((el) => getComputedStyle(el).transform));
+    for (const t of rules) expect(['none', 'matrix(1, 0, 0, 1, 0, 0)']).toContain(t);
+  });
+});

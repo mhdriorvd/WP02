@@ -1,4 +1,5 @@
 import { ResponsiveImage } from '../components/ResponsiveImage';
+import { RevealHeading } from '../components/RevealHeading';
 import { SectionLabel } from '../components/SectionLabel';
 import { useSite } from '../components/SiteContext';
 import { findPhoto, formatStat } from '../lib/content';
@@ -35,7 +36,7 @@ export function About() {
         <div className={portrait ? 'lg:col-span-7' : 'lg:col-span-10'}>
           <SectionLabel id="about" label={about.label} />
           {about.heading && (
-            <h2 className="type-display mt-6 text-[clamp(3rem,8vw,9rem)]">{about.heading}</h2>
+            <RevealHeading className="type-display mt-6 text-[clamp(3rem,8vw,9rem)]">{about.heading}</RevealHeading>
           )}
           {paragraphs.length > 0 && (
             <div className="mt-10 max-w-[62ch] space-y-5 text-muted lg:mt-12">
