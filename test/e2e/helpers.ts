@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import type { PortfolioContent } from '../../shared';
 import { seedContent } from '../fixtures/content';
 
@@ -48,4 +48,24 @@ export async function openPage(page: Page, width: number, content: PortfolioCont
 export async function scrollToY(page: Page, y: number): Promise<void> {
   await page.evaluate((top) => window.scrollTo(0, top), y);
   await page.waitForTimeout(150);
+}
+
+/**
+ * Foto Galeri yang bisa diklik: marquee dijeda dulu (elemen yang terus bergerak tidak pernah "stabil" bagi
+ * Playwright), lalu dipilih tombol foto ke-`nth` yang utuh di layar. Tanpa marquee (reduced motion) ini tombol ke-`nth`.
+ */
+export async function galleryPhoto(page: Page, nth = 0): Promise<Locator> {
+  const gallery = page.locator('#gallery');
+  await gallery.locator('[data-gallery-row]').first().scrollIntoViewIfNeeded();
+  const pause = gallery.locator('button[aria-pressed]');
+  if ((await pause.count()) > 0 && (await pause.getAttribute('aria-pressed')) === 'false') await pause.click();
+  await page.evaluate((n) => {
+    const inView = [...document.querySelectorAll<HTMLElement>('#gallery li button')].filter((b) => {
+      const r = b.getBoundingClientRect();
+      return r.left >= 0 && r.right <= window.innerWidth && r.top >= 0 && r.bottom <= window.innerHeight;
+    });
+    document.querySelector('[data-test-photo]')?.removeAttribute('data-test-photo');
+    inView[Math.min(n, inView.length - 1)]?.setAttribute('data-test-photo', '');
+  }, nth);
+  return page.locator('[data-test-photo]');
 }

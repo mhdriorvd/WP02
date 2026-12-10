@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { maxContent, minContent, seedContent } from '../fixtures/content';
 import { uiText } from '../../src/lib/uiText';
-import { horizontalOverflow, waitForIntro, withContent } from './helpers';
+import { galleryPhoto, horizontalOverflow, waitForIntro, withContent } from './helpers';
 
 const text = uiText('id');
 const fixtures = { seed: seedContent, max: maxContent, min: minContent };
@@ -87,7 +87,7 @@ test.describe('keyboard', () => {
 test.describe('photos', () => {
   test('the gallery opens a lightbox over every marquee photo', async ({ page }) => {
     await open(page, 1440);
-    await page.locator('#gallery button').first().click();
+    await (await galleryPhoto(page)).click();
     await expect(page.getByRole('dialog').getByTestId('viewer-counter')).toHaveText(/\/ 24$/);
   });
 

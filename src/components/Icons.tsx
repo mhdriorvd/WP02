@@ -56,6 +56,22 @@ export function IconArrowRight(props: IconProps) {
   );
 }
 
+export function IconPause(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M8.5 5v14M15.5 5v14" />
+    </Svg>
+  );
+}
+
+export function IconPlay(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M7 4.5v15L19 12 7 4.5z" />
+    </Svg>
+  );
+}
+
 /** Gelembung percakapan dengan ekor, bentuk sederhana untuk WhatsApp. */
 export function IconWhatsApp(props: IconProps) {
   return (

@@ -20,6 +20,8 @@ export interface UiText {
   openSeries: (title: string) => string;
   openPhoto: (alt: string) => string;
   toGallery: string;
+  /** Tombol toggle (`aria-pressed`) yang menghentikan marquee Galeri; namanya tetap, keadaannya dari aria-pressed. */
+  pauseGallery: string;
   /** Label kursor di kartu Karya (efek C). */
   view: string;
   loading: string;
@@ -60,6 +62,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
     openSeries: (title) => `Buka seri ${title}`,
     openPhoto: (alt) => `Perbesar foto: ${alt}`,
     toGallery: 'Lanjut ke galeri',
+    pauseGallery: 'Jeda galeri',
     view: 'Lihat',
     loading: 'Memuat…',
     introLabel: (name) => `${name}: Portfolio`,
@@ -96,6 +99,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
     openSeries: (title) => `Open the ${title} series`,
     openPhoto: (alt) => `Enlarge photo: ${alt}`,
     toGallery: 'Continue to the gallery',
+    pauseGallery: 'Pause gallery',
     view: 'View',
     loading: 'Loading…',
     introLabel: (name) => `${name}: Portfolio`,

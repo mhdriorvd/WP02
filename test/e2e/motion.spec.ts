@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { maxContent, minContent, seedContent } from '../fixtures/content';
-import { formatStat } from '../../src/lib/content';
-import { horizontalOverflow, openPage, scrollToY } from './helpers';
+import { formatStat, marqueePhotos } from '../../src/lib/content';
+import { galleryPhoto, horizontalOverflow, openPage, scrollToY } from './helpers';
 import { uiText } from '../../src/lib/uiText';
 
 const text = uiText('id');
@@ -253,8 +253,7 @@ test.describe('viewer', () => {
 
   test('a gallery photo fades into the lightbox and out again', async ({ page }) => {
     await openPage(page, 1440);
-    const photo = page.locator('#gallery li button').first();
-    await photo.scrollIntoViewIfNeeded();
+    const photo = await galleryPhoto(page);
     await photo.click();
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 1000 });
     await page.keyboard.press('Escape');
@@ -296,9 +295,7 @@ test.describe('viewer arrows', () => {
   for (const width of [1440, 390]) {
     test(`sit right next to the photo at ${width} px`, async ({ page }) => {
       await openPage(page, width);
-      const photo = page.locator('#gallery li button').nth(2);
-      await photo.scrollIntoViewIfNeeded();
-      await photo.click();
+      await (await galleryPhoto(page, 2)).click();
       await expect(page.getByRole('dialog')).toBeVisible();
       await page.waitForTimeout(600);
       const gaps = await arrowGaps(page);
@@ -310,4 +307,78 @@ test.describe('viewer arrows', () => {
       expect(gaps.nextRight).toBeLessThanOrEqual(gaps.vw);
     });
   }
+});
+
+test.describe('gallery marquee', () => {
+  const firstTrack = (page: Page) => page.locator('#gallery [data-marquee-track]').first();
+  const transformOf = (page: Page) => firstTrack(page).evaluate((el) => getComputedStyle(el).transform);
+
+  async function showGallery(page: Page) {
+    await page.locator('#gallery [data-gallery-row]').first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+  }
+
+  test('rows drift on their own once the gallery is on screen', async ({ page }) => {
+    await openPage(page, 1440);
+    await showGallery(page);
+    const before = await transformOf(page);
+    await page.waitForTimeout(1000);
+    expect(await transformOf(page)).not.toBe(before);
+  });
+
+  test('the pause button holds every row still', async ({ page }) => {
+    await openPage(page, 1440);
+    await showGallery(page);
+    const pause = page.locator('#gallery').getByRole('button', { name: text.pauseGallery });
+    await pause.click();
+    await expect(pause).toHaveAttribute('aria-pressed', 'true');
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(200);
+    const before = await transformOf(page);
+    await page.waitForTimeout(1000);
+    expect(await transformOf(page)).toBe(before);
+  });
+
+  test('tabbing through the gallery reaches each photo once, never a copy', async ({ page }) => {
+    await openPage(page, 1440);
+    const photoCount = marqueePhotos(seedContent()).length;
+    await page.locator('#gallery').getByRole('button', { name: text.pauseGallery }).focus();
+    const seen = new Set<string>();
+    for (let i = 0; i < photoCount; i++) {
+      await page.keyboard.press('Tab');
+      const info = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement;
+        return { label: el.getAttribute('aria-label') ?? '', inGallery: !!el.closest('#gallery'), hidden: !!el.closest('[aria-hidden="true"]') };
+      });
+      expect(info.inGallery).toBe(true);
+      expect(info.hidden).toBe(false);
+      seen.add(info.label);
+    }
+    expect(seen.size).toBe(photoCount);
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => !!document.activeElement?.closest('#gallery'))).toBe(false);
+  });
+
+  test('five marquee photos make a single row without console errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => m.type() === 'error' && !/WebSocket|ws:\/\//.test(m.text()) && errors.push(m.text()));
+    const content = seedContent();
+    let kept = 0;
+    for (const photo of content.photos) photo.inMarquee = photo.inMarquee && kept++ < 5;
+    await openPage(page, 1440, content);
+    await showGallery(page);
+    await expect(page.locator('#gallery [data-gallery-row]')).toHaveCount(1);
+    expect(await horizontalOverflow(page)).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('keeps the swipeable strips and has no pause button', async ({ page }) => {
+      await openPage(page, 1440);
+      await expect(page.locator('#gallery').getByRole('button', { name: text.pauseGallery })).toHaveCount(0);
+      await expect(page.locator('#gallery [data-gallery-row]').first()).toHaveCSS('overflow-x', 'auto');
+    });
+  });
 });
