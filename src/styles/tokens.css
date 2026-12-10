@@ -62,6 +62,59 @@ section[id] {
   }
 }
 
+/*
+ * Efek A: bagian pertama setelah hero naik menutupi hero yang di-pin, jadi harus di atasnya dan berlatar penuh.
+ * `:first-child` karena ScrollTrigger membungkus hero dengan pin-spacer. Di @layer base agar `bg-bg-2` (Galeri)
+ * tetap menang bila bagian itu yang pertama.
+ */
+@layer base {
+  #main > :first-child + section {
+    position: relative;
+    z-index: 2;
+    background-color: var(--bg);
+  }
+}
+
+/* Indikator Scroll di hero: garis 24 px bergerak pelan sampai scroll pertama, lalu memudar dan berhenti. */
+.scroll-cue {
+  transition: opacity 0.4s ease-out;
+}
+.scroll-cue[data-scrolled='true'] {
+  opacity: 0;
+}
+.scroll-cue-line {
+  position: relative;
+  width: 24px;
+  height: 1px;
+  overflow: hidden;
+  background: var(--line);
+}
+.scroll-cue-line::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--text);
+  transform: translateX(-100%);
+  animation: scroll-cue 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.scroll-cue[data-scrolled='true'] .scroll-cue-line::after {
+  animation-play-state: paused;
+}
+@keyframes scroll-cue {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue {
+    transition: none;
+  }
+  .scroll-cue-line::after {
+    animation: none;
+    transform: none;
+  }
+}
+
 ::selection {
   background: var(--text);
   color: var(--bg);

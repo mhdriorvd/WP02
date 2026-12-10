@@ -22,7 +22,31 @@ function renderChrome(content: PortfolioContent) {
 
 afterEach(cleanup);
 
+function scrollTo(y: number) {
+  Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+  fireEvent.scroll(window);
+}
+
 describe('Navbar', () => {
+  it('hides while scrolling down past the hero and comes back on the way up or on focus', () => {
+    const { container } = renderChrome(seedContent());
+    const header = container.querySelector('header')!;
+    scrollTo(0);
+    expect(header.getAttribute('data-hidden')).toBe('false');
+    scrollTo(400);
+    scrollTo(700);
+    expect(header.getAttribute('data-hidden')).toBe('true');
+    scrollTo(600);
+    expect(header.getAttribute('data-hidden')).toBe('false');
+    scrollTo(900);
+    expect(header.getAttribute('data-hidden')).toBe('true');
+    fireEvent.focusIn(within(header).getAllByRole('link')[1]);
+    expect(header.getAttribute('data-hidden')).toBe('false');
+    scrollTo(1300);
+    expect(header.getAttribute('data-hidden')).toBe('false');
+    scrollTo(0);
+  });
+
   it('lists only visible sections, in menu order', () => {
     renderChrome(seedContent());
     const nav = screen.getByRole('navigation', { name: text.mainNav });

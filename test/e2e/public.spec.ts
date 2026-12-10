@@ -38,7 +38,8 @@ test.describe('layout', () => {
 
   test('minimal content shows only the hero, contact and footer', async ({ page }) => {
     await open(page, 1440, minContent());
-    const ids = await page.locator('main > section').evaluateAll((s) => s.map((el) => el.id));
+    // Bukan `main > section`: di desktop penuh hero dibungkus pin-spacer ScrollTrigger.
+    const ids = await page.locator('main section[id]').evaluateAll((s) => s.map((el) => el.id));
     expect(ids).toEqual(['home', 'contact']);
     await expect(page.locator('footer')).toBeVisible();
     const menu = page.getByRole('navigation', { name: text.mainNav });

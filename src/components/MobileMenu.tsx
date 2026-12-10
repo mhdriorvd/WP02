@@ -1,5 +1,7 @@
 import { useRef, type MouseEvent } from 'react';
 import { useModalDialog } from '../hooks/useModalDialog';
+import { gsap } from '../motion/gsap';
+import { useMotion } from '../motion/useMotion';
 import { navItems } from '../lib/content';
 import { IconClose } from './Icons';
 import { useSite } from './SiteContext';
@@ -23,6 +25,17 @@ export function MobileMenu({
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   useModalDialog({ open, dialogRef, initialFocusRef: closeRef, onClose });
+
+  // Tautan naik bergiliran dari balik mask setiap kali menu dibuka.
+  useMotion(
+    dialogRef,
+    (mode) => {
+      const links = dialogRef.current?.querySelectorAll('[data-menu-label]');
+      if (!open || mode === 'reduced' || !links?.length) return;
+      gsap.from(links, { yPercent: 100, duration: 0.6, ease: 'power4.out', stagger: 0.06 });
+    },
+    [open],
+  );
 
   const choose = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
     event.preventDefault();
@@ -59,9 +72,11 @@ export function MobileMenu({
               <a
                 href={item.href}
                 onClick={(event) => choose(event, item.href)}
-                className="block py-4 type-display text-[clamp(2.75rem,13vw,5rem)]"
+                className="block overflow-hidden py-4 type-display text-[clamp(2.75rem,13vw,5rem)]"
               >
-                {text.nav[item.id]}
+                <span data-menu-label className="block">
+                  {text.nav[item.id]}
+                </span>
               </a>
             </li>
           ))}

@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import type { PortfolioContent } from '../../shared';
+import { seedContent } from '../fixtures/content';
 
 /**
  * Ganti konten inline halaman `/` dengan `content`: HTML asli diambil dari Worker dev, lalu isi
@@ -33,4 +34,18 @@ export function horizontalOverflow(page: Page): Promise<number> {
  */
 export async function waitForIntro(page: Page): Promise<void> {
   await expect(page.locator('html[data-intro="done"]')).toBeAttached({ timeout: 10_000 });
+}
+
+/** Buka `/` di lebar tertentu dengan konten tertentu, lalu tunggu intro selesai. */
+export async function openPage(page: Page, width: number, content: PortfolioContent = seedContent()): Promise<void> {
+  await page.setViewportSize({ width, height: width < 768 ? 780 : 900 });
+  await withContent(page, content);
+  await page.goto('/');
+  await waitForIntro(page);
+}
+
+/** Gulir ke posisi halaman lalu beri waktu satu-dua frame untuk scrub dan observer. */
+export async function scrollToY(page: Page, y: number): Promise<void> {
+  await page.evaluate((top) => window.scrollTo(0, top), y);
+  await page.waitForTimeout(150);
 }

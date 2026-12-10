@@ -11,19 +11,64 @@ import { useSite } from './SiteContext';
 
 const DESKTOP_QUERY = '(min-width: 1024px)';
 
-/** Transparan selama hero terlihat, lalu `--bg` 92% tanpa blur (DESIGN §4). Tanpa IntersectionObserver: selalu solid. */
+/** Tinggi navbar (`min-h-16`). */
+const NAV_HEIGHT = 64;
+
+/**
+ * Transparan selama hero di bawah navbar, lalu `--bg` 92% tanpa blur (DESIGN §4). Patokannya bagian setelah hero:
+ * di desktop penuh hero di-pin dan ditutup bagian berikutnya (efek A), jadi hero sendiri tetap "terlihat" lama
+ * setelah tertutup. Tanpa bagian lain, patokannya bawah hero; tanpa keduanya selalu solid.
+ */
 function useHeroPassed(): boolean {
-  const [passed, setPassed] = useState(() => typeof IntersectionObserver === 'undefined');
+  const [passed, setPassed] = useState(false);
   useEffect(() => {
+    const next = document.querySelector<HTMLElement>('#main > section:not(#home)');
     const hero = document.getElementById('home');
-    if (!hero || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(([entry]) => setPassed(!entry.isIntersecting), {
-      rootMargin: '-64px 0px 0px 0px',
-    });
-    observer.observe(hero);
-    return () => observer.disconnect();
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      if (next) setPassed(next.getBoundingClientRect().top <= NAV_HEIGHT);
+      else if (hero) setPassed(hero.getBoundingClientRect().bottom <= NAV_HEIGHT);
+      else setPassed(true);
+    };
+    const schedule = () => {
+      frame ||= requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
   }, []);
   return passed;
+}
+
+/** Batas gerak scroll sebelum navbar menyingkir atau muncul lagi, agar getaran kecil tidak membuatnya berkedip. */
+const HIDE_THRESHOLD = 8;
+
+/** `true` setelah turun lebih dari 8 px, `false` lagi setelah naik lebih dari 8 px atau kembali ke atas. */
+function useScrolledDown(): boolean {
+  const [down, setDown] = useState(false);
+  useEffect(() => {
+    let anchor = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y <= 0) {
+        setDown(false);
+        anchor = 0;
+        return;
+      }
+      if (Math.abs(y - anchor) <= HIDE_THRESHOLD) return;
+      setDown(y > anchor);
+      anchor = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  return down;
 }
 
 export function Navbar() {
@@ -32,7 +77,11 @@ export function Navbar() {
   const contact = resolveCta('whatsapp', content);
   const active = useActiveSection(items.map((item) => item.id));
   const solid = useHeroPassed();
+  const scrolledDown = useScrolledDown();
+  const [focusWithin, setFocusWithin] = useState(false);
   const [open, setOpen] = useState(false);
+  // Menyingkir hanya setelah hero terlewati; selalu terlihat bila menu terbuka atau fokus keyboard ada di dalamnya.
+  const hidden = solid && scrolledDown && !open && !focusWithin;
   const pendingHref = useRef<string | null>(null);
   const headerRef = useRef<HTMLElement>(null);
 
@@ -52,6 +101,8 @@ export function Navbar() {
             duration: 0.8,
             ease: 'power4.out',
             delay: kind === 'short' ? 0.45 : 0.75,
+            // Transform yang tersisa membuat header menjadi containing block bagi menu mobile yang `fixed`.
+            clearProps: 'transform,opacity,visibility',
           });
         });
         return tween;
@@ -91,7 +142,12 @@ export function Navbar() {
     <header
       ref={headerRef}
       data-solid={solid ? 'true' : 'false'}
-      className="fixed inset-x-0 top-0 z-50 transition-colors duration-200 data-[solid=true]:bg-[var(--nav-solid)]"
+      data-hidden={hidden ? 'true' : 'false'}
+      onFocus={() => setFocusWithin(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusWithin(false);
+      }}
+      className="fixed inset-x-0 top-0 z-50 transition-[background-color,translate] duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-[hidden=true]:-translate-y-full data-[solid=true]:bg-[var(--nav-solid)] motion-reduce:transition-none"
     >
       <div className="flex min-h-16 items-center gap-4 px-4 sm:px-8">
         <a href="#home" className="min-w-0 flex-1 truncate type-display text-xl lg:flex-none">
