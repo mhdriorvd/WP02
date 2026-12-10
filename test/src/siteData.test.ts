@@ -1,7 +1,7 @@
 // test/src/siteData.test.ts
 import { it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { parseInlineJson, loadContent, getSiteConfig } from '../../src/lib/siteData';
+import { parseInlineJson, loadContent, getSiteConfig, readInlineContent } from '../../src/lib/siteData';
 const seed = readFileSync('public/content.json', 'utf8');
 const doc = (inner: string | null) => ({ getElementById: (id: string) => id === 'cms-content' && inner !== null ? { textContent: inner } : null }) as unknown as Document;
 
@@ -44,7 +44,7 @@ it('skips broken inline content and uses the API with no-store', async () => {
   const c = await loadContent(doc('{"schemaVersion":1,'), f as any);
   expect(c.meta.fullName).toBe('Raka Pradipta');
   expect(f).toHaveBeenCalledTimes(1);
-  expect(f.mock.calls[0]).toEqual(['/api/cms/content', { cache: 'no-store' }]);
+  expect(f.mock.calls[0]).toEqual(['/api/cms/content', expect.objectContaining({ cache: 'no-store' })]);
 });
 it('treats inline content rejected by migrateContent as missing', async () => {
   const f = vi.fn().mockResolvedValueOnce(new Response(seed, { status: 200 }));
@@ -94,4 +94,20 @@ it('getSiteConfig returns the parsed values', () => {
 it('getSiteConfig keeps defaults for fields that are absent or not strings', () => {
   const inline = JSON.stringify({ imageBaseUrl: 42, templateVersion: '0.1.0' });
   expect(getSiteConfig(configDoc(inline))).toEqual({ ...DEFAULT_CONFIG, templateVersion: '0.1.0' });
+});
+
+// Plan 2 Task 4: render pertama sinkron dan batas waktu fetch cadangan (Review Focus 5).
+it('readInlineContent returns content synchronously, or null when missing or corrupt', () => {
+  expect(readInlineContent(doc(seed))?.meta.fullName).toBe('Raka Pradipta');
+  expect(readInlineContent(doc(null))).toBeNull();
+  expect(readInlineContent(doc('{bad'))).toBeNull();
+});
+it('gives up on a hanging network after the timeout', async () => {
+  const hanging = vi.fn(
+    (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+      }),
+  );
+  await expect(loadContent(doc(null), hanging as unknown as typeof fetch, 20)).rejects.toThrow('Konten tidak bisa dimuat.');
 });

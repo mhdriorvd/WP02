@@ -5,9 +5,16 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import { App } from './App';
+import { readInlineContent } from './lib/siteData';
+import { applyTheme } from './lib/theme';
+
+// Konten inline dibaca sinkron, dan tema diterapkan sebelum render pertama, agar tidak ada layar memuat atau
+// kedipan warna aksen.
+const initialContent = readInlineContent();
+if (initialContent) applyTheme(initialContent.theme, document.body);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <App initialContent={initialContent} />
   </StrictMode>,
 );

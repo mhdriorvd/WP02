@@ -1,11 +1,13 @@
 import { useState, type CSSProperties } from 'react';
 import { photoSrcSet, photoVariantUrl, type Photo, type Variant } from '../../shared';
+import { useOptionalSite } from './SiteContext';
 
 interface ResponsiveImageProps {
   photo: Photo;
   /** Nilai atribut `sizes`, wajib sesuai lebar tampil agar browser memilih varian yang tepat. */
   sizes: string;
-  imageBaseUrl: string;
+  /** Default dari `SiteContext` (`IMAGE_BASE_URL`); isi manual di luar provider. */
+  imageBaseUrl?: string;
   variants?: readonly Variant[];
   /** Foto di atas lipatan (hero): tanpa lazy, `fetchpriority="high"`. */
   priority?: boolean;
@@ -22,13 +24,15 @@ interface ResponsiveImageProps {
 export function ResponsiveImage({
   photo,
   sizes,
-  imageBaseUrl,
+  imageBaseUrl: baseOverride,
   variants = ['sm', 'md', 'lg'],
   priority = false,
   fit = 'cover',
   className,
   style,
 }: ResponsiveImageProps) {
+  const site = useOptionalSite();
+  const imageBaseUrl = baseOverride ?? site?.config.imageBaseUrl ?? '';
   const [failed, setFailed] = useState(false);
   const fallbackVariant: Variant = variants.includes('md') ? 'md' : variants[variants.length - 1] ?? 'md';
   return (

@@ -1,4 +1,201 @@
 // Aturan konten murni untuk halaman publik (Plan 2 Task 4). Tidak menyentuh DOM, diuji di Node.
+import {
+  instagramProfileUrl,
+  LIMITS,
+  WHATSAPP_RE,
+  type CtaTarget,
+  type Lang,
+  type Photo,
+  type PortfolioContent,
+  type Series,
+  type Stat,
+} from '../../shared';
+import { sanitizeEmail, sanitizeHttpUrl, sanitizeWhatsappDigits } from '../utils/url';
 
 /** Bagian yang bisa tampil atau tersembunyi, urutan halaman (PRD §9). */
 export type SectionId = 'about' | 'work' | 'gallery' | 'services' | 'contact';
+
+const PAGE_ORDER: readonly SectionId[] = ['about', 'work', 'gallery', 'services', 'contact'];
+/** Urutan menu navbar (PRD §9.1), berbeda dengan urutan halaman. */
+const NAV_ORDER: readonly SectionId[] = ['work', 'gallery', 'about', 'services', 'contact'];
+
+type Content = PortfolioContent;
+
+export function findPhoto(content: Pick<Content, 'photos'>, id: string): Photo | undefined {
+  return id ? content.photos.find((p) => p.id === id) : undefined;
+}
+
+export interface SeriesEntry {
+  series: Series;
+  photos: Photo[];
+  cover: Photo;
+}
+
+/** Seri yang punya foto (Review Focus 3); cover = `coverPhotoId` bila foto itu milik seri, selain itu foto pertama. */
+export function seriesWithPhotos(content: Pick<Content, 'work' | 'photos'>): SeriesEntry[] {
+  const out: SeriesEntry[] = [];
+  for (const series of content.work.series) {
+    const photos = content.photos.filter((p) => p.seriesId === series.id);
+    if (photos.length === 0) continue;
+    const cover = photos.find((p) => p.id === series.coverPhotoId) ?? photos[0];
+    out.push({ series, photos, cover });
+  }
+  return out;
+}
+
+export function marqueePhotos(content: Pick<Content, 'photos'>): Photo[] {
+  return content.photos.filter((p) => p.inMarquee).slice(0, LIMITS.marquee);
+}
+
+export function visibleSections(content: Content): SectionId[] {
+  const shown: Record<SectionId, boolean> = {
+    about: content.about.visible,
+    work: content.work.visible && seriesWithPhotos(content).length > 0,
+    gallery: content.gallery.visible && marqueePhotos(content).length > 0,
+    services: content.services.visible && content.services.packages.length > 0,
+    contact: content.contact.visible,
+  };
+  return PAGE_ORDER.filter((id) => shown[id]);
+}
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** Nomor bab mono, misalnya `"04 / 06"`. Hero selalu 01; total = hero + bagian yang tampil. */
+export function sectionNumber(content: Content, id: SectionId | 'home'): string {
+  const visible = visibleSections(content);
+  const index = id === 'home' ? 1 : visible.indexOf(id) + 2;
+  return `${two(index)} / ${two(visible.length + 1)}`;
+}
+
+export function navItems(content: Content): Array<{ id: SectionId; href: string }> {
+  const visible = new Set(visibleSections(content));
+  return NAV_ORDER.filter((id) => visible.has(id)).map((id) => ({ id, href: `#${id}` }));
+}
+
+export function firstName(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0] ?? '';
+}
+
+/** Ganti `{year}` dan `{name}`; token lain dibiarkan apa adanya. */
+export function fillTokens(text: string, values: { year: number; name: string }): string {
+  return text.replace(/\{(year|name)\}/g, (_, key: 'year' | 'name') => String(values[key]));
+}
+
+export function tokenValues(content: Content, now: Date = new Date()): { year: number; name: string } {
+  return { year: now.getFullYear(), name: firstName(content.meta.fullName) };
+}
+
+/** `https://wa.me/<digit>?text=…`, atau `''` bila nomor tidak valid (Review Focus 4). */
+export function whatsappUrl(number: string, message: string): string {
+  const digits = sanitizeWhatsappDigits(number);
+  if (!WHATSAPP_RE.test(digits)) return '';
+  const text = message.trim();
+  return text ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : `https://wa.me/${digits}`;
+}
+
+export interface ContactActions {
+  whatsapp: string;
+  email: string;
+  instagram: string;
+}
+
+/** Tautan kontak siap pakai; `''` untuk saluran yang kosong atau tidak valid. */
+export function contactActions(content: Content, message?: string): ContactActions {
+  const { contact } = content;
+  const text = message ?? fillTokens(contact.whatsappMessage, tokenValues(content));
+  const email = sanitizeEmail(contact.email);
+  return {
+    whatsapp: whatsappUrl(contact.whatsappNumber, text),
+    email: email ? `mailto:${email}` : '',
+    instagram: sanitizeHttpUrl(instagramProfileUrl(contact)),
+  };
+}
+
+export interface ResolvedLink {
+  href: string;
+  external: boolean;
+}
+
+/**
+ * Tujuan CTA, atau `null` bila tidak ada tujuan yang hidup (CTA disembunyikan, DESIGN §5).
+ * `work` → `#work`; `contact` → `#contact` → WhatsApp → email; `whatsapp` → WhatsApp → email → `#contact`.
+ */
+export function resolveCta(target: CtaTarget, content: Content, message?: string): ResolvedLink | null {
+  const visible = new Set(visibleSections(content));
+  const actions = contactActions(content, message);
+  const anchor = (id: SectionId): ResolvedLink | null => (visible.has(id) ? { href: `#${id}`, external: false } : null);
+  const wa: ResolvedLink | null = actions.whatsapp ? { href: actions.whatsapp, external: true } : null;
+  const mail: ResolvedLink | null = actions.email ? { href: actions.email, external: false } : null;
+  switch (target) {
+    case 'work':
+      return anchor('work');
+    case 'contact':
+      return anchor('contact') ?? wa ?? mail;
+    case 'whatsapp':
+      return wa ?? mail ?? anchor('contact');
+  }
+}
+
+/** Jumlah baris galeri: 0 foto → 0; < 6 foto → 1; HP maksimal 2 (PRD §9.6). */
+export function rowCount(rows: 2 | 3, photoCount: number, mobile: boolean): number {
+  if (photoCount <= 0) return 0;
+  if (photoCount < 6) return 1;
+  return mobile ? Math.min(rows, 2) : rows;
+}
+
+/** Bagi foto ke baris secara round-robin. */
+export function splitRows<T>(photos: readonly T[], count: number): T[][] {
+  const rows: T[][] = Array.from({ length: Math.max(0, count) }, () => []);
+  if (rows.length === 0) return rows;
+  photos.forEach((p, i) => rows[i % rows.length].push(p));
+  return rows;
+}
+
+/** `sizes` foto galeri: tinggi baris maksimum (HP 170 px, lainnya 320 px) × rasio foto. */
+export function gallerySizes(photo: Pick<Photo, 'w' | 'h'>): string {
+  const ratio = photo.w / photo.h;
+  return `(max-width: 767px) ${Math.round(170 * ratio)}px, ${Math.round(320 * ratio)}px`;
+}
+
+/** Angka stat dengan pemisah ribuan sesuai bahasa; sufiks berawalan huruf disambung spasi tak terputus. */
+export function formatStat(stat: Pick<Stat, 'value' | 'suffix'>, lang: Lang): string {
+  const number = new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'id-ID').format(stat.value);
+  const suffix = stat.suffix;
+  if (!suffix) return number;
+  return /^\p{L}/u.test(suffix) ? `${number} ${suffix}` : `${number}${suffix}`;
+}
+
+/** Penghitung viewer, misalnya `"07 / 24"` (index mulai 0). */
+export function formatCounter(index: number, total: number): string {
+  return `${two(index + 1)} / ${two(total)}`;
+}
+
+export interface QuickFormFields {
+  name: string;
+  eventType: string;
+  date: string;
+  location: string;
+}
+
+const QUICK_FORM_LABELS: Record<Lang, Record<keyof QuickFormFields, string>> = {
+  id: { name: 'Nama', eventType: 'Jenis acara', date: 'Tanggal', location: 'Lokasi' },
+  en: { name: 'Name', eventType: 'Type of event', date: 'Date', location: 'Location' },
+};
+
+const QUICK_FORM_GREETING: Record<Lang, (name: string) => string> = {
+  id: (name) => `Halo ${name}, saya mau tanya jadwal.`,
+  en: (name) => `Hi ${name}, I would like to ask about your availability.`,
+};
+
+/**
+ * Pesan WhatsApp dari form singkat: sapaan pendek, lalu satu baris per field yang terisi. Template
+ * `contact.whatsappMessage` tidak dipakai di sini karena biasanya sudah berisi kerangka "Tanggal: … Lokasi: …".
+ */
+export function quickFormMessage(fields: QuickFormFields, content: Content, lang: Lang): string {
+  const greeting = (QUICK_FORM_GREETING[lang] ?? QUICK_FORM_GREETING.id)(firstName(content.meta.fullName));
+  const labels = QUICK_FORM_LABELS[lang] ?? QUICK_FORM_LABELS.id;
+  const lines = (Object.keys(labels) as Array<keyof QuickFormFields>)
+    .filter((key) => fields[key].trim() !== '')
+    .map((key) => `${labels[key]}: ${fields[key].trim()}`);
+  return [greeting, ...lines].filter(Boolean).join('\n');
+}

@@ -52,6 +52,7 @@ function migrated(raw: unknown): PortfolioContent | null {
 
 /** Hasil fetch yang bisa dipakai, atau `null` bila jaringan gagal, status bukan 2xx, atau isinya tidak lolos. */
 async function fetchContent(fetchFn: typeof fetch, url: string, init?: RequestInit): Promise<PortfolioContent | null> {
+  if (init?.signal?.aborted) return null;
   try {
     const response = init === undefined ? await fetchFn(url) : await fetchFn(url, init);
     if (!response.ok) return null;
@@ -63,17 +64,30 @@ async function fetchContent(fetchFn: typeof fetch, url: string, init?: RequestIn
 
 const defaultFetch: typeof fetch = (input, init) => fetch(input, init);
 
+/** Batas waktu total fetch cadangan, agar jaringan yang menggantung berakhir di layar error (Review Focus 5). */
+export const LOAD_TIMEOUT_MS = 8000;
+
+/** Konten dari sisipan `#cms-content`, sinkron, untuk render pertama tanpa state memuat. `null` bila tidak ada atau rusak. */
+export function readInlineContent(doc: Document = document): PortfolioContent | null {
+  return migrated(readInline(doc, 'cms-content'));
+}
+
 /**
  * Konten situs, dengan urutan: sisipan `#cms-content` → `GET /api/cms/content` (tanpa cache) → `GET /content.json`.
- * Setiap hasil dijalankan lewat `migrateContent`; sumber yang gagal dilewati. Bila semuanya gagal, melempar
- * `Error('Konten tidak bisa dimuat.')`.
+ * Setiap hasil dijalankan lewat `migrateContent`; sumber yang gagal dilewati. Kedua fetch berbagi satu batas
+ * waktu `timeoutMs`. Bila semuanya gagal atau waktu habis, melempar `Error('Konten tidak bisa dimuat.')`.
  */
-export async function loadContent(doc: Document = document, fetchFn: typeof fetch = defaultFetch): Promise<PortfolioContent> {
-  const inline = migrated(readInline(doc, 'cms-content'));
+export async function loadContent(
+  doc: Document = document,
+  fetchFn: typeof fetch = defaultFetch,
+  timeoutMs: number = LOAD_TIMEOUT_MS,
+): Promise<PortfolioContent> {
+  const inline = readInlineContent(doc);
   if (inline) return inline;
-  const fromApi = await fetchContent(fetchFn, '/api/cms/content', { cache: 'no-store' });
+  const signal = AbortSignal.timeout(timeoutMs);
+  const fromApi = await fetchContent(fetchFn, '/api/cms/content', { cache: 'no-store', signal });
   if (fromApi) return fromApi;
-  const fromJson = await fetchContent(fetchFn, '/content.json');
+  const fromJson = await fetchContent(fetchFn, '/content.json', { signal });
   if (fromJson) return fromJson;
   throw new Error(LOAD_ERROR);
 }

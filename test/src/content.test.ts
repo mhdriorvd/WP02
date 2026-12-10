@@ -1,0 +1,148 @@
+import { it, expect, describe } from 'vitest';
+import { validateContent, type PortfolioContent } from '../../shared';
+import {
+  contactActions,
+  fillTokens,
+  formatCounter,
+  formatStat,
+  gallerySizes,
+  marqueePhotos,
+  navItems,
+  quickFormMessage,
+  resolveCta,
+  rowCount,
+  sectionNumber,
+  seriesWithPhotos,
+  splitRows,
+  visibleSections,
+  whatsappUrl,
+} from '../../src/lib/content';
+import { maxContent, minContent, seedContent } from '../fixtures/content';
+
+function withContact(patch: Partial<PortfolioContent['contact']>, visible = true): PortfolioContent {
+  const c = seedContent();
+  c.contact = { ...c.contact, ...patch, visible };
+  return c;
+}
+
+describe('fixtures', () => {
+  it('max and min content pass the validator', () => {
+    expect(validateContent(maxContent())).toMatchObject({ ok: true });
+    expect(validateContent(minContent())).toMatchObject({ ok: true });
+  });
+});
+
+describe('series and sections', () => {
+  it('skips series without photos and ignores a cover from another series', () => {
+    const c = seedContent();
+    c.work.series[0].coverPhotoId = 'ph-demo-p01';
+    for (const p of c.photos) if (p.seriesId === 'se-street') p.seriesId = null;
+    const entries = seriesWithPhotos(c);
+    expect(entries.map((e) => e.series.id)).toEqual(['se-wedding', 'se-portrait', 'se-commercial']);
+    expect(entries[0].cover.id).toBe('ph-demo-w01');
+  });
+
+  it('shows every section for the seed and hides empty ones', () => {
+    expect(visibleSections(seedContent())).toEqual(['about', 'work', 'gallery', 'services', 'contact']);
+    const noSeries = seedContent();
+    for (const p of noSeries.photos) p.seriesId = null;
+    expect(visibleSections(noSeries)).not.toContain('work');
+    const noMarquee = seedContent();
+    for (const p of noMarquee.photos) p.inMarquee = false;
+    expect(marqueePhotos(noMarquee)).toEqual([]);
+    expect(visibleSections(noMarquee)).not.toContain('gallery');
+    expect(visibleSections(minContent())).toEqual(['contact']);
+  });
+
+  it('numbers chapters from the hero and orders the menu like PRD §9.1', () => {
+    expect(sectionNumber(seedContent(), 'home')).toBe('01 / 06');
+    expect(sectionNumber(seedContent(), 'gallery')).toBe('04 / 06');
+    expect(sectionNumber(minContent(), 'contact')).toBe('02 / 02');
+    expect(navItems(seedContent()).map((n) => n.id)).toEqual(['work', 'gallery', 'about', 'services', 'contact']);
+    expect(navItems(minContent())).toEqual([{ id: 'contact', href: '#contact' }]);
+  });
+});
+
+describe('tokens and links', () => {
+  it('fills {year} and {name} and leaves other tokens', () => {
+    expect(fillTokens('© {year} {name} {x}', { year: 2027, name: 'Raka' })).toBe('© 2027 Raka {x}');
+  });
+
+  it('builds WhatsApp links only for valid numbers', () => {
+    expect(whatsappUrl('6281234567890', 'Halo Raka')).toBe('https://wa.me/6281234567890?text=Halo%20Raka');
+    expect(whatsappUrl('6281234567890', '')).toBe('https://wa.me/6281234567890');
+    expect(whatsappUrl('', 'x')).toBe('');
+    expect(whatsappUrl('081234', 'x')).toBe('');
+  });
+
+  it('contact actions never produce empty wa.me or mailto links', () => {
+    const none = contactActions(withContact({ whatsappNumber: '', email: '', instagramHandle: '', instagramUrl: '' }));
+    expect(none).toEqual({ whatsapp: '', email: '', instagram: '' });
+    const seed = contactActions(seedContent());
+    expect(seed.whatsapp).toMatch(/^https:\/\/wa\.me\/6281200000000\?text=Halo%20Raka/);
+    expect(seed.instagram).toBe('https://www.instagram.com/raka.demo/');
+  });
+
+  it('resolves CTAs with the contact fallback chain', () => {
+    const empty = { whatsappNumber: '', email: '' };
+    expect(resolveCta('whatsapp', withContact(empty))).toEqual({ href: '#contact', external: false });
+    expect(resolveCta('whatsapp', withContact(empty, false))).toBeNull();
+    expect(resolveCta('contact', withContact({ whatsappNumber: '', email: 'a@b.co' }, false))).toEqual({
+      href: 'mailto:a@b.co',
+      external: false,
+    });
+    expect(resolveCta('contact', seedContent())).toEqual({ href: '#contact', external: false });
+    expect(resolveCta('whatsapp', seedContent())?.external).toBe(true);
+    const workHidden = seedContent();
+    workHidden.work.visible = false;
+    expect(resolveCta('work', workHidden)).toBeNull();
+    for (const target of ['work', 'contact', 'whatsapp'] as const)
+      for (const c of [withContact(empty), withContact(empty, false), minContent()]) {
+        const href = resolveCta(target, c)?.href ?? '';
+        expect(href).not.toMatch(/^https:\/\/wa\.me\/(\?|$)/);
+        expect(href).not.toBe('mailto:');
+      }
+  });
+});
+
+describe('gallery rows', () => {
+  it('counts rows by photo count and device', () => {
+    expect(rowCount(3, 24, false)).toBe(3);
+    expect(rowCount(3, 24, true)).toBe(2);
+    expect(rowCount(3, 5, false)).toBe(1);
+    expect(rowCount(2, 0, false)).toBe(0);
+  });
+
+  it('splits photos round-robin', () => {
+    const rows = splitRows([1, 2, 3, 4, 5, 6, 7], 3);
+    expect(rows.map((r) => r.length)).toEqual([3, 2, 2]);
+    expect(rows[0]).toEqual([1, 4, 7]);
+    expect(splitRows([1, 2], 0)).toEqual([]);
+  });
+
+  it('sizes gallery images from the tallest row height', () => {
+    expect(gallerySizes({ w: 2400, h: 1600 })).toBe('(max-width: 767px) 255px, 480px');
+  });
+});
+
+describe('formatting', () => {
+  it('formats stats per language with the suffix rule', () => {
+    expect(formatStat({ value: 1200, suffix: '+' }, 'id')).toBe('1.200+');
+    expect(formatStat({ value: 8, suffix: 'th' }, 'id')).toBe('8 th');
+    expect(formatStat({ value: 1200, suffix: '+' }, 'en')).toBe('1,200+');
+    expect(formatStat({ value: 7, suffix: '' }, 'id')).toBe('7');
+  });
+
+  it('formats viewer counters with two digits', () => {
+    expect(formatCounter(6, 24)).toBe('07 / 24');
+    expect(formatCounter(0, 3)).toBe('01 / 03');
+  });
+
+  it('composes the quick form message from filled fields only', () => {
+    const msg = quickFormMessage({ name: 'Dimas', eventType: 'Prewedding', date: '', location: 'Bandung' }, seedContent(), 'id');
+    expect(msg).toContain('Halo Raka');
+    expect(msg).toContain('Nama: Dimas');
+    expect(msg).toContain('Lokasi: Bandung');
+    expect(msg).not.toContain('Tanggal:');
+  });
+});
