@@ -3,6 +3,7 @@ import { validateContent, type PortfolioContent } from '../../shared';
 import {
   contactActions,
   fillTokens,
+  firstName,
   formatCounter,
   formatStat,
   gallerySizes,
@@ -68,6 +69,14 @@ describe('tokens and links', () => {
     expect(fillTokens('© {year} {name} {x}', { year: 2027, name: 'Raka' })).toBe('© 2027 Raka {x}');
   });
 
+  it('takes the first name, skipping leading initials', () => {
+    expect(firstName('Raka Pradipta')).toBe('Raka');
+    expect(firstName('M. Rio Rivalda')).toBe('Rio');
+    expect(firstName('  A. B. Santoso ')).toBe('Santoso');
+    expect(firstName('M.')).toBe('M.');
+    expect(firstName('')).toBe('');
+  });
+
   it('builds WhatsApp links only for valid numbers', () => {
     expect(whatsappUrl('6281234567890', 'Halo Raka')).toBe('https://wa.me/6281234567890?text=Halo%20Raka');
     expect(whatsappUrl('6281234567890', '')).toBe('https://wa.me/6281234567890');
@@ -79,8 +88,10 @@ describe('tokens and links', () => {
     const none = contactActions(withContact({ whatsappNumber: '', email: '', instagramHandle: '', instagramUrl: '' }));
     expect(none).toEqual({ whatsapp: '', email: '', instagram: '' });
     const seed = contactActions(seedContent());
-    expect(seed.whatsapp).toMatch(/^https:\/\/wa\.me\/6281200000000\?text=Halo%20Raka/);
-    expect(seed.instagram).toBe('https://www.instagram.com/raka.demo/');
+    expect(seed.whatsapp).toMatch(/^https:\/\/wa\.me\/6281200000000\?text=Halo%20Rio/);
+    // Konten awal tidak punya Instagram (tidak ada di CV owner), jadi tidak ada tautan kosong.
+    expect(seed.instagram).toBe('');
+    expect(contactActions(withContact({ instagramHandle: 'contoh.demo' })).instagram).toBe('https://www.instagram.com/contoh.demo/');
   });
 
   it('resolves CTAs with the contact fallback chain', () => {
@@ -140,7 +151,7 @@ describe('formatting', () => {
 
   it('composes the quick form message from filled fields only', () => {
     const msg = quickFormMessage({ name: 'Dimas', eventType: 'Prewedding', date: '', location: 'Bandung' }, seedContent(), 'id');
-    expect(msg).toContain('Halo Raka');
+    expect(msg).toContain('Halo Rio');
     expect(msg).toContain('Nama: Dimas');
     expect(msg).toContain('Lokasi: Bandung');
     expect(msg).not.toContain('Tanggal:');

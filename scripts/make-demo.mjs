@@ -113,7 +113,7 @@ function photoSpecs() {
       hue: '#2F2A25',
       label: 'DEMO · ABOUT',
       frame: '01',
-      alt: 'Foto contoh untuk potret fotografer',
+      alt: 'Foto contoh untuk potret',
     },
   ];
   for (let n = 1; n <= FRAMES_PER_SERIES; n++) {

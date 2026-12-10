@@ -56,10 +56,10 @@ test.describe('keyboard', () => {
 
   test('a series opens, steps and closes from the keyboard', async ({ page }) => {
     await open(page, 1440);
-    const card = page.getByRole('button', { name: text.openSeries('Wedding') });
+    const card = page.getByRole('button', { name: text.openSeries('Deep Cleaning') });
     await card.focus();
     await page.keyboard.press('Enter');
-    const dialog = page.getByRole('dialog', { name: 'Wedding' });
+    const dialog = page.getByRole('dialog', { name: 'Deep Cleaning' });
     await expect(dialog.getByTestId('viewer-counter')).toHaveText('01 / 06');
     await page.keyboard.press('ArrowRight');
     await expect(dialog.getByTestId('viewer-counter')).toHaveText('02 / 06');

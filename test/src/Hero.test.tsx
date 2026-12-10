@@ -25,7 +25,7 @@ describe('Hero', () => {
   it('renders both name lines in one h1, and the photo with high priority', () => {
     const hero = renderHero(seedContent());
     const h1 = hero.getByRole('heading', { level: 1 });
-    expect(h1.textContent?.replace(/\s+/g, ' ').trim()).toBe('Raka Pradipta');
+    expect(h1.textContent?.replace(/\s+/g, ' ').trim()).toBe('M. Rio Rivalda');
     const img = hero.getByRole('img');
     expect(img.getAttribute('fetchpriority')).toBe('high');
     expect(img.getAttribute('loading')).toBeNull();
@@ -33,15 +33,15 @@ describe('Hero', () => {
 
   it('links the CTAs to their live targets', () => {
     const hero = renderHero(seedContent());
-    expect(hero.getByRole('link', { name: 'Lihat karya' }).getAttribute('href')).toBe('#work');
-    expect(hero.getByRole('link', { name: 'Tanya jadwal' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
+    expect(hero.getByRole('link', { name: 'Lihat pekerjaan' }).getAttribute('href')).toBe('#work');
+    expect(hero.getByRole('link', { name: 'Tanya lewat WhatsApp' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
   });
 
   it('drops a CTA whose target section is hidden', () => {
     const c = seedContent();
     c.work.visible = false;
     const hero = renderHero(c);
-    expect(hero.queryByRole('link', { name: 'Lihat karya' })).toBeNull();
+    expect(hero.queryByRole('link', { name: 'Lihat pekerjaan' })).toBeNull();
   });
 
   it('shows the CV link only for a safe URL', () => {

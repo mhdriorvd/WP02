@@ -20,7 +20,7 @@ afterEach(() => {
 describe('App shell', () => {
   it('renders the page immediately from inline content', () => {
     render(<App initialContent={seedContent()} />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Raka');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Rio');
     expect(screen.queryByText(text.loading)).toBeNull();
   });
 
@@ -29,7 +29,7 @@ describe('App shell', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(seed, { status: 200 })));
     render(<App />);
     expect(screen.getByRole('status').textContent).toBe(text.loading);
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toContain('Raka');
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toContain('Rio');
   });
 
   it('shows the error message when content cannot be loaded', async () => {
@@ -94,9 +94,9 @@ describe('Work', () => {
 
   it('opens the series viewer at its first photo, and returns focus to the card', () => {
     const { container } = render(<App initialContent={seedContent()} />);
-    const card = within(work(container)).getByRole('button', { name: text.openSeries('Wedding') });
+    const card = within(work(container)).getByRole('button', { name: text.openSeries('Deep Cleaning') });
     fireEvent.click(card);
-    const dialog = screen.getByRole('dialog', { name: 'Wedding' });
+    const dialog = screen.getByRole('dialog', { name: 'Deep Cleaning' });
     expect(within(dialog).getByTestId('viewer-counter').textContent).toBe('01 / 06');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -205,11 +205,13 @@ describe('Services', () => {
 describe('Contact', () => {
   const contact = (container: HTMLElement) => container.querySelector('#contact') as HTMLElement;
 
-  it('offers WhatsApp and Instagram on the seed, without an empty mail link', () => {
-    const { container } = render(<App initialContent={seedContent()} />);
+  it('offers WhatsApp and Instagram, without an empty mail link', () => {
+    const c = seedContent();
+    c.contact.instagramHandle = 'contoh.demo';
+    const { container } = render(<App initialContent={c} />);
     const wa = within(contact(container)).getByRole('link', { name: new RegExp(text.whatsappButton) });
     expect(wa.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/6281200000000\?text=/);
-    expect(contact(container).querySelector('a[href^="https://www.instagram.com/raka.demo"]')).not.toBeNull();
+    expect(contact(container).querySelector('a[href^="https://www.instagram.com/contoh.demo"]')).not.toBeNull();
     expect(contact(container).querySelector('a[href^="mailto:"]')).toBeNull();
   });
 

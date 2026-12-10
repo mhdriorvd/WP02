@@ -1,6 +1,6 @@
 # WP02: template portfolio fotografer
 
-Template situs portfolio untuk fotografer: satu halaman publik plus CMS sederhana (`/admin`) untuk pemilik situs. Setiap klien mendapat salinan sendiri dengan Worker, bucket R2, dan passcode masing-masing. Persona "Raka Pradipta" di `public/content.json` hanya konten awal bawaan; situs klien memakai konten awalnya sendiri.
+Template situs portfolio untuk fotografer: satu halaman publik plus CMS sederhana (`/admin`) untuk pemilik situs. Setiap klien mendapat salinan sendiri dengan Worker, bucket R2, dan passcode masing-masing. Konten awal di `public/content.json` memakai persona owner, M. Rio Rivalda (IT Support dan web programmer di Medan), dengan nomor WhatsApp placeholder; situs klien memakai konten awalnya sendiri.
 
 Dokumen acuan:
 

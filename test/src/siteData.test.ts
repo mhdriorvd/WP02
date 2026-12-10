@@ -13,7 +13,7 @@ it('parseInlineJson tolerates garbage', () => {
 it('prefers inline content without fetching', async () => {
   const f = vi.fn();
   const c = await loadContent(doc(seed), f as any);
-  expect(c.meta.fullName).toBe('Raka Pradipta');
+  expect(c.meta.fullName).toBe('M. Rio Rivalda');
   expect(f).not.toHaveBeenCalled();
 });
 it('falls back to API then /content.json', async () => {
@@ -42,7 +42,7 @@ it('parseInlineJson returns null for null and undefined', () => {
 it('skips broken inline content and uses the API with no-store', async () => {
   const f = vi.fn().mockResolvedValueOnce(new Response(seed, { status: 200 }));
   const c = await loadContent(doc('{"schemaVersion":1,'), f as any);
-  expect(c.meta.fullName).toBe('Raka Pradipta');
+  expect(c.meta.fullName).toBe('M. Rio Rivalda');
   expect(f).toHaveBeenCalledTimes(1);
   expect(f.mock.calls[0]).toEqual(['/api/cms/content', expect.objectContaining({ cache: 'no-store' })]);
 });
@@ -58,7 +58,7 @@ it('treats a 200 response that fails migrateContent as a failure', async () => {
     .mockResolvedValueOnce(new Response('[1,2,3]', { status: 200 }))
     .mockResolvedValueOnce(new Response(seed, { status: 200 }));
   const c = await loadContent(doc(null), f as any);
-  expect(c.meta.fullName).toBe('Raka Pradipta');
+  expect(c.meta.fullName).toBe('M. Rio Rivalda');
   expect(f.mock.calls.map((a) => String(a[0]))).toEqual(['/api/cms/content', '/content.json']);
 });
 it('treats a 200 response with broken JSON as a failure', async () => {
@@ -73,7 +73,7 @@ it('falls through when fetch rejects (network error)', async () => {
     .mockRejectedValueOnce(new TypeError('Failed to fetch'))
     .mockResolvedValueOnce(new Response(seed, { status: 200 }));
   const c = await loadContent(doc(null), f as any);
-  expect(c.meta.fullName).toBe('Raka Pradipta');
+  expect(c.meta.fullName).toBe('M. Rio Rivalda');
 });
 it('throws the Indonesian error when every source is unusable', async () => {
   const f = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(new Response('{"schemaVersion":"x"}', { status: 200 }));
@@ -98,7 +98,7 @@ it('getSiteConfig keeps defaults for fields that are absent or not strings', () 
 
 // Plan 2 Task 4: render pertama sinkron dan batas waktu fetch cadangan (Review Focus 5).
 it('readInlineContent returns content synchronously, or null when missing or corrupt', () => {
-  expect(readInlineContent(doc(seed))?.meta.fullName).toBe('Raka Pradipta');
+  expect(readInlineContent(doc(seed))?.meta.fullName).toBe('M. Rio Rivalda');
   expect(readInlineContent(doc(null))).toBeNull();
   expect(readInlineContent(doc('{bad'))).toBeNull();
 });

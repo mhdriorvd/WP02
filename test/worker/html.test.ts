@@ -39,7 +39,7 @@ describe('html rewrite', () => {
     await env.CMS_BUCKET.put('cms/content.json', '{broken');
     const { r, t } = await html();
     expect(r.status).toBe(200);
-    expect(inline(t, 'cms-content').meta.fullName).toBe('Raka Pradipta');
+    expect(inline(t, 'cms-content').meta.fullName).toBe('M. Rio Rivalda');
   });
   it('admin is noindex', async () => {
     const { r, t } = await html('/admin');
@@ -144,7 +144,7 @@ describe('html rewrite: meta tags and structured data', () => {
     expect(metaContent(t, 'name', 'twitter:description')).toBe(c.meta.siteDescription);
     expect(metaContent(t, 'property', 'og:image')).toBe(ogImage);
     expect(metaContent(t, 'name', 'twitter:image')).toBe(ogImage);
-    expect(metaContent(t, 'property', 'og:image:alt')).toBe('Raka Pradipta, portfolio');
+    expect(metaContent(t, 'property', 'og:image:alt')).toBe('M. Rio Rivalda, portfolio');
     expect(metaContent(t, 'property', 'og:url')).toBe('https://site.test/');
     expect(metaContent(t, 'property', 'og:type')).toBe('website');
   });
@@ -220,8 +220,11 @@ describe('html rewrite: meta tags and structured data', () => {
     );
   });
   it('JSON-LD Person from meta, hero eyebrow and the Instagram handle', async () => {
+    // Konten awal tidak punya Instagram; handle contoh dipasang agar sameAs dari handle tetap teruji.
     const c = seedContent();
+    c.contact.instagramHandle = 'contoh.demo';
     expect(c.contact.instagramUrl).toBe('');
+    await putContent(c);
     let { t } = await html();
     expect(ldJson(t)).toEqual({
       '@context': 'https://schema.org',
@@ -231,11 +234,11 @@ describe('html rewrite: meta tags and structured data', () => {
       address: { '@type': 'PostalAddress', addressLocality: c.meta.location },
       sameAs: [`https://www.instagram.com/${c.contact.instagramHandle}/`],
     });
-    c.contact.instagramUrl = 'https://instagram.com/raka.demo';
+    c.contact.instagramUrl = 'https://instagram.com/contoh.demo';
     c.hero.eyebrow = '</script> & co';
     await putContent(c);
     ({ t } = await html());
-    expect(ldJson(t).sameAs).toEqual(['https://instagram.com/raka.demo']);
+    expect(ldJson(t).sameAs).toEqual(['https://instagram.com/contoh.demo']);
     expect(ldJson(t).jobTitle).toBe('</script> & co');
     expect(rawScript(t, '<script type="application/ld\\+json">')).not.toMatch(/[<>&]/);
   });
@@ -261,7 +264,7 @@ describe('html rewrite: meta tags and structured data', () => {
     expect(nested.r.status).toBe(200);
     expect(nested.r.headers.get('X-Robots-Tag')).toBe('noindex');
     expect(nested.t).toContain('<meta name="robots" content="noindex">');
-    expect(inline(nested.t, 'cms-content').meta.fullName).toBe('Raka Pradipta');
+    expect(inline(nested.t, 'cms-content').meta.fullName).toBe('M. Rio Rivalda');
   });
 });
 

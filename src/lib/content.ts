@@ -73,7 +73,10 @@ export function navItems(content: Content): Array<{ id: SectionId; href: string 
 }
 
 export function firstName(fullName: string): string {
-  return fullName.trim().split(/\s+/)[0] ?? '';
+  const words = fullName.trim().split(/\s+/).filter(Boolean);
+  // Inisial di depan ("M. Rio Rivalda") bukan nama panggilan; dilewati selama masih ada kata lain sesudahnya.
+  const name = words.find((word) => !/^\p{L}\.$/u.test(word));
+  return name ?? words[0] ?? '';
 }
 
 /** Ganti `{year}` dan `{name}`; token lain dibiarkan apa adanya. */
