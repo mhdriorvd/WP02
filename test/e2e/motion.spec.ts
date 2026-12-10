@@ -277,3 +277,37 @@ test.describe('viewer', () => {
     expect(Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThanOrEqual(1);
   });
 });
+
+test.describe('viewer arrows', () => {
+  /** Jarak tepi panah ke tepi foto yang terlihat (`object-fit: contain`); negatif = panah menimpa foto. */
+  async function arrowGaps(page: Page) {
+    return page.evaluate(() => {
+      const img = document.querySelector<HTMLImageElement>('[data-testid="viewer-stage"] img')!;
+      const r = img.getBoundingClientRect();
+      const scale = Math.min(r.width / img.naturalWidth || r.width / img.width, r.height / img.naturalHeight || r.height / img.height);
+      const w = (img.naturalWidth || img.width) * scale;
+      const left = r.left + (r.width - w) / 2;
+      const right = left + w;
+      const [prev, next] = [...document.querySelectorAll('[data-testid="viewer-stage"] button')].map((b) => b.getBoundingClientRect());
+      return { prev: left - prev.right, next: next.left - right, prevLeft: prev.left, nextRight: next.right, vw: window.innerWidth };
+    });
+  }
+
+  for (const width of [1440, 390]) {
+    test(`sit right next to the photo at ${width} px`, async ({ page }) => {
+      await openPage(page, width);
+      const photo = page.locator('#gallery li button').nth(2);
+      await photo.scrollIntoViewIfNeeded();
+      await photo.click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.waitForTimeout(600);
+      const gaps = await arrowGaps(page);
+      for (const gap of [gaps.prev, gaps.next]) {
+        expect(gap).toBeLessThanOrEqual(16);
+        expect(gap).toBeGreaterThanOrEqual(width < 768 ? -60 : 0);
+      }
+      expect(gaps.prevLeft).toBeGreaterThanOrEqual(0);
+      expect(gaps.nextRight).toBeLessThanOrEqual(gaps.vw);
+    });
+  }
+});

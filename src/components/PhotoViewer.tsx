@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { photoSrcSet, type Photo } from '../../shared';
 import { useModalDialog } from '../hooks/useModalDialog';
@@ -235,33 +235,48 @@ export function PhotoViewer({ open, items, startIndex, title, onClose, flipFrom 
         onPointerCancel={() => (swipeStart.current = null)}
         className="relative min-h-0 flex-1 touch-pan-y select-none px-4 sm:px-8"
       >
-        <div ref={photoRef} className="size-full">
-          <ResponsiveImage
-            key={item.photo.id}
-            photo={item.photo}
-            priority
-            sizes="100vw"
-            variants={VARIANTS}
-            fit="contain"
-            className="size-full"
-            style={{ backgroundColor: 'transparent' }}
-          />
-        </div>
-        {total > 1 && (
-          // Panah di kiri dan kanan, sejajar tengah foto (koreksi owner, cek rasa 2). Latar tipis menjaga kontras di
-          // atas foto terang; wadahnya tidak menangkap pointer agar geser di atas foto tetap jalan.
-          <div
-            ref={(el) => void (chromeRefs.current[2] = el)}
-            className="pointer-events-none absolute inset-y-0 inset-x-1 flex items-center justify-between sm:inset-x-4"
-          >
-            <button type="button" onClick={prev} aria-label={text.prevPhoto} className={controlClass}>
-              <IconArrowLeft />
-            </button>
-            <button type="button" onClick={next} aria-label={text.nextPhoto} className={controlClass}>
-              <IconArrowRight />
-            </button>
+        {/* Container query: lebar foto yang terlihat = min(100cqw, 100cqh × rasio), dipakai untuk menaruh panah. */}
+        <div className="relative size-full [container-type:size]">
+          <div ref={photoRef} className="size-full">
+            <ResponsiveImage
+              key={item.photo.id}
+              photo={item.photo}
+              priority
+              sizes="100vw"
+              variants={VARIANTS}
+              fit="contain"
+              className="size-full"
+              style={{ backgroundColor: 'transparent' }}
+            />
           </div>
-        )}
+          {total > 1 && (
+            // Panah menempel di sisi foto, sejajar tengahnya (koreksi owner, cek rasa 2): tepat di luar tepi foto bila
+            // ada ruang, selain itu sedikit di dalam tepinya dengan latar tipis untuk kontras. Wadahnya tidak menangkap
+            // pointer agar geser di atas foto tetap jalan.
+            <div
+              ref={(el) => void (chromeRefs.current[2] = el)}
+              className="pointer-events-none absolute inset-0"
+              style={{ '--arrow-x': `max(0.5rem, calc((100cqw - min(100cqw, 100cqh * ${item.photo.w / item.photo.h})) / 2 - 3.25rem))` } as CSSProperties}
+            >
+              <button
+                type="button"
+                onClick={prev}
+                aria-label={text.prevPhoto}
+                className={`${controlClass} absolute top-1/2 left-[var(--arrow-x)] -translate-y-1/2`}
+              >
+                <IconArrowLeft />
+              </button>
+              <button
+                type="button"
+                onClick={next}
+                aria-label={text.nextPhoto}
+                className={`${controlClass} absolute top-1/2 right-[var(--arrow-x)] -translate-y-1/2`}
+              >
+                <IconArrowRight />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       <div
