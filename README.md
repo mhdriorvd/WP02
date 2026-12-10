@@ -17,7 +17,7 @@ Status saat ini (akhir Plan 1): backend Worker lengkap dan teruji; frontend masi
 - `run_worker_first` hanya untuk `/`, `/index.html`, `/admin`, `/admin/*`, `/api/*`, `/content.json`, dan `/images/uploads/*`. Aset lain disajikan langsung tanpa Worker.
 - Worker menulis ulang `index.html` di setiap kunjungan: konten aktif disisipkan sebagai `<script type="application/json" id="cms-content">`, konfigurasi situs sebagai `#site-config`, plus meta SEO/OG, preload foto hero, dan JSON-LD.
 - Frontend: React 19 + Vite + TypeScript strict + Tailwind CSS v4. `src/lib/siteData.ts` membaca konten dari sisipan itu; fetch `/api/cms/content` lalu `/content.json` hanya cadangan.
-- Skema konten, validator, dan migrasi ada di `shared/`, dipakai Worker dan (nanti) CMS.
+- Skema konten, validator, dan migrasi ada di `shared/`, dipakai bersama oleh Worker dan frontend (loader konten sekarang, CMS di Plan 4).
 
 | Folder | Isi |
 |---|---|
@@ -41,13 +41,13 @@ Urutan baca konten: `cms/content.json` → `cms/starter.json` → seed `public/c
 
 ### Konfigurasi Worker
 
-- Variabel (`[vars]` di `wrangler.toml`): `TEMPLATE_VERSION`, `IMAGE_BASE_URL` (origin foto unggahan; kosong = origin situs; wajib `https:`, kecuali `http:` untuk localhost/127.0.0.1), `MAX_PHOTOS` (default 200), `MAX_HISTORY` (default 10), `SUPPORT_CONTACT`.
+- Variabel (`[vars]` di `wrangler.toml`): `TEMPLATE_VERSION`, `IMAGE_BASE_URL` (origin foto unggahan; kosong = origin situs; wajib `https:`, kecuali `http:` untuk localhost/127.0.0.1), `MAX_PHOTOS` (default 200), `MAX_HISTORY` (default 10, maksimal 20; nilai lebih besar dipotong ke 20), `SUPPORT_CONTACT`.
 - Secret: `CMS_PASSCODE` dan `CMS_SESSION_SECRET`. Tidak pernah ditulis di kode, seed, atau `wrangler.toml`. Lokal dari `.dev.vars`; di Cloudflare lewat `wrangler secret put`.
 
 ## Prasyarat
 
 - Node.js dan npm. Repo ini dikembangkan dengan Node 26.14 dan npm 11.21.
-- Semua skrip ditulis untuk berjalan di PowerShell Windows (Node, bukan bash).
+- Contoh perintah di README ditulis untuk PowerShell Windows. Skrip npm memakai Node, jadi juga jalan di Git Bash; pilih satu shell dan pakai terus untuk semua perintah npm dan tes (lihat [Flake Vitest yang dikenal](#flake-vitest-yang-dikenal)).
 - Untuk dev lokal, Worker dan R2 dijalankan secara lokal oleh `@cloudflare/vite-plugin`; data R2 lokal tersimpan di `.wrangler/state/` (di-gitignore).
 
 ## Instalasi
@@ -58,10 +58,10 @@ npm install
 
 ## Dev lokal
 
-1. Buat `.dev.vars` dari contoh, lalu **ganti kedua nilainya** dengan nilai acak milik Anda sendiri:
+1. Buat `.dev.vars` dari contoh, lalu **ganti kedua nilainya** dengan nilai acak milik Anda sendiri. Perintah ini tidak menimpa `.dev.vars` yang sudah ada:
 
    ```powershell
-   Copy-Item .dev.vars.example .dev.vars
+   if (-not (Test-Path .dev.vars)) { Copy-Item .dev.vars.example .dev.vars }
    ```
 
    Buat nilai acak (jalankan dua kali, satu untuk tiap secret; hasilnya 32 karakter):
@@ -99,7 +99,7 @@ Satu file tes saja: `npm run test:unit -- siteData`.
 
 ### Flake Vitest yang dikenal
 
-`npm run test:unit` kadang gagal sebelum tes berjalan dengan pesan `Vitest failed to find the current suite` atau "Tests no tests". Ini muncul terutama setelah menjalankan tes bergantian dari PowerShell dan Git Bash, atau pada 2–3 run pertama setelah file atau tsconfig berubah, lalu pulih sendiri. Jalankan semua perintah npm/tes dari satu shell saja (Git Bash). Bila muncul, jalankan ulang sampai tiga kali; bila lolos, itu bukan kegagalan kode.
+`npm run test:unit` kadang gagal sebelum tes berjalan dengan pesan `Vitest failed to find the current suite` atau "Tests no tests". Ini muncul terutama setelah menjalankan tes bergantian dari PowerShell dan Git Bash, atau pada 2–3 run pertama setelah file atau tsconfig berubah, lalu pulih sendiri. Jalankan semua perintah npm/tes dari satu shell yang sama (PowerShell atau Git Bash, jangan bergantian). Bila muncul, jalankan ulang sampai tiga kali; bila lolos, itu bukan kegagalan kode.
 
 ## Data demo
 
@@ -126,14 +126,14 @@ Respons `/api/cms/*` dan `/content.json` berupa JSON dengan `Cache-Control: no-s
 | GET | `/api/cms/content` | publik | konten aktif + `ETag`, `X-Content-Etag`, `X-Content-Source` (`r2`/`starter`/`seed`) | 200 |
 | GET | `/content.json` | publik | sama dengan `GET /api/cms/content` | 200 |
 | POST | `/api/cms/content` | sesi | simpan konten (≤ 512 KB) dengan `If-Match` dari GET; versi lama masuk riwayat | 200 `{ ok, etag }`, 400, 409 (konflik), 413, 415, 422 (tidak valid), 428 (tanpa `If-Match`) |
-| POST | `/api/cms/upload` | sesi | multipart: `lg`, `md`, `sm` + `ext`, `w`, `h`, `mdWidth`, `smWidth`, `color`; body ≤ 6 MB, lg ≤ 4 MB, md ≤ 1,5 MB, sm ≤ 300 KB, magic byte harus cocok | 200 `{ ok, photo }`, 400, 409 (kuota `MAX_PHOTOS`), 413, 415, 422, 500 (gagal tulis, sudah di-rollback) |
-| GET | `/api/cms/media` | sesi | daftar foto unggahan: `items` (`referenced`, `historyOnly`), `count`, `totalBytes`, `maxPhotos`, `truncated` | 200 |
+| POST | `/api/cms/upload` | sesi | multipart: `lg`, `md`, `sm` + `ext`, `w`, `h`, `mdWidth`, `smWidth`, `color`; body ≤ 6 MB, lg ≤ 4 MB, md ≤ 1,5 MB, sm ≤ 300 KB, magic byte harus cocok | 200 `{ ok, photo }`, 400, 409 (kuota `MAX_PHOTOS`), 413, 415, 422, 500 (gagal tulis; varian yang sudah tertulis dihapus bila bisa, hasilnya dicatat di log sebagai `rolledBack`) |
+| GET | `/api/cms/media` | sesi | daftar foto unggahan: `items` (`referenced`, `historyOnly`), `count`, `totalBytes`, `maxPhotos`, `truncated`, `contentReadable`, `starterReadable` (bila `false`, penghapusan ditolak 409) | 200 |
 | POST | `/api/cms/media/delete` | sesi | `{ ids }` (1–100 id `ph-…`); foto yang masih dirujuk konten, starter, atau riwayat dilewati | 200 `{ deleted, skipped }`, 400, 409 (konten/starter tidak terbaca), 413, 415 |
 | POST | `/api/cms/reset` | sesi | `{ "confirm": "RESET" }` → kembali ke `cms/starter.json` (atau seed bila tidak ada); versi aktif masuk riwayat; foto tidak disentuh | 200 `{ ok, etag }`, 400, 409, 413, 415 |
 | GET | `/api/cms/history` | sesi | `{ versions: [{ id, savedAt }] }`, terbaru di depan | 200 |
 | GET | `/api/cms/history/<id>` | sesi | isi satu versi apa adanya | 200, 404 |
 | GET | `/images/uploads/<file>` | publik | foto unggahan dari R2, `Cache-Control: immutable`, mendukung `If-None-Match` | 200, 304, 404, 405 |
-| GET | `/`, `/index.html`, `/admin`, `/admin/*` | publik | `index.html` yang ditulis ulang (konten inline, meta, JSON-LD); `/admin*` diberi `X-Robots-Tag: noindex` | 200 (`/index.html` dialihkan ke `/` oleh aset statis) |
+| GET | `/`, `/index.html`, `/admin`, `/admin/*` | publik | `index.html` yang ditulis ulang (konten inline, meta, JSON-LD); `/admin*` diberi `X-Robots-Tag: noindex` | 200; `/index.html` → 307 ke `/` (pengalihan dari aset statis diteruskan apa adanya) |
 
 ## Deploy
 

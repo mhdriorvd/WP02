@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, type Logger, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { cloudflare } from '@cloudflare/vite-plugin';
@@ -11,15 +11,27 @@ import { cloudflare } from '@cloudflare/vite-plugin';
  */
 export function externalReactPreamble(): Plugin {
   let inlineTag = '';
+  let logger: Logger | undefined;
   return {
     name: 'wp02:external-react-preamble',
     apply: 'serve',
     configResolved(config) {
       inlineTag = `<script type="module">${react.preambleCode.replace('__BASE__', config.base)}</script>`;
+      logger = config.logger;
     },
     transformIndexHtml: {
       order: 'post',
-      handler: (html) => html.replace(inlineTag, ''),
+      handler: (html) => {
+        const result = html.replace(inlineTag, '');
+        // Bila format sisipan plugin-react berubah, replace di atas tidak mengena dan halaman dev kosong lagi.
+        if (result.includes('injectIntoGlobalHook')) {
+          logger?.warnOnce(
+            '[wp02] Preamble React Refresh inline masih ada di index.html dev, jadi CSP Worker akan memblokirnya. ' +
+              'Format sisipan @vitejs/plugin-react berubah: perbarui externalReactPreamble di vite.config.ts.',
+          );
+        }
+        return result;
+      },
     },
   };
 }
