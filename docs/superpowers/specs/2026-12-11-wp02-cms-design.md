@@ -17,6 +17,7 @@ Saat ini bagian server CMS sudah lengkap (Plan 1): login, simpan dengan validasi
 - **Pembeli** (pencari kerja): login ke `/admin` dengan passcode, lalu mengubah isi situsnya sendiri. Dianggap paling sering memakai HP.
 - **Owner**: memasang situs untuk tiap pembeli (Worker, bucket R2, secret, isi awal dari CV pembeli), mengikuti alur per klien di spesifikasi induk §12. Pembeli tidak men-deploy sendiri.
   Ini usulan Claude (pilihan A) yang tidak dikoreksi owner. Akibatnya, CMS cukup fokus pada mengedit. Tidak perlu wizard pemasangan atau panduan Cloudflare untuk pembeli.
+- **Isi bawaan repo tetap data owner** (owner, 2026-12-11: "data situs masih menggunakan semua data saya, tidak ada masalah"). `public/content.json` dan `scripts/demo-content.mjs` tetap berisi data M. Rio Rivalda. Tidak perlu persona netral untuk dijual; situs pembeli mendapat isi awalnya sendiri saat dipasang. Kontak pribadi owner tetap placeholder di repo (§8).
 
 ## 3. Sasaran, bukan sasaran, anti-sasaran
 
