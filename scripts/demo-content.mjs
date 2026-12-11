@@ -127,7 +127,7 @@ export const demoContent = {
         location: 'Medan Gatot Subroto branch',
         role: 'Under Outsource',
         start: '2020-03',
-        end: '2024-09',
+        end: '2024-08',
         duties: [
           'Verified, validated, and updated pension recipient data to keep their records correct.',
           'Processed pension benefit payments in line with banking regulations.',

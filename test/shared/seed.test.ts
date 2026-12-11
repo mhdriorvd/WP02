@@ -71,3 +71,10 @@ it('seed SMBC teller runs Sep 2024 to Nov 2024, three months', async () => {
   expect(formatPeriod(e.start, e.end, 'en', 'Present')).toBe('Sep 2024 – Nov 2024');
   expect(formatDuration(monthsInclusive(e.start, e.end, new Date()), 'en')).toBe('3 months');
 });
+// Koreksi owner 2026-12-11: BTPN berakhir Agustus 2024, sebulan sebelum mulai di SMBC.
+it('seed BTPN runs Mar 2020 to Aug 2024, four years six months', async () => {
+  const { formatDuration, formatPeriod, monthsInclusive } = await import('../../src/lib/timeline');
+  const e = seed.experience.entries.find((x: any) => x.id === 'btpn-back-office');
+  expect(formatPeriod(e.start, e.end, 'en', 'Present')).toBe('Mar 2020 – Aug 2024');
+  expect(formatDuration(monthsInclusive(e.start, e.end, new Date()), 'en')).toBe('4 years 6 months');
+});

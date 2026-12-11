@@ -60,7 +60,7 @@ Status: disetujui owner lewat tanya-jawab 2026-12-11, direvisi hari yang sama (u
    - Managed cash and reconciled daily transactions so that physical balances matched the system.
    - Served customers with attention to transaction quality, rapport, and professional procedure.
    - Carried out transactions in line with banking regulations, mitigating financial, operational, and reputational risk.
-3. Work · PT Bank Tabungan Pensiunan Nasional · Medan Gatot Subroto branch · Under Outsource · 2020-03 – 2024-09
+3. Work · PT Bank Tabungan Pensiunan Nasional · Medan Gatot Subroto branch · Under Outsource · 2020-03 – 2024-08
    - Verified, validated, and updated pension recipient data to keep their records correct.
    - Processed pension benefit payments in line with banking regulations.
    - Gave information and assistance to pension recipients and their families.
