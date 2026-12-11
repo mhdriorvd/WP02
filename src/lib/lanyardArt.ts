@@ -1,8 +1,8 @@
 import { photoVariantUrl } from '../../shared';
 import type { LanyardCardInfo } from './lanyard';
 
-// Gambar kartu dan tali lanyard, dilukis di kanvas 2D. Terpisah dari HeroLanyard (three.js) supaya bisa disiapkan
-// selama preloader tanpa ikut mengunduh three.js.
+// Gambar kartu dan tali lanyard, dilukis di kanvas 2D. Terpisah dari HeroLanyard (three.js) supaya bisa dilukis
+// sementara three.js masih diunduh (setelah intro, lihat HeroLanyardSlot).
 
 // Muka kartu potret Lanyard: 1,6 × 2,25 unit, dilukis 1024 px lebar (FACE_WIDTH di Lanyard.tsx).
 const FACE_W = 1024;

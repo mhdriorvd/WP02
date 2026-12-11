@@ -24,9 +24,12 @@ interface HeroLanyardSlotProps {
  * tidak pernah diunduh di HP. Kanvasnya menangkap pointer di seluruh kotaknya: kotak ini harus berhenti di atas
  * tombol dan tautan hero.
  *
- * Urutan muat: gambar kartu dan tali (kanvas 2D, murah) disiapkan selama preloader; three.js baru diunduh dan WebGL
- * dipasang setelah intro selesai. Terukur di server dev tanpa cache: mengunduh three.js selama preloader, atau saat
- * panelnya terbuka, memperlambat intro dari ±4,4 s menjadi 8–13 s.
+ * Urutan muat: semuanya menunggu intro selesai. Setelah itu gambar kartu dan tali (kanvas 2D) dilukis sementara
+ * three.js diunduh, lalu WebGL dipasang. Terukur 2026-12-11:
+ * - mengunduh three.js selama preloader, atau saat panelnya terbuka, memperlambat intro dari ±4,4 s menjadi 8–13 s
+ *   (server dev tanpa cache);
+ * - melukis kartu selama preloader menambah long task ±160–200 ms di detik ke-0,7, sehingga TBT Lighthouse desktop
+ *   naik dari 15 ke 119 ms dan skornya 96–99, bukan 100 (bundle produksi, tanpa GPU).
  */
 export function HeroLanyardSlot({ card, introEnabled, imageBaseUrl, brand, className, ref }: HeroLanyardSlotProps) {
   const wide = useMediaQuery(LANYARD_QUERY);
@@ -38,7 +41,7 @@ export function HeroLanyardSlot({ card, introEnabled, imageBaseUrl, brand, class
   const role = card?.role ?? '';
 
   useEffect(() => {
-    if (!active || !photo) return;
+    if (!active || !photo || !introOver) return;
     let alive = true;
     let made: LanyardArt | null = null;
     void composeLanyardArt({ photo, name, role }, imageBaseUrl, brand).then((result) => {
@@ -50,7 +53,7 @@ export function HeroLanyardSlot({ card, introEnabled, imageBaseUrl, brand, class
       alive = false;
       if (made) releaseLanyardArt(made);
     };
-  }, [active, photo, name, role, imageBaseUrl, brand]);
+  }, [active, introOver, photo, name, role, imageBaseUrl, brand]);
 
   useEffect(() => {
     if (!active || introOver) return;
