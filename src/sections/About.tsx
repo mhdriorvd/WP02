@@ -102,7 +102,7 @@ export function About() {
         <div className={portrait ? 'lg:col-span-7' : 'lg:col-span-10'}>
           <SectionLabel id="about" label={about.label} />
           {about.heading && (
-            <RevealHeading className="type-display mt-6 text-[clamp(3rem,8vw,9rem)]">{about.heading}</RevealHeading>
+            <RevealHeading className="type-display mt-6 text-[clamp(3rem,8vw,9rem)]" text={about.heading} />
           )}
           {/* Paragraf selebar kolom, dan statistik merentang penuh, sehingga keduanya berakhir di tepi kanan yang sama. */}
           {paragraphs.length > 0 && (

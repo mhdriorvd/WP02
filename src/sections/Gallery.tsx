@@ -4,6 +4,7 @@ import { PhotoViewer, type ViewerItem } from '../components/PhotoViewer';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import { RevealHeading } from '../components/RevealHeading';
 import { SectionLabel } from '../components/SectionLabel';
+import { plainText } from '../lib/highlight';
 import { useSite } from '../components/SiteContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { formatCounter, gallerySizes, marqueePhotos, rowCount, splitRows } from '../lib/content';
@@ -208,7 +209,7 @@ export function Gallery() {
       <div className="grid gap-6 px-4 sm:px-8 lg:grid-cols-12 lg:items-end lg:gap-8">
         <div className="lg:col-span-7">
           <SectionLabel id="gallery" label={gallery.label} />
-          {gallery.heading && <RevealHeading className="type-display mt-6 text-[clamp(3rem,7vw,8rem)]">{gallery.heading}</RevealHeading>}
+          {gallery.heading && <RevealHeading className="type-display mt-6 text-[clamp(3rem,7vw,8rem)]" text={gallery.heading} />}
         </div>
         {(gallery.intro || marquee) && (
           <div className="flex flex-col items-start gap-6 lg:col-span-4 lg:col-start-9">
@@ -279,7 +280,7 @@ export function Gallery() {
         open={openAt !== null}
         items={items}
         startIndex={openAt ?? 0}
-        title={gallery.heading || text.nav.gallery}
+        title={plainText(gallery.heading) || text.nav.gallery}
         onClose={close}
       />
     </section>

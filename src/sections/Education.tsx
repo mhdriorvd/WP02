@@ -21,7 +21,7 @@ export function Education() {
     <section id="education" className="bg-bg-2 px-4 pt-24 pb-28 sm:px-8 lg:pt-36 lg:pb-40">
       <SectionLabel id="education" label={education.label} />
       {education.heading && (
-        <RevealHeading className="type-display mt-6 text-[clamp(2.5rem,6vw,6rem)]">{education.heading}</RevealHeading>
+        <RevealHeading className="type-display mt-6 text-[clamp(2.5rem,6vw,6rem)]" text={education.heading} />
       )}
       <ol className="mt-12 grid gap-6 md:grid-cols-2 lg:mt-16">
         {entries.map((entry, i) => {

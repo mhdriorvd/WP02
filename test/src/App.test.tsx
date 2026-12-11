@@ -281,3 +281,22 @@ describe('Contact', () => {
     expect(decodeURIComponent(url.split('text=')[1])).not.toContain('Tanggal:');
   });
 });
+
+describe('accent words in headings', () => {
+  it('shows the marked phrase in the accent colour without the asterisks', () => {
+    const content = templateContent();
+    content.about.heading = 'High-integrity *professional*';
+    content.contact.heading = 'Open to *Full-Stack* roles';
+    render(<App initialContent={content} />);
+    const about = document.querySelector('#about h2')!;
+    expect(about.textContent).toBe('High-integrity professional');
+    expect(about.querySelector('.text-accent')?.textContent).toBe('professional');
+    const contact = document.querySelector('#contact h2')!;
+    expect(contact.textContent).toBe('Open to Full-Stack roles');
+    expect(contact.querySelector('.text-accent')?.textContent).toBe('Full-Stack');
+    // Salinan garis memakai potongan yang sama (baris pecah sama) tetapi tanpa warna isi.
+    const outline = document.querySelector('#contact [aria-hidden="true"].type-outline')!;
+    expect(outline.textContent).toBe('Open to Full-Stack roles');
+    expect(outline.querySelector('.text-accent')).toBeNull();
+  });
+});

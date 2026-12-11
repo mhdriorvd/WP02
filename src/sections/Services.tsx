@@ -50,7 +50,7 @@ export function Services() {
         <div className="lg:col-span-5">
           <SectionLabel id="services" label={services.label} />
           {services.heading && (
-            <RevealHeading className="type-display mt-6 text-[clamp(3rem,6vw,7rem)]">{services.heading}</RevealHeading>
+            <RevealHeading className="type-display mt-6 text-[clamp(3rem,6vw,7rem)]" text={services.heading} />
           )}
           {services.intro && <p className="mt-6 max-w-[46ch] text-muted">{services.intro}</p>}
         </div>

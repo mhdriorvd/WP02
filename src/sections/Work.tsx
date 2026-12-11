@@ -325,7 +325,7 @@ export function Work() {
       <div className="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-8">
         <div className="lg:col-span-8">
           <SectionLabel id="work" label={work.label} />
-          {work.heading && <RevealHeading className="type-display mt-6 text-[clamp(3rem,7vw,8rem)]">{work.heading}</RevealHeading>}
+          {work.heading && <RevealHeading className="type-display mt-6 text-[clamp(3rem,7vw,8rem)]" text={work.heading} />}
         </div>
         {work.intro && <p className="max-w-[46ch] text-muted lg:col-span-4">{work.intro}</p>}
       </div>

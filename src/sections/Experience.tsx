@@ -126,7 +126,7 @@ export function Experience() {
         <div className="lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
           <SectionLabel id="experience" label={experience.label} />
           {experience.heading && (
-            <RevealHeading className="type-display mt-6 text-[clamp(2.5rem,6vw,6rem)]">{experience.heading}</RevealHeading>
+            <RevealHeading className="type-display mt-6 text-[clamp(2.5rem,6vw,6rem)]" text={experience.heading} />
           )}
           {showFilter(experience.entries) && (
             <div role="group" aria-label={text.filterExperience} className="mt-8 flex flex-wrap gap-2">

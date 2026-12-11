@@ -42,7 +42,7 @@
   "about": {
     "visible": true,
     "label": "About",
-    "heading": "High-integrity professional",
+    "heading": "High-integrity *professional*",
     "paragraphs": [
       "I started in March 2020 as Back Office Support at Bank BTPN in Medan, verifying pensioner data and processing pension payments. After a period as a teller at Bank SMBC Indonesia, I worked as IT Support at BRI Gunungsitoli branch from December 2024 to March 2026. There I installed and repaired hardware, software, ATMs, CRMs, and EDC machines and supported branch staff.",
       "My technical skills span IT infrastructure and software engineering, covering LAN, SD-WAN, and VSAT networks, troubleshooting PCs, CCTV, ATMs, CRMs, EDC machines, and Banking Apps, alongside full-stack web development with React, JavaScript/Node.js, PostgreSQL, REST APIs, Git/GitHub, and modern cloud hosting."
@@ -78,7 +78,7 @@
   "experience": {
     "visible": true,
     "label": "Experience",
-    "heading": "Six years in banking and IT support",
+    "heading": "Six years in banking and *IT support*",
     "entries": [
       {
         "id": "berca-it-support",
@@ -184,7 +184,7 @@
   "education": {
     "visible": true,
     "label": "Education",
-    "heading": "Informatics engineering",
+    "heading": "Informatics *engineering*",
     "entries": [
       {
         "id": "potensi-utama",
@@ -217,7 +217,7 @@
   "work": {
     "visible": true,
     "label": "Skills",
-    "heading": "Projects and skills",
+    "heading": "Projects and *skills*",
     "intro": "Each card holds photos from one area of my work. Open a card to see its photos at full size.",
     "series": [
       {
@@ -468,7 +468,7 @@
   "gallery": {
     "visible": true,
     "label": "Gallery",
-    "heading": "Documentation from my work",
+    "heading": "Documentation from *my work*",
     "intro": "Click or tap a photo to see it at full size.",
     "rows": 3,
     "speed": "slow"
@@ -530,7 +530,7 @@
   "contact": {
     "visible": true,
     "label": "Contact",
-    "heading": "Open to IT Support & Full-Stack Developer",
+    "heading": "Open to IT Support & *Full-Stack Developer*",
     "intro": "I am based in Medan. For interviews or questions about my experience, message me on WhatsApp.",
     "availability": "Open to new roles",
     "email": "",

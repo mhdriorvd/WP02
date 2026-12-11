@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { IconWhatsApp } from '../components/Icons';
 import { QuickForm } from '../components/QuickForm';
+import { Highlight } from '../components/Highlight';
 import { SectionLabel } from '../components/SectionLabel';
 import { useSite } from '../components/SiteContext';
 import { contactActions } from '../lib/content';
@@ -121,10 +122,10 @@ export function Contact() {
         // Salinan garis hanya tampil dengan gerak (dipasang oleh fillHeading); tanpa gerak judul asli langsung penuh.
         <div className="relative mt-6">
           <p ref={outlineRef} aria-hidden="true" className="type-display type-outline absolute inset-0 hidden text-[clamp(3rem,10vw,11rem)]">
-            {contact.heading}
+            <Highlight text={contact.heading} accent={false} />
           </p>
           <h2 ref={headingRef} className="type-display relative text-[clamp(3rem,10vw,11rem)]">
-            {contact.heading}
+            <Highlight text={contact.heading} />
           </h2>
         </div>
       )}

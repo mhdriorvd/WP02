@@ -39,7 +39,7 @@ Status: disetujui owner lewat tanya-jawab 2026-12-11, direvisi hari yang sama (u
 
 ## Isi seed (terjemahan CV)
 
-**Experience**, label `Experience`, judul `Six years in banking and IT support`.
+**Experience**, label `Experience`, judul `Six years in banking and *IT support*`.
 
 0. Work · PT Berca Kawan Sejati · North Sumatra area · IT Support Area · 2026-10 – (berjalan)
    - Install, maintain, and troubleshoot client IT hardware and software across the North Sumatra area.
@@ -72,7 +72,7 @@ Status: disetujui owner lewat tanya-jawab 2026-12-11, direvisi hari yang sama (u
 Catatan untuk owner: butir proyek Nias (entri 1, butir 2) di CV tertulis di bagian "Project", bukan di bawah peran IT
 Support. Ditaruh di peran itu karena Gunungsitoli ada di Kepulauan Nias dan waktunya sama. Hapus bila keliru.
 
-**Education**, label `Education`, judul `Informatics engineering`.
+**Education**, label `Education`, judul `Informatics *engineering*`.
 
 1. Universitas Potensi Utama · Medan · Bachelor's degree in Informatics · 2019-09 – 2023-10
    - pencapaian: `GPA 3.70 / 4.00, cum laude`

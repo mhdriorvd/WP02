@@ -1,7 +1,8 @@
 // Sumber seed: objek konten tanpa `photos` (daftar foto dibuat make-demo.mjs dari file yang dirender).
 // Semua teks disalin apa adanya dari docs/superpowers/specs/2026-12-09-wp02-demo-copy.md (disetujui owner).
-// Jangan ubah teks di sini tanpa memperbarui dokumen itu. Persona: M. Rio Rivalda, portofolio untuk HRD dalam
-// bahasa Inggris (data dari CV owner, 2026-12-11). Tidak ada fakta di luar CV.
+// Jangan ubah teks di sini tanpa memperbarui dokumen itu. `*frasa*` di judul = frasa berwarna aksen (oranye).
+// Persona: M. Rio Rivalda, portofolio untuk HRD dalam bahasa Inggris (data dari CV owner, 2026-12-11). Tidak ada
+// fakta di luar CV.
 // Nomor WhatsApp dan email asli sengaja tidak di-commit (repo publik): nomor di bawah adalah placeholder.
 // Id seri dan foto (se-wedding, ph-demo-w01, …) adalah sisa persona lama dan tidak tampil; dipertahankan agar
 // nama file placeholder dan id di R2 tidak berubah.
@@ -40,7 +41,7 @@ export const demoContent = {
   about: {
     visible: true,
     label: 'About',
-    heading: 'High-integrity professional',
+    heading: 'High-integrity *professional*',
     paragraphs: [
       "I started in March 2020 as Back Office Support at Bank BTPN in Medan, verifying pensioner data and processing pension payments. After a period as a teller at Bank SMBC Indonesia, I worked as IT Support at BRI Gunungsitoli branch from December 2024 to March 2026. There I installed and repaired hardware, software, ATMs, CRMs, and EDC machines and supported branch staff.",
       "My technical skills span IT infrastructure and software engineering, covering LAN, SD-WAN, and VSAT networks, troubleshooting PCs, CCTV, ATMs, CRMs, EDC machines, and Banking Apps, alongside full-stack web development with React, JavaScript/Node.js, PostgreSQL, REST APIs, Git/GitHub, and modern cloud hosting.",
@@ -57,7 +58,7 @@ export const demoContent = {
   experience: {
     visible: true,
     label: 'Experience',
-    heading: 'Six years in banking and IT support',
+    heading: 'Six years in banking and *IT support*',
     // Urutan tampil dihitung dari tanggal (yang berjalan dulu), bukan dari urutan di sini.
     // logoPhotoId diisi make-demo.mjs bila demo-source/logo-<id>.<ext> ada.
     entries: [
@@ -166,7 +167,7 @@ export const demoContent = {
   education: {
     visible: true,
     label: 'Education',
-    heading: 'Informatics engineering',
+    heading: 'Informatics *engineering*',
     entries: [
       {
         id: 'potensi-utama',
@@ -196,7 +197,7 @@ export const demoContent = {
     visible: true,
     // "Skills" atas keputusan owner 2026-12-11; menu ikut label ini.
     label: 'Skills',
-    heading: 'Projects and skills',
+    heading: 'Projects and *skills*',
     intro: 'Each card holds photos from one area of my work. Open a card to see its photos at full size.',
     // coverPhotoId '' = foto pertama seri. Panjang teks kartu sengaja setara versi sebelumnya (judul pendek, meta
     // kosong, deskripsi ±115 karakter, tiap kata judul maks 8 huruf): lebar kartu mengikuti kata terpanjangnya, dan
@@ -239,7 +240,7 @@ export const demoContent = {
   gallery: {
     visible: true,
     label: 'Gallery',
-    heading: 'Documentation from my work',
+    heading: 'Documentation from *my work*',
     intro: 'Click or tap a photo to see it at full size.',
     rows: 3,
     speed: 'slow',
@@ -288,7 +289,7 @@ export const demoContent = {
   contact: {
     visible: true,
     label: 'Contact',
-    heading: 'Open to IT Support & Full-Stack Developer',
+    heading: 'Open to IT Support & *Full-Stack Developer*',
     intro: 'I am based in Medan. For interviews or questions about my experience, message me on WhatsApp.',
     availability: 'Open to new roles',
     // Placeholder (repo publik): email dan nomor WhatsApp asli diisi owner saat deploy atau lewat CMS.
