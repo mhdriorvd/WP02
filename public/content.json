@@ -24,10 +24,10 @@
   },
   "hero": {
     "photoId": "ph-demo-hero01",
-    "eyebrow": "IT Support & web programmer, Medan",
+    "eyebrow": "Medan, Indonesia • Open for Remote Work",
     "nameLine1": "M. Rio",
     "nameLine2": "Rivalda",
-    "tagline": "Professional IT Support and Full-Stack Developer with 6 years in the banking industry",
+    "tagline": "Professional IT Support and Full-Stack Developer\nwith 6 years in the banking industry",
     "primaryCta": {
       "label": "See my work",
       "target": "work"
@@ -142,12 +142,12 @@
       "variants": {
         "sm": 384,
         "md": 960,
-        "lg": 1920
+        "lg": 1120
       },
-      "w": 1920,
-      "h": 2400,
-      "color": "#2F2A25",
-      "alt": "Placeholder portrait photo",
+      "w": 1120,
+      "h": 1400,
+      "color": "#282828",
+      "alt": "Portrait of M. Rio Rivalda",
       "caption": "",
       "seriesId": null,
       "inMarquee": false,
@@ -614,7 +614,7 @@
   "gallery": {
     "visible": true,
     "label": "Gallery",
-    "heading": "Photos from my work",
+    "heading": "Documentation from my work",
     "intro": "Click or tap a photo to see it at full size.",
     "rows": 3,
     "speed": "slow"

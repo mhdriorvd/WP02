@@ -114,6 +114,8 @@ function photoSpecs() {
       label: 'DEMO · ABOUT',
       frame: '01',
       alt: 'Placeholder portrait photo',
+      // Alt bila `demo-source/about.jpg` (foto asli owner) yang dipakai.
+      sourceAlt: `Portrait of ${demoContent.meta.fullName}`,
     },
   ];
   for (let n = 1; n <= FRAMES_PER_SERIES; n++) {
@@ -192,7 +194,7 @@ async function renderSource(spec, file) {
   }
   const { dominant } = await sharp(file).stats();
   return {
-    photo: photoRecord(spec, widths, lg, toHex(dominant)),
+    photo: photoRecord({ ...spec, alt: spec.sourceAlt ?? spec.alt }, widths, lg, toHex(dominant)),
     bytes,
     small: Math.max(width, height) < FULL_LONG_SIDE,
     heavy: lg.size > LG_MAX_BYTES,

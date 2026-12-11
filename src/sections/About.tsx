@@ -104,8 +104,9 @@ export function About() {
           {about.heading && (
             <RevealHeading className="type-display mt-6 text-[clamp(3rem,8vw,9rem)]">{about.heading}</RevealHeading>
           )}
+          {/* Paragraf selebar kolom, dan statistik merentang penuh, sehingga keduanya berakhir di tepi kanan yang sama. */}
           {paragraphs.length > 0 && (
-            <div className="mt-10 max-w-[62ch] space-y-5 text-muted lg:mt-12">
+            <div className="mt-10 space-y-5 text-muted lg:mt-12">
               {paragraphs.map((p, i) => (
                 <p key={i} className={i === 0 ? 'text-text text-lg' : undefined}>
                   {p}
@@ -115,7 +116,7 @@ export function About() {
           )}
 
           {about.stats.length > 0 && (
-            <ul ref={statsRef} className="mt-14 grid grid-cols-2 gap-x-6 gap-y-10 border-t border-line pt-8 sm:flex sm:flex-wrap sm:gap-x-14 lg:mt-20">
+            <ul ref={statsRef} className="mt-14 grid grid-cols-2 gap-x-6 gap-y-10 border-t border-line pt-8 sm:flex sm:flex-wrap sm:justify-between sm:gap-x-14 lg:mt-20">
               {about.stats.map((stat) => {
                 const value = formatStat(stat, meta.lang);
                 return (

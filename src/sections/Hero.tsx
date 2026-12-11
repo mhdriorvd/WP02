@@ -200,7 +200,7 @@ export function Hero() {
         </h1>
 
         <div ref={bodyRef} className="mt-6 flex flex-col gap-6 lg:mt-8 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
-          {hero.tagline && <p className="max-w-[46ch] text-base lg:text-lg">{hero.tagline}</p>}
+          {hero.tagline && <p className="max-w-[46ch] text-base whitespace-pre-line lg:text-lg">{hero.tagline}</p>}
           {(primary || secondary || cvUrl) && (
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               {primary && (

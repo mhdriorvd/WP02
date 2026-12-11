@@ -36,6 +36,30 @@ test.describe('layout', () => {
     for (const line of lines) expect(line.scroll).toBeLessThanOrEqual(line.client);
   });
 
+  test('a line break in the hero tagline shows as a new line', async ({ page }) => {
+    const c = templateContent();
+    c.hero.tagline = 'First line\nSecond line';
+    await open(page, 1440, c);
+    const box = await page.locator('#home p', { hasText: 'First line' }).evaluate((el) => ({
+      height: el.getBoundingClientRect().height,
+      line: parseFloat(getComputedStyle(el).lineHeight),
+    }));
+    expect(Math.round(box.height / box.line)).toBe(2);
+  });
+
+  for (const width of [1280, 1440]) {
+    test(`the About text ends at the same right edge as the rightmost stat at ${width}px`, async ({ page }) => {
+      await open(page, width);
+      const edges = await page.locator('#about').evaluate((about) => {
+        const text = about.querySelector('p')!.parentElement!.getBoundingClientRect();
+        const stats = [...about.querySelectorAll('[data-stat-value]')].map((s) => s.closest('li')!.getBoundingClientRect());
+        // Bila statistik turun ke baris kedua, ujung baris pertama tetap menjadi tepi kanannya.
+        return { text: text.right, last: Math.max(...stats.map((s) => s.right)) };
+      });
+      expect(Math.abs(edges.text - edges.last)).toBeLessThanOrEqual(2);
+    });
+  }
+
   test('minimal content shows only the hero, contact and footer', async ({ page }) => {
     await open(page, 1440, minContent());
     // Bukan `main > section`: di desktop penuh hero dibungkus pin-spacer ScrollTrigger.

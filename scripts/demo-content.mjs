@@ -28,11 +28,11 @@ export const demoContent = {
   intro: { enabled: true },
   hero: {
     photoId: 'ph-demo-hero01',
-    eyebrow: 'IT Support & web programmer, Medan',
+    eyebrow: 'Medan, Indonesia • Open for Remote Work',
     // Huruf kapital lewat CSS, bukan di data, agar pembaca layar tidak mengejanya huruf per huruf.
     nameLine1: 'M. Rio',
     nameLine2: 'Rivalda',
-    tagline: 'Professional IT Support and Full-Stack Developer with 6 years in the banking industry',
+    tagline: 'Professional IT Support and Full-Stack Developer\nwith 6 years in the banking industry',
     primaryCta: { label: 'See my work', target: 'work' },
     secondaryCta: { label: 'Contact me', target: 'contact', visible: true },
     cornerLabel: '',
@@ -101,7 +101,7 @@ export const demoContent = {
   gallery: {
     visible: true,
     label: 'Gallery',
-    heading: 'Photos from my work',
+    heading: 'Documentation from my work',
     intro: 'Click or tap a photo to see it at full size.',
     rows: 3,
     speed: 'slow',
