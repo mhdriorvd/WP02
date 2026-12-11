@@ -14,6 +14,9 @@ const external = { target: '_blank', rel: 'noopener noreferrer' } as const;
 /** Efek E: baris judul asli memudar masuk bergiliran di atas salinan garisnya, mengikuti scroll. Hanya opacity. */
 function fillHeading(heading: HTMLElement, outline: HTMLElement) {
   gsap.set(outline, { display: 'block' });
+  // Salinan garis dipecah dengan cara yang sama: SplitText tidak memutus kata di tanda hubung ("Full-Stack"),
+  // sedangkan teks biasa bisa, sehingga tanpa ini baris salinan dan baris judul bisa berbeda.
+  SplitText.create(outline, { type: 'lines', aria: 'none', autoSplit: true });
   SplitText.create(heading, {
     type: 'lines',
     aria: 'auto',

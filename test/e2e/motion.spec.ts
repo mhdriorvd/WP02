@@ -482,6 +482,38 @@ test.describe('contact', () => {
     expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
   });
 
+  for (const width of [390, 1440]) {
+    test(`the outline breaks into the same lines as the heading, even with a hyphenated word, at ${width} px`, async ({ page }) => {
+      const c = templateContent();
+      c.contact.heading = 'Open to IT Support & Full-Stack Developer';
+      await openPage(page, width, c);
+      await expect(page.locator('#contact [aria-hidden="true"].type-outline')).toBeVisible();
+      await headingAt(page, 0.35);
+      // Teks per baris tampilan: karakter dikelompokkan menurut posisi vertikalnya.
+      const visualLines = (selector: string) =>
+        page.locator(selector).evaluate((root) => {
+          const rows = new Map<number, string>();
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = node.textContent ?? '';
+            for (let i = 0; i < text.length; i++) {
+              const range = document.createRange();
+              range.setStart(node, i);
+              range.setEnd(node, i + 1);
+              const rect = range.getBoundingClientRect();
+              if (rect.width === 0) continue;
+              const top = Math.round(rect.top / 10);
+              rows.set(top, (rows.get(top) ?? '') + text[i]);
+            }
+          }
+          return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, t]) => t.trim()).filter(Boolean);
+        });
+      const heading = await visualLines('#contact h2');
+      expect(heading.length).toBeGreaterThan(1);
+      expect(await visualLines('#contact .type-outline')).toEqual(heading);
+    });
+  }
+
   test('on a tall screen the heading is fully filled at the bottom of the page', async ({ page }) => {
     // Di 2560×1440 posisi "top 35%" berada di luar scroll maksimum; tanpa clamp() judul tertinggal setengah garis.
     await openPage(page, 2560);

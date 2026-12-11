@@ -32,7 +32,7 @@ export const demoContent = {
     // Huruf kapital lewat CSS, bukan di data, agar pembaca layar tidak mengejanya huruf per huruf.
     nameLine1: 'M. Rio',
     nameLine2: 'Rivalda',
-    tagline: 'Professional IT Support and Full-Stack Developer',
+    tagline: 'Professional IT Support and Full-Stack Developer with 6 years in the banking industry',
     primaryCta: { label: 'See my work', target: 'work' },
     secondaryCta: { label: 'Contact me', target: 'contact', visible: true },
     cornerLabel: '',
@@ -40,7 +40,7 @@ export const demoContent = {
   about: {
     visible: true,
     label: 'About',
-    heading: 'High-integrity professional with 6 years in the banking industry',
+    heading: 'High-integrity professional',
     paragraphs: [
       "I started in March 2020 as Back Office Support at Bank BTPN in Medan, verifying pensioner data and processing pension payments. After a period as a teller at Bank SMBC Indonesia, I worked as IT Support at BRI Gunungsitoli branch from December 2024 to March 2026. There I installed and repaired hardware, software, ATMs, CRMs, and EDC machines and supported branch staff.",
       "My technical skills span IT infrastructure and software engineering, covering LAN, SD-WAN, and VSAT networks, troubleshooting PCs, CCTV, ATMs, CRMs, EDC machines, and Banking Apps, alongside full-stack web development with React, JavaScript/Node.js, PostgreSQL, REST APIs, Git/GitHub, and modern cloud hosting.",
@@ -150,7 +150,7 @@ export const demoContent = {
   contact: {
     visible: true,
     label: 'Contact',
-    heading: 'Open to IT Support and web programming roles',
+    heading: 'Open to IT Support & Full-Stack Developer',
     intro: 'I am based in Medan. For interviews or questions about my experience, message me on WhatsApp.',
     availability: 'Open to new roles',
     // Placeholder (repo publik): email dan nomor WhatsApp asli diisi owner saat deploy atau lewat CMS.
