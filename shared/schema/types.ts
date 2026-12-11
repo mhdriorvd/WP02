@@ -160,6 +160,8 @@ export interface PortfolioContent {
     linkedinUrl: string;
     /** Situs pribadi atau tautan lain milik owner, tampil dengan label Website. */
     websiteUrl: string;
+    /** Teks di baris Website pada Kontak selama `websiteUrl` kosong (bukan tautan). `''` berarti baris tidak tampil. */
+    websitePendingText: string;
     tiktokUrl: string;
     youtubeUrl: string;
     location: string;

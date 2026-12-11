@@ -42,8 +42,8 @@ it('migrates v1 content to a valid v2 with experience and education hidden', () 
   void experience; void education;
   const { brand, contactButton, adminLinkLabel, ...meta } = rest.meta;
   const { socials, ...hero } = rest.hero;
-  const { linkedinUrl, websiteUrl, ...contact } = rest.contact;
-  void brand; void contactButton; void adminLinkLabel; void socials; void linkedinUrl; void websiteUrl;
+  const { linkedinUrl, websiteUrl, websitePendingText, ...contact } = rest.contact;
+  void brand; void contactButton; void adminLinkLabel; void socials; void linkedinUrl; void websiteUrl; void websitePendingText;
   const migrated = migrateContent({ ...rest, meta, hero, contact, schemaVersion: 1 });
   expect(migrated.ok).toBe(true);
   const result = validateContent(migrated.ok ? migrated.content : null);
@@ -59,4 +59,5 @@ it('migrates v1 content to a valid v2 with experience and education hidden', () 
   expect(result.content.hero.socials).toBe(false);
   expect(result.content.contact.linkedinUrl).toBe('');
   expect(result.content.contact.websiteUrl).toBe('');
+  expect(result.content.contact.websitePendingText).toBe('');
 });

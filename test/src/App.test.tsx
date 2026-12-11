@@ -246,6 +246,42 @@ describe('Contact', () => {
     expect(contact(container).querySelector('a[href^="mailto:"]')).toBeNull();
   });
 
+  // Permintaan owner 2026-12-11: kanal Kontak seragam dan kecil; CV diganti Website (teks dulu, link menyusul).
+  it('lists every channel the same way, with Website as plain text until its link is filled', () => {
+    const { container } = render(<App initialContent={templateContent()} />);
+    const items = [...contact(container).querySelectorAll('[data-channel]')];
+    expect(items.map((li) => li.querySelector('p')!.textContent)).toEqual(['Instagram', 'LinkedIn', text.website]);
+    const values = items.map((li) => li.querySelector('[data-channel-value]')!);
+    expect(values.map((v) => v.textContent)).toEqual(['@mhdriorvd', 'mhdriorivalda', 'Coming soon']);
+    expect(values.map((v) => v.getAttribute('href'))).toEqual(['https://www.instagram.com/mhdriorvd/', 'https://id.linkedin.com/in/mhdriorivalda', null]);
+    expect(values[2].tagName).toBe('SPAN');
+    // Ukuran sama untuk semua nilai, dan kecil (bukan teks raksasa).
+    const sizes = new Set(values.map((v) => v.className.split(' ').filter((c) => /^(lg:)?text-(lg|xl|base|sm|\[)/.test(c)).join(' ')));
+    expect(sizes.size).toBe(1);
+    expect([...sizes][0]).not.toMatch(/clamp/);
+    // CV sudah dibuka tombol CV ATS di hero, jadi tidak diulang di Kontak.
+    expect(contact(container).textContent).not.toContain(text.downloadCv);
+  });
+
+  it('turns the Website text into a link once the URL is filled', () => {
+    const c = templateContent();
+    c.contact.websiteUrl = 'https://www.contoh.my.id/';
+    const { container } = render(<App initialContent={c} />);
+    const site = [...contact(container).querySelectorAll('[data-channel]')].find((li) => li.querySelector('p')!.textContent === text.website)!;
+    const value = site.querySelector('[data-channel-value]')!;
+    expect(value.tagName).toBe('A');
+    expect(value.getAttribute('href')).toBe('https://www.contoh.my.id/');
+    // Teks sementara hanya dipakai selama link kosong; setelah diisi yang tampil domainnya.
+    expect(value.textContent).toBe('contoh.my.id');
+  });
+
+  it('keeps a Download CV link in Contact when no hero button opens the CV', () => {
+    const c = templateContent();
+    c.hero.primaryCta = { label: 'See my work', target: 'work' };
+    const { container } = render(<App initialContent={c} />);
+    expect(within(contact(container)).getByRole('link', { name: text.downloadCv }).getAttribute('href')).toBe(c.meta.cv.url);
+  });
+
   // Permintaan owner 2026-12-11: Instagram tanpa efek magnet, rata dengan labelnya; hanya tombol WhatsApp yang bergerak.
   it('gives the magnetic pull to the WhatsApp button only', () => {
     const { container } = render(<App initialContent={templateContent()} />);

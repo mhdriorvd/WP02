@@ -13,6 +13,7 @@ import {
   resolveCta,
   rowCount,
   sectionNumber,
+  socialDisplayName,
   seriesWithPhotos,
   splitRows,
   visibleSections,
@@ -193,5 +194,21 @@ describe('formatting', () => {
     expect(msg).toContain('Nama: Dimas');
     expect(msg).toContain('Lokasi: Bandung');
     expect(msg).not.toContain('Tanggal:');
+  });
+});
+
+// Permintaan owner 2026-12-11: semua kanal di Kontak tampil sama; nilainya nama profil yang terbaca, bukan URL.
+describe('social display names', () => {
+  it('reads a short profile name from each kind of link', () => {
+    expect(socialDisplayName('linkedin', 'https://id.linkedin.com/in/mhdriorivalda')).toBe('mhdriorivalda');
+    expect(socialDisplayName('linkedin', 'https://www.linkedin.com/in/raka-demo/')).toBe('raka-demo');
+    expect(socialDisplayName('website', 'https://www.raka.my.id/portfolio')).toBe('raka.my.id');
+    expect(socialDisplayName('tiktok', 'https://www.tiktok.com/@raka.demo')).toBe('@raka.demo');
+    expect(socialDisplayName('youtube', 'https://www.youtube.com/@rakademo/videos')).toBe('@rakademo');
+  });
+  it('falls back to the service name when the link has no readable name', () => {
+    expect(socialDisplayName('linkedin', 'https://www.linkedin.com/company/')).toBe('LinkedIn');
+    expect(socialDisplayName('youtube', 'https://www.youtube.com/channel/UC123')).toBe('YouTube');
+    expect(socialDisplayName('tiktok', 'not a url')).toBe('TikTok');
   });
 });

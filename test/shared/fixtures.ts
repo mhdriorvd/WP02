@@ -165,6 +165,7 @@ export function validContent(): PortfolioContent {
       instagramUrl: 'https://instagram.com/raka.demo',
       linkedinUrl: '',
       websiteUrl: '',
+      websitePendingText: '',
       tiktokUrl: '',
       youtubeUrl: '',
       location: 'Bandung, Indonesia',

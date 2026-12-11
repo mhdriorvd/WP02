@@ -3,7 +3,7 @@ import { Highlight } from '../components/Highlight';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import { useSite } from '../components/SiteContext';
 import { useFitText } from '../hooks/useFitText';
-import { findPhoto, resolveCta, socialLinks, type ResolvedLink } from '../lib/content';
+import { findPhoto, heroOpensCv, resolveCta, socialLinks, type ResolvedLink } from '../lib/content';
 import { gsap, SplitText } from '../motion/gsap';
 import type { IntroKind } from '../motion/intro';
 import { onIntroExit, resolveIntro } from '../motion/introState';
@@ -50,8 +50,7 @@ export function Hero() {
   const primary = resolveCta(hero.primaryCta.target, content);
   const secondary = hero.secondaryCta.visible ? resolveCta(hero.secondaryCta.target, content) : null;
   // Bila salah satu tombol sudah membuka CV, tautan kecil "Unduh CV" tidak ditampilkan lagi.
-  const cvButton = hero.primaryCta.target === 'cv' || (hero.secondaryCta.visible && hero.secondaryCta.target === 'cv');
-  const cvUrl = meta.cv.visible && !cvButton ? sanitizeHttpUrl(meta.cv.url) : '';
+  const cvUrl = meta.cv.visible && !heroOpensCv(content) ? sanitizeHttpUrl(meta.cv.url) : '';
   const socials = hero.socials ? socialLinks(content, text.website) : [];
 
   useMotion(

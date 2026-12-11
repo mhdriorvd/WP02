@@ -307,9 +307,10 @@ export const demoContent = {
     whatsappMessage: 'Hi {name}, my name is … from … I would like to talk with you about the … role.',
     instagramHandle: 'mhdriorvd',
     instagramUrl: '',
-    // LinkedIn dikirim owner 2026-12-11 untuk ditampilkan; Website diisi owner nanti.
+    // LinkedIn dikirim owner 2026-12-11 untuk ditampilkan; Website diisi owner nanti (sementara teks saja).
     linkedinUrl: 'https://id.linkedin.com/in/mhdriorivalda',
     websiteUrl: '',
+    websitePendingText: 'Coming soon',
     tiktokUrl: '',
     youtubeUrl: '',
     location: 'Medan, Indonesia',

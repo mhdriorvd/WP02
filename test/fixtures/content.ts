@@ -142,6 +142,7 @@ export function maxContent(): PortfolioContent {
   c.contact.instagramUrl = '';
   c.contact.linkedinUrl = 'https://www.linkedin.com/in/contohakunpanjang';
   c.contact.websiteUrl = 'https://contoh-domain-yang-panjang.com';
+  c.contact.websitePendingText = longText(40);
   c.contact.tiktokUrl = 'https://www.tiktok.com/@contohakunpanjang';
   c.contact.youtubeUrl = 'https://www.youtube.com/@contohakunpanjang';
   c.contact.location = longText(60);
@@ -163,6 +164,7 @@ export function minContent(): PortfolioContent {
   c.contact.instagramUrl = '';
   c.contact.linkedinUrl = '';
   c.contact.websiteUrl = '';
+  c.contact.websitePendingText = '';
   c.contact.email = 'halo@contoh.com';
   // Konten minimum: tanpa link CV (seed kini berisi link CV ATS milik owner).
   c.meta.cv = { visible: false, url: '' };

@@ -146,6 +146,38 @@ export function socialLinks(content: Content, websiteLabel: string): SocialLink[
     .filter((link) => link.href !== '');
 }
 
+const SERVICE_NAMES: Record<SocialId, string> = {
+  instagram: 'Instagram',
+  linkedin: 'LinkedIn',
+  website: 'Website',
+  tiktok: 'TikTok',
+  youtube: 'YouTube',
+};
+
+/**
+ * Nama profil yang terbaca dari tautan, untuk daftar kanal di Kontak: LinkedIn `/in/<nama>` → nama, situs → domain
+ * tanpa `www.`, TikTok/YouTube → `@handle`. Tanpa nama yang terbaca → nama layanannya.
+ */
+export function socialDisplayName(id: SocialId, href: string): string {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return SERVICE_NAMES[id];
+  }
+  const parts = url.pathname.split('/').filter(Boolean);
+  if (id === 'website') return url.hostname.replace(/^www\./, '');
+  if (id === 'linkedin' && parts[0] === 'in' && parts[1]) return decodeURIComponent(parts[1]);
+  if ((id === 'tiktok' || id === 'youtube') && parts[0]?.startsWith('@') && parts[0].length > 1) return decodeURIComponent(parts[0]);
+  return SERVICE_NAMES[id];
+}
+
+/** Salah satu tombol hero yang tampil menuju CV; tautan "Unduh CV" lain tidak perlu diulang. */
+export function heroOpensCv(content: Content): boolean {
+  const { primaryCta, secondaryCta } = content.hero;
+  return primaryCta.target === 'cv' || (secondaryCta.visible && secondaryCta.target === 'cv');
+}
+
 export interface ResolvedLink {
   href: string;
   external: boolean;

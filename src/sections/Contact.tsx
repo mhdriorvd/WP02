@@ -4,7 +4,7 @@ import { QuickForm } from '../components/QuickForm';
 import { Highlight } from '../components/Highlight';
 import { SectionLabel } from '../components/SectionLabel';
 import { useSite } from '../components/SiteContext';
-import { contactActions, socialLinks } from '../lib/content';
+import { contactActions, heroOpensCv, socialDisplayName, socialLinks } from '../lib/content';
 import { gsap, SplitText } from '../motion/gsap';
 import { magneticOffset } from '../motion/magnetic';
 import { useMotion } from '../motion/useMotion';
@@ -89,15 +89,35 @@ function magnetize(section: HTMLElement) {
  * bawah. Saluran yang kosong tidak dirender, jadi tidak ada tautan kosong (Review Focus 4). Dengan gerak: efek E pada
  * judul, dan tombol WhatsApp magnetic di desktop penuh.
  */
+/** Ukuran dan gaya nilai setiap kanal di Kontak: sama untuk semua, sengaja kecil (permintaan owner). */
+const CHANNEL_VALUE = 'mt-1 inline-block text-lg font-medium leading-snug lg:text-xl';
+
 export function Contact() {
   const { content, text } = useSite();
   const { contact, meta } = content;
   const actions = contactActions(content);
   const email = actions.email ? actions.email.slice('mailto:'.length) : '';
   const handle = contact.instagramHandle.trim().replace(/^@/, '');
-  // Instagram sudah tampil besar di atas; sosmed lain (LinkedIn, Website, TikTok, YouTube) sebagai tautan kecil.
-  const others = socialLinks(content, text.website).filter((link) => link.id !== 'instagram');
-  const cvUrl = meta.cv.visible ? sanitizeHttpUrl(meta.cv.url) : '';
+  // CV yang sudah dibuka tombol hero (misalnya CV ATS) tidak diulang di sini.
+  const cvUrl = meta.cv.visible && !heroOpensCv(content) ? sanitizeHttpUrl(meta.cv.url) : '';
+  // Semua kanal tampil sama (permintaan owner): label kecil di atas satu nilai berukuran sama. Urutan: sosmed, email, CV.
+  // `href: ''` = teks saja (Website yang link-nya belum diisi), supaya tidak ada tautan mati.
+  const channels: { key: string; label: string; value: string; href: string; external: boolean }[] = socialLinks(content, text.website).map(
+    (link) => ({
+      key: link.id,
+      label: link.label,
+      value: link.id === 'instagram' && handle ? `@${handle}` : socialDisplayName(link.id, link.href),
+      href: link.href,
+      external: true,
+    }),
+  );
+  const pending = contact.websitePendingText.trim();
+  if (pending && !channels.some((channel) => channel.key === 'website')) {
+    const after = channels.findIndex((channel) => channel.key === 'tiktok' || channel.key === 'youtube');
+    channels.splice(after === -1 ? channels.length : after, 0, { key: 'website', label: text.website, value: pending, href: '', external: false });
+  }
+  if (email) channels.push({ key: 'email', label: 'Email', value: email, href: actions.email, external: false });
+  if (cvUrl) channels.push({ key: 'cv', label: 'CV', value: text.downloadCv, href: cvUrl, external: true });
   const facts = [contact.availability, contact.location].filter((f) => f.trim() !== '');
 
   const sectionRef = useRef<HTMLElement>(null);
@@ -148,52 +168,29 @@ export function Contact() {
           )}
         </div>
 
-        {(actions.instagram || email || others.length > 0 || cvUrl || (contact.quickForm && actions.whatsapp)) && (
+        {(channels.length > 0 || (contact.quickForm && actions.whatsapp)) && (
           <div className="flex min-w-0 flex-col gap-10 lg:col-span-6 lg:col-start-7">
-            {(actions.instagram || email) && (
-              <ul className="flex flex-col gap-6">
-                {actions.instagram && (
-                  <li>
-                    <p className="type-mono text-muted">Instagram</p>
-                    {/* Tanpa efek magnet (permintaan owner): handle tetap rata dengan labelnya dan tautan di bawahnya. */}
-                    <a
-                      href={actions.instagram}
-                      {...external}
-                      className="mt-1 inline-block text-[clamp(1.75rem,4vw,3.25rem)] font-medium leading-tight link-underline"
-                    >
-                      {handle ? `@${handle}` : 'Instagram'}
-                    </a>
-                  </li>
-                )}
-                {email && (
-                  <li>
-                    <p className="type-mono text-muted">Email</p>
-                    <a
-                      href={actions.email}
-                      className="mt-1 inline-block text-[clamp(1.75rem,4vw,3.25rem)] font-medium leading-tight link-underline"
-                    >
-                      {email}
-                    </a>
-                  </li>
-                )}
-              </ul>
-            )}
-            {(others.length > 0 || cvUrl) && (
-              <ul className="flex flex-wrap gap-x-6">
-                {others.map((link) => (
-                  <li key={link.id}>
-                    <a href={link.href} {...external} className="inline-flex min-h-11 items-center link-underline">
-                      {link.label}
-                    </a>
+            {channels.length > 0 && (
+              <ul className="flex flex-col gap-5">
+                {channels.map((channel) => (
+                  <li key={channel.key} data-channel>
+                    <p className="type-mono text-muted">{channel.label}</p>
+                    {channel.href ? (
+                      <a
+                        href={channel.href}
+                        {...(channel.external ? external : {})}
+                        data-channel-value
+                        className={`${CHANNEL_VALUE} link-underline`}
+                      >
+                        {channel.value}
+                      </a>
+                    ) : (
+                      <span data-channel-value className={`${CHANNEL_VALUE} text-muted`}>
+                        {channel.value}
+                      </span>
+                    )}
                   </li>
                 ))}
-                {cvUrl && (
-                  <li>
-                    <a href={cvUrl} {...external} className="inline-flex min-h-11 items-center link-underline">
-                      {text.downloadCv}
-                    </a>
-                  </li>
-                )}
               </ul>
             )}
             {contact.quickForm && actions.whatsapp && <QuickForm />}

@@ -530,8 +530,8 @@ test.describe('contact', () => {
     expect(Math.min(...lines)).toBe(1);
   });
 
-  // Permintaan owner 2026-12-11: label Instagram, handle-nya, dan baris tautan kecil rata kiri, juga saat kursor mendekat.
-  test('the Instagram handle stays aligned with its label and the small links when the pointer is near', async ({ page }) => {
+  // Permintaan owner 2026-12-11: label Instagram, handle-nya, dan kanal lain (LinkedIn) rata kiri, juga saat kursor mendekat.
+  test('the Instagram handle stays aligned with its label and the other channels when the pointer is near', async ({ page }) => {
     await openPage(page, 1440);
     const ig = page.locator('#contact a[href^="https://www.instagram.com/"]');
     await ig.scrollIntoViewIfNeeded();

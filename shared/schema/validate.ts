@@ -450,6 +450,7 @@ function readContact(value: unknown, path: string): PortfolioContent['contact'] 
     instagramUrl: f.url('instagramUrl'),
     linkedinUrl: f.url('linkedinUrl'),
     websiteUrl: f.url('websiteUrl'),
+    websitePendingText: f.text('websitePendingText', 40),
     tiktokUrl: f.url('tiktokUrl'),
     youtubeUrl: f.url('youtubeUrl'),
     location: f.text('location', 60),
