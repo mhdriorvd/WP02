@@ -87,7 +87,7 @@ function magnetize(section: HTMLElement) {
 /**
  * Puncak halaman (DESIGN §5): judul raksasa, tombol WhatsApp besar, Instagram dan email sebagai teks besar bergaris
  * bawah. Saluran yang kosong tidak dirender, jadi tidak ada tautan kosong (Review Focus 4). Dengan gerak: efek E pada
- * judul, dan WhatsApp serta Instagram magnetic di desktop penuh.
+ * judul, dan tombol WhatsApp magnetic di desktop penuh.
  */
 export function Contact() {
   const { content, text } = useSite();
@@ -155,16 +155,13 @@ export function Contact() {
                 {actions.instagram && (
                   <li>
                     <p className="type-mono text-muted">Instagram</p>
+                    {/* Tanpa efek magnet (permintaan owner): handle tetap rata dengan labelnya dan tautan di bawahnya. */}
                     <a
                       href={actions.instagram}
                       {...external}
-                      data-magnetic
-                      className="mt-1 inline-block text-[clamp(1.75rem,4vw,3.25rem)] font-medium leading-tight"
+                      className="mt-1 inline-block text-[clamp(1.75rem,4vw,3.25rem)] font-medium leading-tight link-underline"
                     >
-                      {/* Garis bawah di label: dekorasi teks tidak menurun ke inline-block yang digeser. */}
-                      <span data-magnetic-label className="inline-block link-underline">
-                        {handle ? `@${handle}` : 'Instagram'}
-                      </span>
+                      {handle ? `@${handle}` : 'Instagram'}
                     </a>
                   </li>
                 )}

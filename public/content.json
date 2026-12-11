@@ -4,13 +4,15 @@
     "lang": "en",
     "fullName": "M. Rio Rivalda",
     "brand": "Portfolio",
+    "contactButton": "HIRE ME",
     "location": "Medan, Indonesia",
     "siteTitle": "M. Rio Rivalda, IT Support and web programmer in Medan",
     "siteDescription": "Informatics graduate with over six years in Indonesian banks, including IT Support at BRI and an IT rollout across 12 BRI offices in Nias.",
     "ogPhotoId": "",
     "siteUrl": "",
     "footerText": "© {year} M. Rio Rivalda.",
-    "showFooterAdminLink": false,
+    "showFooterAdminLink": true,
+    "adminLinkLabel": "Copyright",
     "cv": {
       "visible": true,
       "url": "https://drive.google.com/file/d/1mcgu220j6xip4lsxOJXRl4wTpvYOwCEk/view?usp=sharing"

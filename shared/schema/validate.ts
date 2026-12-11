@@ -184,6 +184,7 @@ function readMeta(value: unknown, path: string): PortfolioContent['meta'] {
     lang: f.oneOf('lang', LANGS),
     fullName: f.text('fullName', 60, true),
     brand: f.text('brand', 30),
+    contactButton: f.text('contactButton', 16),
     location: f.text('location', 60),
     siteTitle: f.text('siteTitle', 70),
     siteDescription: f.text('siteDescription', 160),
@@ -191,6 +192,7 @@ function readMeta(value: unknown, path: string): PortfolioContent['meta'] {
     siteUrl: f.url('siteUrl'),
     footerText: f.text('footerText', 120),
     showFooterAdminLink: f.bool('showFooterAdminLink'),
+    adminLinkLabel: f.text('adminLinkLabel', 24),
     cv: f.sub('cv', (v, p) => {
       const c = fields(v, p);
       return { visible: c.bool('visible'), url: c.url('url') };

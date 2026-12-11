@@ -65,6 +65,14 @@ describe('validateContent (detail)', () => {
   it('accepts the CV and Instagram CTA targets', () => {
     expect(bad(c => { c.hero.primaryCta.target = 'cv'; c.hero.secondaryCta.target = 'instagram'; }).ok).toBe(true);
   });
+  it('caps the admin link label at 24 characters', () => {
+    expect(bad(c => { c.meta.adminLinkLabel = 'A'.repeat(24); }).ok).toBe(true);
+    expect(bad(c => { c.meta.adminLinkLabel = 'A'.repeat(25); })).toEqual({ ok: false, error: 'meta.adminLinkLabel: maksimal 24 karakter.' });
+  });
+  it('caps the navbar contact button at 16 characters', () => {
+    expect(bad(c => { c.meta.contactButton = 'A'.repeat(16); }).ok).toBe(true);
+    expect(bad(c => { c.meta.contactButton = 'A'.repeat(17); })).toEqual({ ok: false, error: 'meta.contactButton: maksimal 16 karakter.' });
+  });
   it('caps the navbar brand at 30 characters', () => {
     expect(bad(c => { c.meta.brand = 'A'.repeat(30); }).ok).toBe(true);
     expect(bad(c => { c.meta.brand = 'A'.repeat(31); })).toEqual({ ok: false, error: 'meta.brand: maksimal 30 karakter.' });

@@ -55,6 +55,8 @@ describe('Hero', () => {
     c.meta.cv = { visible: true, url: 'https://drive.google.com/file/d/contoh/view' };
     hero = renderHero(c);
     expect(hero.getByRole('link', { name: 'CV ATS' }).getAttribute('href')).toBe('https://drive.google.com/file/d/contoh/view');
+    // Owner sempat meminta oranye lalu membatalkannya (2026-12-11): CV ATS tetap tombol bergaris.
+    expect(hero.getByRole('link', { name: 'CV ATS' }).className).toContain('btn-line');
     // Tombol CV ATS sudah membuka CV, jadi tautan "Unduh CV" kecil tidak digandakan.
     expect(hero.queryByRole('link', { name: text.downloadCv })).toBeNull();
   });

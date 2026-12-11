@@ -8,6 +8,8 @@ export function validContent(): PortfolioContent {
       lang: 'id',
       fullName: 'Raka Pradipta',
       brand: '',
+      contactButton: '',
+      adminLinkLabel: '',
       location: 'Bandung, Indonesia',
       siteTitle: 'Raka Pradipta, Fotografer Wedding & Potret',
       siteDescription: 'Fotografer wedding dan potret di Bandung.',

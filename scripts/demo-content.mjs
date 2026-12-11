@@ -16,6 +16,7 @@ export const demoContent = {
     lang: 'en',
     fullName: 'M. Rio Rivalda',
     brand: 'Portfolio',
+    contactButton: 'HIRE ME',
     location: 'Medan, Indonesia',
     siteTitle: 'M. Rio Rivalda, IT Support and web programmer in Medan',
     siteDescription:
@@ -23,7 +24,9 @@ export const demoContent = {
     ogPhotoId: '',
     siteUrl: '',
     footerText: '© {year} M. Rio Rivalda.',
-    showFooterAdminLink: false,
+    // Tautan CMS tersamar di samping teks copyright (permintaan owner 2026-12-11).
+    showFooterAdminLink: true,
+    adminLinkLabel: 'Copyright',
     // CV ATS di Google Drive, dikirim owner 2026-12-11.
     cv: { visible: true, url: 'https://drive.google.com/file/d/1mcgu220j6xip4lsxOJXRl4wTpvYOwCEk/view?usp=sharing' },
   },

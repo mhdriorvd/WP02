@@ -530,6 +530,34 @@ test.describe('contact', () => {
     expect(Math.min(...lines)).toBe(1);
   });
 
+  // Permintaan owner 2026-12-11: label Instagram, handle-nya, dan baris tautan kecil rata kiri, juga saat kursor mendekat.
+  test('the Instagram handle stays aligned with its label and the small links when the pointer is near', async ({ page }) => {
+    await openPage(page, 1440);
+    const ig = page.locator('#contact a[href^="https://www.instagram.com/"]');
+    await ig.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    const box = (await ig.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.move(box.x - 30, box.y + box.height / 2, { steps: 4 });
+    await page.waitForTimeout(500);
+    const edges = await page.locator('#contact').evaluate((section) => {
+      const link = section.querySelector('a[href^="https://www.instagram.com/"]')!;
+      const label = link.previousElementSibling!;
+      const text = document.createRange();
+      text.selectNodeContents(link);
+      const small = section.querySelector('a[href*="linkedin.com"]')!;
+      return {
+        label: label.getBoundingClientRect().left,
+        handle: text.getBoundingClientRect().left,
+        small: small.getBoundingClientRect().left,
+        transform: getComputedStyle(link).transform,
+      };
+    });
+    expect(edges.transform).toBe('none');
+    expect(Math.abs(edges.handle - edges.label)).toBeLessThanOrEqual(1);
+    expect(Math.abs(edges.small - edges.label)).toBeLessThanOrEqual(1);
+  });
+
   test('the WhatsApp button leans toward a nearby pointer but not toward keyboard focus', async ({ page }) => {
     await openPage(page, 1440);
     const button = page.locator('#contact [data-magnetic]').first();

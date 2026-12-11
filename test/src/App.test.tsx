@@ -246,6 +246,14 @@ describe('Contact', () => {
     expect(contact(container).querySelector('a[href^="mailto:"]')).toBeNull();
   });
 
+  // Permintaan owner 2026-12-11: Instagram tanpa efek magnet, rata dengan labelnya; hanya tombol WhatsApp yang bergerak.
+  it('gives the magnetic pull to the WhatsApp button only', () => {
+    const { container } = render(<App initialContent={templateContent()} />);
+    const magnetic = [...contact(container).querySelectorAll('[data-magnetic]')];
+    expect(magnetic.map((el) => el.getAttribute('href'))).toEqual([expect.stringMatching(/^https:\/\/wa\.me\//)]);
+    expect(contact(container).querySelector('a[href^="https://www.instagram.com/"] [data-magnetic-label]')).toBeNull();
+  });
+
   it('falls back to email when there is no WhatsApp number', () => {
     const { container } = render(<App initialContent={minContent()} />);
     expect(contact(container).querySelector('a[href="mailto:halo@contoh.com"]')).not.toBeNull();

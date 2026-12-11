@@ -26,7 +26,7 @@ export const MIGRATIONS: Record<number, Migration> = {
   // daftar sosmed di hero mati, LinkedIn dan Website kosong. Tampilan konten lama tidak berubah.
   1: (c) => ({
     ...c,
-    meta: withFields(c.meta, { brand: '' }),
+    meta: withFields(c.meta, { brand: '', contactButton: '', adminLinkLabel: '' }),
     hero: withFields(c.hero, { socials: false }),
     contact: withFields(c.contact, { linkedinUrl: '', websiteUrl: '' }),
     experience: emptyTimeline(),

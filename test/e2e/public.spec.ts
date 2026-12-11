@@ -71,7 +71,7 @@ test.describe('layout', () => {
     );
     for (const [label, count] of lines) expect(count, `${label} satu baris`).toBe(1);
     const last = await nav.getByRole('link').last().boundingBox();
-    const button = await page.getByRole('banner').getByRole('link', { name: text.contactButton }).boundingBox();
+    const button = await page.getByRole('banner').locator('a.btn-accent').boundingBox();
     expect(last!.x + last!.width).toBeLessThanOrEqual(button!.x);
   });
 

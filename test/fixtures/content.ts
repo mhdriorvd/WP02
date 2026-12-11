@@ -49,6 +49,8 @@ export function maxContent(): PortfolioContent {
   c.hero.primaryCta.label = longText(24);
   // Tombol pertama seed membuka CV (link CV sudah diisi di atas), jadi label terpanjang ikut diuji.
   c.meta.brand = longText(30);
+  c.meta.contactButton = longText(16);
+  c.meta.adminLinkLabel = longText(24);
   c.hero.secondaryCta.label = longText(24);
   c.about.label = longText(24);
   c.about.heading = longText(70);

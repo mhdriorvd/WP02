@@ -89,6 +89,8 @@ export interface PortfolioContent {
     fullName: string;
     /** Tulisan logo di navbar dan menu HP. `''` berarti pakai `fullName`. Judul tab dan SEO tetap memakai `fullName`. */
     brand: string;
+    /** Tulisan tombol oranye di navbar. `''` berarti teks UI ("Hubungi"/"Contact"). */
+    contactButton: string;
     location: string;
     siteTitle: string;
     siteDescription: string;
@@ -97,6 +99,8 @@ export interface PortfolioContent {
     siteUrl: string;
     footerText: string;
     showFooterAdminLink: boolean;
+    /** Tulisan tautan ke /admin di samping teks footer. `''` berarti teks UI ("Admin"). */
+    adminLinkLabel: string;
     /** Default sementara untuk PRD §14 Q17. */
     cv: { visible: boolean; url: string };
   };

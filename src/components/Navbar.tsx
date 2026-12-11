@@ -210,7 +210,7 @@ export function Navbar() {
             {...(contact.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             className="btn-accent shrink-0 px-3 py-2 sm:px-5"
           >
-            {text.contactButton}
+            {content.meta.contactButton.trim() || text.contactButton}
           </a>
         )}
         {items.length > 0 && (

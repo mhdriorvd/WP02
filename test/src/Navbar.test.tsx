@@ -47,6 +47,17 @@ describe('Navbar', () => {
     scrollTo(0);
   });
 
+  // Permintaan owner 2026-12-11: tombol oranye navbar bertuliskan HIRE ME; kosong = teks UI ("Hubungi"/"Contact").
+  it('labels the navbar contact button from content, falling back to the UI text', () => {
+    const c = templateContent();
+    renderChrome(c);
+    expect(screen.getByRole('banner').querySelector('a.btn-accent')!.textContent).toBe('HIRE ME');
+    cleanup();
+    c.meta.contactButton = ' ';
+    renderChrome(c);
+    expect(screen.getByRole('banner').querySelector('a.btn-accent')!.textContent).toBe(text.contactButton);
+  });
+
   // Permintaan owner 2026-12-11: logo navbar bertuliskan Portfolio; kosong = nama lengkap.
   it('shows the brand label in the navbar, falling back to the full name', () => {
     const { container } = renderChrome(templateContent());
@@ -75,7 +86,7 @@ describe('Navbar', () => {
 
   it('points the contact button at WhatsApp, and hides it when there is nowhere to go', () => {
     renderChrome(templateContent());
-    const button = screen.getByRole('link', { name: text.contactButton });
+    const button = screen.getByRole('link', { name: 'HIRE ME' });
     expect(button.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/6281200000000/);
     cleanup();
 
@@ -84,6 +95,7 @@ describe('Navbar', () => {
     c.contact.whatsappNumber = '';
     c.contact.visible = false;
     renderChrome(c);
+    expect(screen.queryByRole('link', { name: 'HIRE ME' })).toBeNull();
     expect(screen.queryByRole('link', { name: text.contactButton })).toBeNull();
   });
 
@@ -143,6 +155,7 @@ describe('Footer', () => {
 
   it('shows the admin link only when enabled', () => {
     const c = templateContent();
+    c.meta.adminLinkLabel = '';
     c.meta.showFooterAdminLink = false;
     renderChrome(c);
     expect(screen.queryByRole('link', { name: text.admin })).toBeNull();
@@ -151,5 +164,18 @@ describe('Footer', () => {
     c.meta.showFooterAdminLink = true;
     renderChrome(c);
     expect(screen.getByRole('link', { name: text.admin }).getAttribute('href')).toBe('/admin');
+  });
+
+  // Permintaan owner 2026-12-11: tautan CMS di samping teks copyright, hanya bertuliskan "Copyright" agar tidak mencolok.
+  it('puts the admin link right after the footer text, with the label from content', () => {
+    renderChrome(templateContent());
+    const footer = screen.getByRole('contentinfo');
+    const link = within(footer).getByRole('link', { name: 'Copyright' });
+    expect(link.getAttribute('href')).toBe('/admin');
+    const copyright = within(footer).getByText(/© \d{4} M\. Rio Rivalda\./);
+    expect(copyright.nextElementSibling).toBe(link);
+    // Tampil seperti teks footer biasa: abu-abu, ukuran kecil, tanpa garis bawah.
+    expect(link.className).toContain('text-muted');
+    expect(link.className).not.toContain('link-underline');
   });
 });

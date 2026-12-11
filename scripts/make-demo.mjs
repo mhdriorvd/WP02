@@ -103,7 +103,8 @@ function photoSpecs() {
       shape: 'landscape',
       hue: '#2A2723',
       label: 'DEMO · HERO',
-      frame: '01',
+      // Tanpa nomor frame besar (permintaan owner 2026-12-11): angka 01 bertabrakan dengan nama dan tombol hero.
+      frame: '',
       alt: 'Placeholder photo for the hero',
     },
     {
@@ -164,7 +165,7 @@ function placeholderSvg(spec, outW, outH) {
     <text x="${x0 + inset}" y="${y0 + inset + small}">${escapeXml(spec.label)}</text>
     <text x="${x1 - inset}" y="${y0 + inset + small}" text-anchor="end">${ratio}</text>
   </g>
-  <text x="${x1 - inset}" y="${y1 - inset}" text-anchor="end" font-family="${SANS}" font-weight="700" font-size="${big}" fill="${PAPER}" fill-opacity="0.82">${spec.frame}</text>
+  ${spec.frame ? `<text x="${x1 - inset}" y="${y1 - inset}" text-anchor="end" font-family="${SANS}" font-weight="700" font-size="${big}" fill="${PAPER}" fill-opacity="0.82">${spec.frame}</text>` : ''}
 </svg>`;
 }
 
