@@ -16,6 +16,8 @@ interface ListEditorProps<Item> {
   create(items: readonly Item[]): Item;
   render(itemPath: Path, item: Item, index: number): ReactNode;
   reorder?: boolean;
+  /** Dipanggil setelah item dihapus, untuk membersihkan rujukan ke item itu di bagian lain konten. */
+  onRemove?(item: Item): void;
   /** Urutan tampil sebagai indeks asli (misalnya terbaru dulu). Jalur item tetap memakai indeks asli. */
   displayOrder?(items: readonly Item[]): number[];
   empty?: ReactNode;
@@ -37,6 +39,7 @@ export function ListEditor<Item>({
   render,
   reorder = false,
   displayOrder,
+  onRemove,
   empty,
 }: ListEditorProps<Item>) {
   const { draft, set } = useEditor();
@@ -52,7 +55,9 @@ export function ListEditor<Item>({
   };
   const remove = (index: number) => {
     if (!window.confirm(T.confirmRemove(itemLabel(items[index], index)))) return;
+    const removed = items[index];
     write(items.filter((_, i) => i !== index));
+    onRemove?.(removed);
   };
 
   return (

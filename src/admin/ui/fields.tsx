@@ -63,14 +63,20 @@ interface TextFieldProps {
   placeholder?: string;
   type?: 'text' | 'url' | 'email' | 'tel';
   inputMode?: 'text' | 'numeric' | 'tel' | 'email' | 'url';
+  /** Dipanggil setelah nilai diketik, untuk field turunan (misalnya slug seri dari judul). */
+  afterChange?(value: string): void;
 }
 
-export function TextField({ path, label, help, multiline, rows = 4, placeholder, type = 'text', inputMode }: TextFieldProps) {
+export function TextField({ path, label, help, multiline, rows = 4, placeholder, type = 'text', inputMode, afterChange }: TextFieldProps) {
   const { draft, set, errorFor } = useEditor();
   const spec = FIELDS[pathKey(path)];
   const id = `f-${pathAttr(path)}`;
   const value = String(getIn(draft, path) ?? '');
   const error = errorFor(path);
+  const change = (next: string) => {
+    set(path, next);
+    afterChange?.(next);
+  };
   const common = {
     id,
     'data-path': pathAttr(path),
@@ -91,9 +97,9 @@ export function TextField({ path, label, help, multiline, rows = 4, placeholder,
       counter={spec?.max !== undefined ? T.counter(value.length, spec.max) : undefined}
     >
       {multiline ? (
-        <textarea {...common} rows={rows} onChange={(e) => set(path, e.target.value)} />
+        <textarea {...common} rows={rows} onChange={(e) => change(e.target.value)} />
       ) : (
-        <input {...common} type={type} inputMode={inputMode} onChange={(e) => set(path, e.target.value)} />
+        <input {...common} type={type} inputMode={inputMode} onChange={(e) => change(e.target.value)} />
       )}
     </FieldFrame>
   );

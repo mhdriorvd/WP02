@@ -49,7 +49,8 @@ describe('App shell', () => {
       ),
     );
     const { container } = render(<App initialContent={templateContent()} />);
-    expect(await within(container).findByRole('heading', { name: adminText.loginTitle })).toBeTruthy();
+    // Modul admin dimuat lazy dan cukup besar; impor pertama di mesin lambat bisa lebih dari 1 detik.
+    expect(await within(container).findByRole('heading', { name: adminText.loginTitle }, { timeout: 10_000 })).toBeTruthy();
     expect(container.querySelector('#home')).toBeNull();
   });
 
