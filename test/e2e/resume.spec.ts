@@ -1,5 +1,6 @@
 // Plan 4: bagian Experience dan Education di browser.
-import { test, expect, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { maxContent } from '../fixtures/content';
 import { uiText } from '../../src/lib/uiText';
 import { openPage, scrollToY } from './helpers';

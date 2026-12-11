@@ -27,7 +27,7 @@ export const MIGRATIONS: Record<number, Migration> = {
   1: (c) => ({
     ...c,
     meta: withFields(c.meta, { brand: '', contactButton: '', adminLinkLabel: '' }),
-    hero: withFields(c.hero, { socials: false }),
+    hero: withFields(c.hero, { socials: false, cardRole: '' }),
     contact: withFields(c.contact, { linkedinUrl: '', websiteUrl: '', websitePendingText: '' }),
     experience: emptyTimeline(),
     education: emptyTimeline(),

@@ -1,8 +1,17 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { maxContent, minContent, templateContent } from '../fixtures/content';
 import { formatStat, marqueePhotos, seriesWithPhotos } from '../../src/lib/content';
-import { galleryPhoto, horizontalOverflow, openPage, scrollToY, waitForIntro, withContent } from './helpers';
+import {
+  galleryPhoto,
+  horizontalOverflow,
+  isDevServerNoise,
+  openPage,
+  scrollToY,
+  waitForIntro,
+  withContent,
+} from './helpers';
 import { uiText } from '../../src/lib/uiText';
 
 const text = uiText('id');
@@ -212,8 +221,8 @@ test.describe('work track', () => {
     test(`${name} content keeps the page whole without console errors`, async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
-      // Koneksi HMR Vite (dev server dengan --host) bukan bagian dari halaman; abaikan.
-      page.on('console', (m) => m.type() === 'error' && !/WebSocket|ws:\/\//.test(m.text()) && errors.push(m.text()));
+      // Koneksi HMR Vite bukan bagian dari halaman; abaikan (lihat isDevServerNoise).
+      page.on('console', (m) => m.type() === 'error' && !isDevServerNoise(m.text()) && errors.push(m.text()));
       await openPage(page, 1440, make());
       // Konten min tidak punya Karya; konten max punya 8 seri (trek panjang).
       const range = (await page.locator('#work').count()) ? await workPinRange(page) : { start: 0, end: 0 };
@@ -444,7 +453,7 @@ test.describe('gallery marquee', () => {
 
   test('five marquee photos make a single row without console errors', async ({ page }) => {
     const errors: string[] = [];
-    page.on('console', (m) => m.type() === 'error' && !/WebSocket|ws:\/\//.test(m.text()) && errors.push(m.text()));
+    page.on('console', (m) => m.type() === 'error' && !isDevServerNoise(m.text()) && errors.push(m.text()));
     const content = templateContent();
     let kept = 0;
     for (const photo of content.photos) photo.inMarquee = photo.inMarquee && kept++ < 5;

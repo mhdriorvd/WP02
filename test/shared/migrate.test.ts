@@ -41,9 +41,9 @@ it('migrates v1 content to a valid v2 with experience and education hidden', () 
   const { experience, education, ...rest } = validContent();
   void experience; void education;
   const { brand, contactButton, adminLinkLabel, ...meta } = rest.meta;
-  const { socials, ...hero } = rest.hero;
+  const { socials, cardRole, ...hero } = rest.hero;
   const { linkedinUrl, websiteUrl, websitePendingText, ...contact } = rest.contact;
-  void brand; void contactButton; void adminLinkLabel; void socials; void linkedinUrl; void websiteUrl; void websitePendingText;
+  void brand; void contactButton; void adminLinkLabel; void socials; void cardRole; void linkedinUrl; void websiteUrl; void websitePendingText;
   const migrated = migrateContent({ ...rest, meta, hero, contact, schemaVersion: 1 });
   expect(migrated.ok).toBe(true);
   const result = validateContent(migrated.ok ? migrated.content : null);
@@ -57,6 +57,8 @@ it('migrates v1 content to a valid v2 with experience and education hidden', () 
   expect(result.content.meta.adminLinkLabel).toBe('');
   // Daftar sosmed di hero mati dan LinkedIn/Website kosong, jadi tampilan lama tidak berubah.
   expect(result.content.hero.socials).toBe(false);
+  // Kartu lanyard tanpa teks jabatan sendiri memakai peran terbaru dari Experience.
+  expect(result.content.hero.cardRole).toBe('');
   expect(result.content.contact.linkedinUrl).toBe('');
   expect(result.content.contact.websiteUrl).toBe('');
   expect(result.content.contact.websitePendingText).toBe('');

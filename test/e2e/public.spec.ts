@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { maxContent, minContent, seedContent, templateContent } from '../fixtures/content';
 import { marqueePhotos, seriesWithPhotos } from '../../src/lib/content';
 import { uiText } from '../../src/lib/uiText';

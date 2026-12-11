@@ -46,6 +46,7 @@ export function maxContent(): PortfolioContent {
   c.hero.nameLine2 = 'M'.repeat(16);
   c.hero.tagline = longText(140);
   c.hero.cornerLabel = longText(24);
+  c.hero.cardRole = longText(40);
   c.hero.primaryCta.label = longText(24);
   // Tombol pertama seed membuka CV (link CV sudah diisi di atas), jadi label terpanjang ikut diuji.
   c.meta.brand = longText(30);

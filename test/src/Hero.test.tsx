@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
-import { afterEach, describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, render, within } from '@testing-library/react';
 import type { PortfolioContent } from '../../shared';
 import { SiteProvider } from '../../src/components/SiteContext';
 import { Hero } from '../../src/sections/Hero';
 import { uiText } from '../../src/lib/uiText';
 import { minContent, templateContent } from '../fixtures/content';
+import { LANYARD_QUERY } from '../../src/lib/lanyard';
+
+// Kanvas WebGL tidak berjalan di jsdom: yang dites di sini hanya kapan slotnya ada.
+vi.mock('../../src/components/HeroLanyard', () => ({ default: () => null }));
 
 const text = uiText('id');
 const config = { imageBaseUrl: '', templateVersion: 'test', supportContact: '' };
@@ -19,7 +23,20 @@ function renderHero(content: PortfolioContent) {
   return within(view.container.querySelector('#home') as HTMLElement);
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+/** Layar selebar desktop: hanya kueri lanyard yang cocok, sisanya (gerak, pointer) tetap false. */
+function stubWideScreen() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === LANYARD_QUERY,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
 
 describe('Hero', () => {
   it('renders both name lines in one h1, and the photo with high priority', () => {
@@ -115,5 +132,29 @@ describe('Hero', () => {
     const hero = renderHero(c);
     expect(hero.getByRole('heading', { level: 1 })).toBeTruthy();
     expect(hero.queryByRole('img')).toBeNull();
+  });
+
+  // Permintaan owner 2026-12-11: kartu lanyard berfoto yang bisa digerakkan, di sisi kanan hero, desktop saja.
+  it('hangs the lanyard on the right on wide screens only, and narrows the name for it', () => {
+    let hero = renderHero(templateContent());
+    // Layar sempit (matchMedia tidak cocok): tidak ada slot, jadi three.js tidak pernah dimuat.
+    expect(hero.queryByTestId('lanyard')).toBeNull();
+    cleanup();
+
+    stubWideScreen();
+    hero = renderHero(templateContent());
+    const slot = hero.getByTestId('lanyard');
+    // Hiasan: pembaca layar melewatinya, tautan dan nama tetap di h1 dan daftar sosmed.
+    expect(slot.getAttribute('aria-hidden')).toBe('true');
+    expect(hero.getByRole('heading', { level: 1 }).className).toContain('lg:max-w-');
+  });
+
+  it('has no lanyard and keeps the full-width name without an About portrait', () => {
+    stubWideScreen();
+    const c = templateContent();
+    c.about.portraitPhotoId = '';
+    const hero = renderHero(c);
+    expect(hero.queryByTestId('lanyard')).toBeNull();
+    expect(hero.getByRole('heading', { level: 1 }).className).not.toContain('lg:max-w-');
   });
 });

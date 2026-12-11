@@ -1,10 +1,11 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
+import { isDevServerNoise } from './helpers';
 
 test('public page renders without console errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (msg) => {
-    // Koneksi HMR Vite (mis. dev server dengan --host) bukan bagian dari halaman.
-    if (msg.type() === 'error' && !/WebSocket|ws:\/\//.test(msg.text())) errors.push(msg.text());
+    // Pesan server dev Vite bukan bagian dari halaman (lihat isDevServerNoise).
+    if (msg.type() === 'error' && !isDevServerNoise(msg.text())) errors.push(msg.text());
   });
   page.on('pageerror', (err) => errors.push(err.message));
   const response = await page.goto('/');

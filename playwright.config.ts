@@ -10,7 +10,12 @@ export default defineConfig({
   retries: 0,
   reporter: 'list',
   use: { baseURL: BASE_URL, trace: 'retain-on-failure' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /lanyard\.spec\.ts/ },
+    // Kartu lanyard sungguhan (WebGL tanpa GPU di Chromium headless) memakan CPU berat; jalan sesudah tes lain selesai
+    // supaya tidak memperlambat intro dan pemuatan halaman di worker lain.
+    { name: 'lanyard', use: { ...devices['Desktop Chrome'] }, testMatch: /lanyard\.spec\.ts/, dependencies: ['chromium'] },
+  ],
   webServer: {
     command: `npm run dev -- --port ${PORT} --strictPort`,
     url: `${BASE_URL}/`,

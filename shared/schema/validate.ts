@@ -227,6 +227,7 @@ function readHero(value: unknown, path: string): PortfolioContent['hero'] {
     }),
     cornerLabel: f.text('cornerLabel', 24),
     socials: f.bool('socials'),
+    cardRole: f.text('cardRole', 40),
   };
 }
 

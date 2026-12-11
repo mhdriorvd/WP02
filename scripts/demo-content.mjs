@@ -45,6 +45,8 @@ export const demoContent = {
     secondaryCta: { label: 'Contact me', target: 'contact', visible: false },
     cornerLabel: '',
     socials: true,
+    // Teks di kartu lanyard hero (permintaan owner 2026-12-11); kosong = peran terbaru dari Experience.
+    cardRole: 'IT Support and Full-Stack Developer',
   },
   about: {
     visible: true,

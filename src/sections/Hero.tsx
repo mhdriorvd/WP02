@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Highlight } from '../components/Highlight';
+import { HeroLanyardSlot } from '../components/HeroLanyardSlot';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import { useSite } from '../components/SiteContext';
 import { useFitText } from '../hooks/useFitText';
 import { findPhoto, heroOpensCv, resolveCta, socialLinks, type ResolvedLink } from '../lib/content';
+import { lanyardCard } from '../lib/lanyard';
 import { gsap, SplitText } from '../motion/gsap';
 import type { IntroKind } from '../motion/intro';
 import { onIntroExit, resolveIntro } from '../motion/introState';
@@ -22,7 +24,7 @@ const CHAR_REVEAL_MAX = 16;
  * Tanpa gerak (reduced motion, tanpa JS gerak) semuanya statis dalam keadaan akhir.
  */
 export function Hero() {
-  const { content, text } = useSite();
+  const { content, text, config } = useSite();
   const { hero, meta } = content;
   const photo = findPhoto(content, hero.photoId);
   const sectionRef = useRef<HTMLElement>(null);
@@ -34,6 +36,7 @@ export function Hero() {
   const eyebrowRef = useRef<HTMLParagraphElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const footRef = useRef<HTMLDivElement>(null);
+  const lanyardRef = useRef<HTMLDivElement>(null);
   // Indikator Scroll bergerak hanya sampai scroll pertama (DESIGN §6 aturan 2).
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -52,6 +55,8 @@ export function Hero() {
   // Bila salah satu tombol sudah membuka CV, tautan kecil "Unduh CV" tidak ditampilkan lagi.
   const cvUrl = meta.cv.visible && !heroOpensCv(content) ? sanitizeHttpUrl(meta.cv.url) : '';
   const socials = hero.socials ? socialLinks(content, text.website) : [];
+  // Kartu lanyard (desktop) berisi foto potret About; tanpa potret, nama tetap selebar layar.
+  const card = lanyardCard(content);
 
   useMotion(
     sectionRef,
@@ -65,6 +70,7 @@ export function Hero() {
       const media = mediaRef.current;
       const shade = shadeRef.current;
       const textBlock = textRef.current;
+      const lanyard = lanyardRef.current;
       // Desktop penuh memakai karakter nama untuk efek A, jadi split-nya disimpan; mode ringan cukup baris.
       let split: SplitText | null = null;
       const splitName = () =>
@@ -81,7 +87,7 @@ export function Hero() {
           const chars = splitName().chars;
           const box = name.getBoundingClientRect();
           const center = box.left + box.width / 2;
-          gsap
+          const tl = gsap
             .timeline({
               scrollTrigger: { trigger: section, start: 'top top', end: '+=100%', pin: true, pinSpacing: false, scrub: true },
             })
@@ -100,6 +106,8 @@ export function Hero() {
               0,
             )
             .to(textBlock, { yPercent: -25, autoAlpha: 0, ease: 'none' }, 0.1);
+          // Kartu lanyard ikut pergi bersama teks, tidak mengambang di atas foto yang mengecil.
+          if (lanyard) tl.to(lanyard, { autoAlpha: 0, ease: 'none' }, 0.1);
         } else {
           gsap
             .timeline({ scrollTrigger: { trigger: section, start: 'top top', end: 'bottom top', scrub: true } })
@@ -193,7 +201,11 @@ export function Hero() {
             {hero.eyebrow}
           </p>
         )}
-        <h1 ref={nameRef} className="type-display mt-3 text-[clamp(2.5rem,16vw,20rem)] leading-[0.84]">
+        {/* Dengan kartu lanyard, nama memakai 58% lebar desktop agar kartu di kanan tidak menutupinya. */}
+        <h1
+          ref={nameRef}
+          className={`type-display mt-3 text-[clamp(2.5rem,16vw,20rem)] leading-[0.84] ${card ? 'lg:max-w-[58%]' : ''}`}
+        >
           {lines.map((line, i) => (
             <span key={i} className="block">
               <Highlight text={line} />
@@ -257,6 +269,18 @@ export function Hero() {
           {hero.cornerLabel && <span className="text-right">{hero.cornerLabel}</span>}
         </div>
       </div>
+
+      {/* Kartu lanyard di kanan. Kotaknya berhenti 13rem dari bawah hero, di atas tombol dan sosmed hero (±8rem
+          dari bawah), karena kanvasnya menangkap klik di seluruh kotak. Talinya memudar di bawah navbar agar tidak melintang
+          di atas menu. */}
+      <HeroLanyardSlot
+        ref={lanyardRef}
+        card={card}
+        introEnabled={content.intro.enabled}
+        imageBaseUrl={config.imageBaseUrl}
+        brand={meta.brand.trim()}
+        className="absolute top-0 right-[2vw] z-10 h-[calc(100%-13rem)] w-[min(40vw,580px)] [mask-image:linear-gradient(to_bottom,transparent_64px,black_136px)]"
+      />
     </section>
   );
 }

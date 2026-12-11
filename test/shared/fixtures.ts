@@ -31,6 +31,7 @@ export function validContent(): PortfolioContent {
       secondaryCta: { label: 'Hubungi', target: 'contact', visible: true },
       cornerLabel: 'EST. 2016',
       socials: false,
+      cardRole: '',
     },
     about: {
       visible: true,

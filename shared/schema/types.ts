@@ -117,6 +117,8 @@ export interface PortfolioContent {
     cornerLabel: string;
     /** Tampilkan daftar sosmed yang terisi di bagian Kontak (Instagram, LinkedIn, Website, …) di bawah tombol hero. */
     socials: boolean;
+    /** Teks jabatan di kartu lanyard hero (desktop). `''` = peran kerja terbaru dari Experience. */
+    cardRole: string;
   };
   about: {
     visible: boolean;

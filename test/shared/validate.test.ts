@@ -68,6 +68,9 @@ describe('validateContent (detail)', () => {
   it('caps the website display text at 40 characters', () => {
     expect(bad(c => { c.contact.websitePendingText = 'A'.repeat(40); }).ok).toBe(true);
     expect(bad(c => { c.contact.websitePendingText = 'A'.repeat(41); })).toEqual({ ok: false, error: 'contact.websitePendingText: maksimal 40 karakter.' });
+    // Teks jabatan di kartu lanyard hero (permintaan owner 2026-12-11).
+    expect(bad(c => { c.hero.cardRole = 'A'.repeat(40); }).ok).toBe(true);
+    expect(bad(c => { c.hero.cardRole = 'A'.repeat(41); })).toEqual({ ok: false, error: 'hero.cardRole: maksimal 40 karakter.' });
   });
   it('caps the admin link label at 24 characters', () => {
     expect(bad(c => { c.meta.adminLinkLabel = 'A'.repeat(24); }).ok).toBe(true);

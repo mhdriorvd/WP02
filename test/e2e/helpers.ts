@@ -23,6 +23,16 @@ export async function withContent(page: Page, content: PortfolioContent): Promis
   );
 }
 
+/**
+ * Pesan konsol milik server dev, bukan halaman: koneksi HMR Vite, dan sejak 2026-12-11 juga "Failed to send error
+ * to Vite server". Chromium kini memblokir WebSocket HMR pada halaman yang HTML-nya diganti `withContent`
+ * (ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS), lalu klien Vite gagal meneruskan log ke server. Terbukti juga
+ * terjadi di commit d435c64 sebelum lanyard.
+ */
+export function isDevServerNoise(text: string): boolean {
+  return /WebSocket|ws:\/\/|Vite server/.test(text);
+}
+
 /** Lebar dokumen melebihi viewport (geser ke samping), dalam px. */
 export function horizontalOverflow(page: Page): Promise<number> {
   return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -30,10 +40,11 @@ export function horizontalOverflow(page: Page): Promise<number> {
 
 /**
  * Preloader selesai (atau tidak ada): `html[data-intro="done"]`. Intro maksimal 2,5 s ditambah sekitar 1,5 s panel
- * keluar; dev server yang melayani beberapa worker sekaligus bisa menunda mulainya beberapa detik.
+ * keluar (terukur 4,4 s). Dev server yang melayani beberapa worker sekaligus, ditambah kartu lanyard WebGL tanpa GPU
+ * di worker lain (lanyard.spec.ts), bisa menundanya lebih dari 10 s.
  */
 export async function waitForIntro(page: Page): Promise<void> {
-  await expect(page.locator('html[data-intro="done"]')).toBeAttached({ timeout: 10_000 });
+  await expect(page.locator('html[data-intro="done"]')).toBeAttached({ timeout: 20_000 });
 }
 
 /** Buka `/` di lebar tertentu dengan konten tertentu, lalu tunggu intro selesai. */

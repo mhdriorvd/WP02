@@ -41,7 +41,8 @@
       "visible": false
     },
     "cornerLabel": "",
-    "socials": true
+    "socials": true,
+    "cardRole": "IT Support and Full-Stack Developer"
   },
   "about": {
     "visible": true,

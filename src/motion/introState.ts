@@ -15,6 +15,7 @@ let state: IntroState | null = null;
 /** Pendengar mengembalikan animasi reveal-nya, agar intro baru dianggap selesai setelah semuanya berhenti. */
 type ExitListener = (kind: IntroKind) => gsap.core.Animation | void;
 const exitListeners = new Set<ExitListener>();
+const doneListeners = new Set<() => void>();
 
 function readSeen(): boolean {
   try {
@@ -49,6 +50,7 @@ export function startIntroExit(): gsap.core.Animation[] {
 /** Intro selesai: kunjungan berikutnya di sesi ini memakai versi singkat. */
 export function finishIntro(): void {
   if (state) state.phase = 'done';
+  for (const listener of doneListeners) listener();
   try {
     window.sessionStorage.setItem(INTRO_SEEN_KEY, '1');
   } catch {
@@ -61,8 +63,15 @@ export function onIntroExit(listener: ExitListener): () => void {
   return () => exitListeners.delete(listener);
 }
 
+/** Intro selesai sepenuhnya (panel dan reveal berhenti): untuk pekerjaan berat yang tidak boleh menyendat intro. */
+export function onIntroDone(listener: () => void): () => void {
+  doneListeners.add(listener);
+  return () => doneListeners.delete(listener);
+}
+
 /** Untuk tes: lupakan status muat halaman sebelumnya. */
 export function resetIntroForTests(): void {
   state = null;
   exitListeners.clear();
+  doneListeners.clear();
 }
