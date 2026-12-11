@@ -5,7 +5,7 @@
 // (satu `get` R2 di jalur normal), satu loop yang berhenti begitu foto hero dan foto OG ketemu, satu `safeJson` atas
 // konten, lalu `HTMLRewriter` yang men-stream body aset tanpa menampungnya.
 import type { Env } from '../env';
-import { instagramProfileUrl, photoSrcSet, photoVariantUrl, type Photo, type PortfolioContent } from '../../shared';
+import { photoSrcSet, socialProfiles, photoVariantUrl, type Photo, type PortfolioContent } from '../../shared';
 import { applySecurityHeaders, describeError, imageBaseFrom } from './http';
 import { readContent } from './store';
 
@@ -83,7 +83,7 @@ function personJsonLd(content: PortfolioContent): Record<string, unknown> {
   if (hero.eyebrow) person.jobTitle = hero.eyebrow;
   if (meta.location) person.address = { '@type': 'PostalAddress', addressLocality: meta.location };
   // Semua URL sosial sudah divalidasi skema sebagai http(s); yang kosong dibuang.
-  const sameAs = [instagramProfileUrl(contact), contact.tiktokUrl, contact.youtubeUrl].filter((link) => link !== '');
+  const sameAs = socialProfiles(contact).map((profile) => profile.href);
   if (sameAs.length > 0) person.sameAs = sameAs;
   return person;
 }

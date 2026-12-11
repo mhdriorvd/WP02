@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { Highlight } from '../components/Highlight';
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import { useSite } from '../components/SiteContext';
 import { useFitText } from '../hooks/useFitText';
-import { findPhoto, resolveCta, type ResolvedLink } from '../lib/content';
+import { findPhoto, resolveCta, socialLinks, type ResolvedLink } from '../lib/content';
 import { gsap, SplitText } from '../motion/gsap';
 import type { IntroKind } from '../motion/intro';
 import { onIntroExit, resolveIntro } from '../motion/introState';
@@ -48,7 +49,10 @@ export function Hero() {
 
   const primary = resolveCta(hero.primaryCta.target, content);
   const secondary = hero.secondaryCta.visible ? resolveCta(hero.secondaryCta.target, content) : null;
-  const cvUrl = meta.cv.visible ? sanitizeHttpUrl(meta.cv.url) : '';
+  // Bila salah satu tombol sudah membuka CV, tautan kecil "Unduh CV" tidak ditampilkan lagi.
+  const cvButton = hero.primaryCta.target === 'cv' || (hero.secondaryCta.visible && hero.secondaryCta.target === 'cv');
+  const cvUrl = meta.cv.visible && !cvButton ? sanitizeHttpUrl(meta.cv.url) : '';
+  const socials = hero.socials ? socialLinks(content, text.website) : [];
 
   useMotion(
     sectionRef,
@@ -193,7 +197,7 @@ export function Hero() {
         <h1 ref={nameRef} className="type-display mt-3 text-[clamp(2.5rem,16vw,20rem)] leading-[0.84]">
           {lines.map((line, i) => (
             <span key={i} className="block">
-              {line}
+              <Highlight text={line} />
               {i < lines.length - 1 ? ' ' : ''}
             </span>
           ))}
@@ -201,7 +205,7 @@ export function Hero() {
 
         <div ref={bodyRef} className="mt-6 flex flex-col gap-6 lg:mt-8 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
           {hero.tagline && <p className="max-w-[46ch] text-base whitespace-pre-line lg:text-lg">{hero.tagline}</p>}
-          {(primary || secondary || cvUrl) && (
+          {(primary || secondary || cvUrl || socials.length > 0) && (
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               {primary && (
                 <a
@@ -225,6 +229,22 @@ export function Hero() {
                 >
                   {text.downloadCv}
                 </a>
+              )}
+              {socials.length > 0 && (
+                <ul aria-label={text.socialLinks} className="flex flex-wrap items-center gap-x-6">
+                  {socials.map((link) => (
+                    <li key={link.id}>
+                      <a
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center link-underline"
+                      >
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           )}

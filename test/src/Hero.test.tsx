@@ -26,15 +26,58 @@ describe('Hero', () => {
     const hero = renderHero(templateContent());
     const h1 = hero.getByRole('heading', { level: 1 });
     expect(h1.textContent?.replace(/\s+/g, ' ').trim()).toBe('M. Rio Rivalda');
+    // Permintaan owner 2026-12-11: nama belakang berwarna aksen lewat penanda `*Rivalda*` di seed.
+    expect(h1.querySelector('.text-accent')?.textContent).toBe('Rivalda');
+    expect(h1.textContent).not.toContain('*');
     const img = hero.getByRole('img');
     expect(img.getAttribute('fetchpriority')).toBe('high');
     expect(img.getAttribute('loading')).toBeNull();
   });
 
   it('links the CTAs to their live targets', () => {
-    const hero = renderHero(templateContent());
+    const c = templateContent();
+    c.hero.primaryCta = { label: 'See my work', target: 'work' };
+    c.hero.secondaryCta = { label: 'Contact me', target: 'contact', visible: true };
+    const hero = renderHero(c);
     expect(hero.getByRole('link', { name: 'See my work' }).getAttribute('href')).toBe('#work');
     expect(hero.getByRole('link', { name: 'Contact me' }).getAttribute('href')).toBe('#contact');
+  });
+
+  // Permintaan owner 2026-12-11: "CV ATS" ke CV di Google Drive (link diisi owner), lalu daftar sosmed.
+  it('seed: CV ATS opens the CV once its link is filled', () => {
+    const c = templateContent();
+    let hero = renderHero(c);
+    // Tanpa link CV, tombol CV ATS tidak tampil (tidak ada tombol mati).
+    expect(hero.queryByRole('link', { name: 'CV ATS' })).toBeNull();
+    cleanup();
+
+    c.meta.cv = { visible: true, url: 'https://drive.google.com/file/d/contoh/view' };
+    hero = renderHero(c);
+    expect(hero.getByRole('link', { name: 'CV ATS' }).getAttribute('href')).toBe('https://drive.google.com/file/d/contoh/view');
+    // Tombol CV ATS sudah membuka CV, jadi tautan "Unduh CV" kecil tidak digandakan.
+    expect(hero.queryByRole('link', { name: text.downloadCv })).toBeNull();
+  });
+
+  it('lists the filled social links in the hero instead of a second button', () => {
+    const c = templateContent();
+    let hero = renderHero(c);
+    let list = hero.getByRole('list', { name: text.socialLinks });
+    // Seed: hanya Instagram yang terisi; LinkedIn dan Website diisi owner lewat CMS.
+    expect(within(list).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('target')])).toEqual([
+      ['Instagram', 'https://www.instagram.com/mhdriorvd/', '_blank'],
+    ]);
+    expect(hero.queryByRole('link', { name: 'Contact me' })).toBeNull();
+    cleanup();
+
+    c.contact.linkedinUrl = 'https://www.linkedin.com/in/contoh';
+    c.contact.websiteUrl = 'https://contoh.my.id';
+    hero = renderHero(c);
+    list = hero.getByRole('list', { name: text.socialLinks });
+    expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual(['Instagram', 'LinkedIn', text.website]);
+    cleanup();
+
+    c.hero.socials = false;
+    expect(renderHero(c).queryByRole('list', { name: text.socialLinks })).toBeNull();
   });
 
   it('sends a WhatsApp CTA straight to wa.me', () => {
@@ -46,6 +89,7 @@ describe('Hero', () => {
 
   it('drops a CTA whose target section is hidden', () => {
     const c = templateContent();
+    c.hero.primaryCta = { label: 'See my work', target: 'work' };
     c.work.visible = false;
     const hero = renderHero(c);
     expect(hero.queryByRole('link', { name: 'See my work' })).toBeNull();
@@ -53,6 +97,7 @@ describe('Hero', () => {
 
   it('shows the CV link only for a safe URL', () => {
     const c = templateContent();
+    c.hero.primaryCta = { label: 'See my work', target: 'work' };
     c.meta.cv = { visible: true, url: 'javascript:alert(1)' };
     expect(renderHero(c).queryByRole('link', { name: text.downloadCv })).toBeNull();
     cleanup();

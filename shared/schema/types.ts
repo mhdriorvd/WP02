@@ -1,6 +1,7 @@
 export type Lang = 'id' | 'en';
 export type AccentId = 'tungsten' | 'safelight' | 'olive' | 'steel' | 'bone';
-export type CtaTarget = 'work' | 'contact' | 'whatsapp';
+/** `instagram` = profil di bagian Kontak; `cv` = tautan `meta.cv` (tombol hilang bila CV belum diisi). */
+export type CtaTarget = 'work' | 'contact' | 'whatsapp' | 'instagram' | 'cv';
 
 export interface Photo {
   id: string;
@@ -86,6 +87,8 @@ export interface PortfolioContent {
   meta: {
     lang: Lang;
     fullName: string;
+    /** Tulisan logo di navbar dan menu HP. `''` berarti pakai `fullName`. Judul tab dan SEO tetap memakai `fullName`. */
+    brand: string;
     location: string;
     siteTitle: string;
     siteDescription: string;
@@ -108,6 +111,8 @@ export interface PortfolioContent {
     primaryCta: { label: string; target: CtaTarget };
     secondaryCta: { label: string; target: CtaTarget; visible: boolean };
     cornerLabel: string;
+    /** Tampilkan daftar sosmed yang terisi di bagian Kontak (Instagram, LinkedIn, Website, …) di bawah tombol hero. */
+    socials: boolean;
   };
   about: {
     visible: boolean;
@@ -148,6 +153,9 @@ export interface PortfolioContent {
     whatsappMessage: string;
     instagramHandle: string;
     instagramUrl: string;
+    linkedinUrl: string;
+    /** Situs pribadi atau tautan lain milik owner, tampil dengan label Website. */
+    websiteUrl: string;
     tiktokUrl: string;
     youtubeUrl: string;
     location: string;

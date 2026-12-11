@@ -149,7 +149,7 @@ export function Navbar() {
     >
       <div className="flex min-h-16 items-center gap-4 px-4 sm:px-8">
         <a href="#home" className="min-w-0 flex-1 truncate type-display text-xl lg:flex-none">
-          {content.meta.fullName}
+          {content.meta.brand.trim() || content.meta.fullName}
         </a>
         {items.length > 0 && (
           <nav aria-label={text.mainNav} className="hidden flex-1 justify-end lg:flex">

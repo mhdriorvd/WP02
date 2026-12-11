@@ -56,6 +56,19 @@ describe('validateContent (detail)', () => {
   });
   it('rejects another schemaVersion', () => expect(bad(c => { c.schemaVersion = 1; })).toEqual({ ok: false, error: 'schemaVersion: harus 2.' }));
 
+  it('accepts LinkedIn and website links, rejects unsafe ones', () => {
+    expect(bad(c => { c.contact.linkedinUrl = 'https://www.linkedin.com/in/raka'; c.contact.websiteUrl = 'https://raka.my.id'; }).ok).toBe(true);
+    expect(bad(c => { c.contact.linkedinUrl = 'javascript:alert(1)'; })).toMatchObject({ ok: false, error: expect.stringMatching(/^contact\.linkedinUrl:/) });
+    expect(bad(c => { c.contact.websiteUrl = 'ftp://raka.my.id'; })).toMatchObject({ ok: false, error: expect.stringMatching(/^contact\.websiteUrl:/) });
+  });
+  it('requires hero.socials to be a boolean', () => expect(bad(c => { c.hero.socials = 'yes'; })).toEqual({ ok: false, error: 'hero.socials: harus true atau false.' }));
+  it('accepts the CV and Instagram CTA targets', () => {
+    expect(bad(c => { c.hero.primaryCta.target = 'cv'; c.hero.secondaryCta.target = 'instagram'; }).ok).toBe(true);
+  });
+  it('caps the navbar brand at 30 characters', () => {
+    expect(bad(c => { c.meta.brand = 'A'.repeat(30); }).ok).toBe(true);
+    expect(bad(c => { c.meta.brand = 'A'.repeat(31); })).toEqual({ ok: false, error: 'meta.brand: maksimal 30 karakter.' });
+  });
   it('requires fullName after trim', () => expect(bad(c => { c.meta.fullName = '   '; })).toEqual({ ok: false, error: 'meta.fullName: wajib diisi.' }));
   it('rejects missing string fields', () => expect(bad(c => { delete c.hero.tagline; })).toEqual({ ok: false, error: 'hero.tagline: harus berupa teks.' }));
   it('requires src to end with the photo id', () => expect(bad(c => { c.photos[1].src = '/images/uploads/ph-0123456789ab'; })).toEqual({ ok: false, error: 'photos[1].src: harus diakhiri id foto ini.' }));

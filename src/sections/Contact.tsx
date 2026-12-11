@@ -4,7 +4,7 @@ import { QuickForm } from '../components/QuickForm';
 import { Highlight } from '../components/Highlight';
 import { SectionLabel } from '../components/SectionLabel';
 import { useSite } from '../components/SiteContext';
-import { contactActions } from '../lib/content';
+import { contactActions, socialLinks } from '../lib/content';
 import { gsap, SplitText } from '../motion/gsap';
 import { magneticOffset } from '../motion/magnetic';
 import { useMotion } from '../motion/useMotion';
@@ -95,10 +95,8 @@ export function Contact() {
   const actions = contactActions(content);
   const email = actions.email ? actions.email.slice('mailto:'.length) : '';
   const handle = contact.instagramHandle.trim().replace(/^@/, '');
-  const others = [
-    { label: 'TikTok', href: sanitizeHttpUrl(contact.tiktokUrl) },
-    { label: 'YouTube', href: sanitizeHttpUrl(contact.youtubeUrl) },
-  ].filter((link) => link.href);
+  // Instagram sudah tampil besar di atas; sosmed lain (LinkedIn, Website, TikTok, YouTube) sebagai tautan kecil.
+  const others = socialLinks(content, text.website).filter((link) => link.id !== 'instagram');
   const cvUrl = meta.cv.visible ? sanitizeHttpUrl(meta.cv.url) : '';
   const facts = [contact.availability, contact.location].filter((f) => f.trim() !== '');
 
@@ -186,7 +184,7 @@ export function Contact() {
             {(others.length > 0 || cvUrl) && (
               <ul className="flex flex-wrap gap-x-6">
                 {others.map((link) => (
-                  <li key={link.label}>
+                  <li key={link.id}>
                     <a href={link.href} {...external} className="inline-flex min-h-11 items-center link-underline">
                       {link.label}
                     </a>

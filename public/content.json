@@ -3,6 +3,7 @@
   "meta": {
     "lang": "en",
     "fullName": "M. Rio Rivalda",
+    "brand": "Portfolio",
     "location": "Medan, Indonesia",
     "siteTitle": "M. Rio Rivalda, IT Support and web programmer in Medan",
     "siteDescription": "Informatics graduate with over six years in Indonesian banks, including IT Support at BRI and an IT rollout across 12 BRI offices in Nias.",
@@ -11,7 +12,7 @@
     "footerText": "© {year} M. Rio Rivalda. Photos on this site are placeholders.",
     "showFooterAdminLink": false,
     "cv": {
-      "visible": false,
+      "visible": true,
       "url": ""
     }
   },
@@ -26,18 +27,19 @@
     "photoId": "ph-demo-hero01",
     "eyebrow": "Medan, Indonesia • Open for Remote Work",
     "nameLine1": "M. Rio",
-    "nameLine2": "Rivalda",
+    "nameLine2": "*Rivalda*",
     "tagline": "Professional IT Support and Full-Stack Developer\nwith 6 years experience in the Banking Industry",
     "primaryCta": {
-      "label": "See my work",
-      "target": "work"
+      "label": "CV ATS",
+      "target": "cv"
     },
     "secondaryCta": {
       "label": "Contact me",
       "target": "contact",
-      "visible": true
+      "visible": false
     },
-    "cornerLabel": ""
+    "cornerLabel": "",
+    "socials": true
   },
   "about": {
     "visible": true,
@@ -536,8 +538,10 @@
     "email": "",
     "whatsappNumber": "6281200000000",
     "whatsappMessage": "Hi {name}, my name is … from … I would like to talk with you about the … role.",
-    "instagramHandle": "",
+    "instagramHandle": "mhdriorvd",
     "instagramUrl": "",
+    "linkedinUrl": "",
+    "websiteUrl": "",
     "tiktokUrl": "",
     "youtubeUrl": "",
     "location": "Medan, Indonesia",

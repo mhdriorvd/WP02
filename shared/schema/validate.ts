@@ -183,6 +183,7 @@ function readMeta(value: unknown, path: string): PortfolioContent['meta'] {
   return {
     lang: f.oneOf('lang', LANGS),
     fullName: f.text('fullName', 60, true),
+    brand: f.text('brand', 30),
     location: f.text('location', 60),
     siteTitle: f.text('siteTitle', 70),
     siteDescription: f.text('siteDescription', 160),
@@ -223,6 +224,7 @@ function readHero(value: unknown, path: string): PortfolioContent['hero'] {
       return { label: c.text('label', 24, true), target: c.oneOf('target', CTA_TARGETS), visible: c.bool('visible') };
     }),
     cornerLabel: f.text('cornerLabel', 24),
+    socials: f.bool('socials'),
   };
 }
 
@@ -444,6 +446,8 @@ function readContact(value: unknown, path: string): PortfolioContent['contact'] 
       'hanya boleh huruf, angka, titik, dan garis bawah (tanpa @), maksimal 30 karakter.',
     ),
     instagramUrl: f.url('instagramUrl'),
+    linkedinUrl: f.url('linkedinUrl'),
+    websiteUrl: f.url('websiteUrl'),
     tiktokUrl: f.url('tiktokUrl'),
     youtubeUrl: f.url('youtubeUrl'),
     location: f.text('location', 60),

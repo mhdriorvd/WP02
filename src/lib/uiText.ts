@@ -46,6 +46,9 @@ export interface UiText {
   whatsappButton: string;
   emailButton: string;
   downloadCv: string;
+  /** Nama daftar sosmed di hero (untuk pembaca layar). */
+  socialLinks: string;
+  website: string;
   admin: string;
   quickForm: {
     heading: string;
@@ -103,6 +106,8 @@ export const UI_TEXT: Record<Lang, UiText> = {
     whatsappButton: 'Chat WhatsApp',
     emailButton: 'Kirim email',
     downloadCv: 'Unduh CV',
+    socialLinks: 'Media sosial',
+    website: 'Situs web',
     admin: 'Admin',
     quickForm: {
       heading: 'Tanya jadwal lewat WhatsApp',
@@ -158,6 +163,8 @@ export const UI_TEXT: Record<Lang, UiText> = {
     whatsappButton: 'Chat on WhatsApp',
     emailButton: 'Send email',
     downloadCv: 'Download CV',
+    socialLinks: 'Social media',
+    website: 'Website',
     admin: 'Admin',
     quickForm: {
       heading: 'Ask about dates on WhatsApp',

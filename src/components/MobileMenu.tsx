@@ -54,7 +54,7 @@ export function MobileMenu({
       className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-bg px-4 pb-8 sm:px-8 lg:hidden"
     >
       <div className="flex min-h-16 items-center justify-between gap-4">
-        <span className="type-mono text-muted">{content.meta.fullName}</span>
+        <span className="type-mono text-muted">{content.meta.brand.trim() || content.meta.fullName}</span>
         <button
           ref={closeRef}
           type="button"

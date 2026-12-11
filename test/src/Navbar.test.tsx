@@ -47,6 +47,18 @@ describe('Navbar', () => {
     scrollTo(0);
   });
 
+  // Permintaan owner 2026-12-11: logo navbar bertuliskan Portfolio; kosong = nama lengkap.
+  it('shows the brand label in the navbar, falling back to the full name', () => {
+    const { container } = renderChrome(templateContent());
+    const home = container.querySelector('header a[href="#home"]')!;
+    expect(home.textContent).toBe('Portfolio');
+    cleanup();
+    const c = templateContent();
+    c.meta.brand = '  ';
+    const again = renderChrome(c);
+    expect(again.container.querySelector('header a[href="#home"]')!.textContent).toBe('M. Rio Rivalda');
+  });
+
   it('lists only visible sections, in menu order', () => {
     renderChrome(templateContent());
     const nav = screen.getByRole('navigation', { name: text.mainNav });

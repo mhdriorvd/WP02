@@ -17,7 +17,7 @@ export const LIMITS = {
 
 export const LANGS: readonly Lang[] = ['id', 'en'];
 export const ACCENT_IDS: readonly AccentId[] = ['tungsten', 'safelight', 'olive', 'steel', 'bone'];
-export const CTA_TARGETS: readonly CtaTarget[] = ['work', 'contact', 'whatsapp'];
+export const CTA_TARGETS: readonly CtaTarget[] = ['work', 'contact', 'whatsapp', 'instagram', 'cv'];
 export const EXPERIENCE_KINDS: readonly ExperienceKind[] = ['work', 'organization'];
 
 export const PHOTO_ID_RE = /^ph-[a-z0-9-]{1,64}$/;

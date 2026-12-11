@@ -2,6 +2,8 @@
 import {
   instagramProfileUrl,
   LIMITS,
+  socialProfiles,
+  type SocialId,
   WHATSAPP_RE,
   type CtaTarget,
   type Lang,
@@ -124,6 +126,26 @@ export function contactActions(content: Content, message?: string): ContactActio
   };
 }
 
+export interface SocialLink {
+  id: SocialId;
+  label: string;
+  href: string;
+}
+
+/** Sosmed yang terisi dan aman (http/https), dengan nama tampil; `website` memakai teks UI sesuai bahasa. */
+export function socialLinks(content: Content, websiteLabel: string): SocialLink[] {
+  const labels: Record<SocialId, string> = {
+    instagram: 'Instagram',
+    linkedin: 'LinkedIn',
+    website: websiteLabel,
+    tiktok: 'TikTok',
+    youtube: 'YouTube',
+  };
+  return socialProfiles(content.contact)
+    .map((profile) => ({ id: profile.id, label: labels[profile.id], href: sanitizeHttpUrl(profile.href) }))
+    .filter((link) => link.href !== '');
+}
+
 export interface ResolvedLink {
   href: string;
   external: boolean;
@@ -146,6 +168,12 @@ export function resolveCta(target: CtaTarget, content: Content, message?: string
       return anchor('contact') ?? wa ?? mail;
     case 'whatsapp':
       return wa ?? mail ?? anchor('contact');
+    case 'instagram':
+      return (actions.instagram ? { href: actions.instagram, external: true } : null) ?? anchor('contact') ?? wa ?? mail;
+    case 'cv': {
+      const url = content.meta.cv.visible ? sanitizeHttpUrl(content.meta.cv.url) : '';
+      return url ? { href: url, external: true } : null;
+    }
   }
 }
 

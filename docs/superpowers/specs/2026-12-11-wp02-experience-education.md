@@ -21,6 +21,9 @@ Status: disetujui owner lewat tanya-jawab 2026-12-11, direvisi hari yang sama (u
 | Education | Kartu per institusi: status dari tanggal (Graduated / In progress), periode, prestasi di dalam kartu, satu baris pencapaian di kaki kartu. Pencapaian kartu teratas memakai warna aksen. |
 | Bahasa | Semua teks dalam bahasa Inggris, diterjemahkan setia dari CV, tanpa em dash, tanpa fakta di luar CV. |
 | CMS | Semua isi dan tombol tampil/sembunyi adalah field konten yang divalidasi, siap diedit di panel admin nanti. |
+| Judul berwarna | Frasa bertanda `*…*` di judul bagian dan nama hero tampil dengan warna aksen (oranye). Nama hero: "M. Rio *Rivalda*". |
+| Logo navbar | Field `meta.brand` ("Portfolio"); kosong berarti nama lengkap. Judul tab, SEO, dan JSON-LD tetap memakai nama lengkap. |
+| Tombol hero | Tombol pertama **CV ATS** (`target: 'cv'`) membuka `meta.cv.url`, link Google Drive yang diisi owner lewat CMS; tanpa link tombol tidak tampil. Tombol kedua diganti **daftar sosmed** (`hero.socials`): Instagram (@mhdriorvd), LinkedIn, Website, tampil bila terisi. URL LinkedIn dan Website diisi owner (tautan dari CV tidak disimpan di repo publik). |
 
 ## Aturan tampilan
 

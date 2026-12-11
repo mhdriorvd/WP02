@@ -47,6 +47,8 @@ export function maxContent(): PortfolioContent {
   c.hero.tagline = longText(140);
   c.hero.cornerLabel = longText(24);
   c.hero.primaryCta.label = longText(24);
+  // Tombol pertama seed membuka CV (link CV sudah diisi di atas), jadi label terpanjang ikut diuji.
+  c.meta.brand = longText(30);
   c.hero.secondaryCta.label = longText(24);
   c.about.label = longText(24);
   c.about.heading = longText(70);
@@ -136,6 +138,8 @@ export function maxContent(): PortfolioContent {
   c.contact.email = 'nama.panjang.sekali.untuk.pengujian@contoh-domain-yang-panjang.com';
   c.contact.instagramHandle = 'a'.repeat(30);
   c.contact.instagramUrl = '';
+  c.contact.linkedinUrl = 'https://www.linkedin.com/in/contohakunpanjang';
+  c.contact.websiteUrl = 'https://contoh-domain-yang-panjang.com';
   c.contact.tiktokUrl = 'https://www.tiktok.com/@contohakunpanjang';
   c.contact.youtubeUrl = 'https://www.youtube.com/@contohakunpanjang';
   c.contact.location = longText(60);

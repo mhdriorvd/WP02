@@ -15,6 +15,7 @@ export const demoContent = {
   meta: {
     lang: 'en',
     fullName: 'M. Rio Rivalda',
+    brand: 'Portfolio',
     location: 'Medan, Indonesia',
     siteTitle: 'M. Rio Rivalda, IT Support and web programmer in Medan',
     siteDescription:
@@ -23,7 +24,8 @@ export const demoContent = {
     siteUrl: '',
     footerText: '© {year} M. Rio Rivalda. Photos on this site are placeholders.',
     showFooterAdminLink: false,
-    cv: { visible: false, url: '' },
+    // Isi url dengan link CV ATS (misalnya Google Drive atau PDF di R2); tombol hero CV ATS lalu tampil.
+    cv: { visible: true, url: '' },
   },
   theme: { accent: 'tungsten', grain: true },
   intro: { enabled: true },
@@ -32,11 +34,14 @@ export const demoContent = {
     eyebrow: 'Medan, Indonesia • Open for Remote Work',
     // Huruf kapital lewat CSS, bukan di data, agar pembaca layar tidak mengejanya huruf per huruf.
     nameLine1: 'M. Rio',
-    nameLine2: 'Rivalda',
+    nameLine2: '*Rivalda*',
     tagline: 'Professional IT Support and Full-Stack Developer\nwith 6 years experience in the Banking Industry',
-    primaryCta: { label: 'See my work', target: 'work' },
-    secondaryCta: { label: 'Contact me', target: 'contact', visible: true },
+    // CV ATS: tombol tampil setelah owner mengisi meta.cv.url (file CV berisi kontak pribadi, tidak disimpan di repo publik).
+    primaryCta: { label: 'CV ATS', target: 'cv' },
+    // Tombol kedua diganti daftar sosmed (hero.socials) atas permintaan owner; tetap ada bila ingin dinyalakan lagi.
+    secondaryCta: { label: 'Contact me', target: 'contact', visible: false },
     cornerLabel: '',
+    socials: true,
   },
   about: {
     visible: true,
@@ -297,8 +302,11 @@ export const demoContent = {
     whatsappNumber: '6281200000000',
     // {name} = nama depan dari fullName tanpa inisial ("M. Rio Rivalda" → "Rio").
     whatsappMessage: 'Hi {name}, my name is … from … I would like to talk with you about the … role.',
-    instagramHandle: '',
+    instagramHandle: 'mhdriorvd',
     instagramUrl: '',
+    // LinkedIn dan Website diisi owner lewat CMS (tautan dari CV tidak disimpan di repo publik).
+    linkedinUrl: '',
+    websiteUrl: '',
     tiktokUrl: '',
     youtubeUrl: '',
     location: 'Medan, Indonesia',

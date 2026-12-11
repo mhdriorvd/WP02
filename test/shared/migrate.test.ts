@@ -40,11 +40,21 @@ it('turns a throwing migration into an error instead of throwing', () => {
 it('migrates v1 content to a valid v2 with experience and education hidden', () => {
   const { experience, education, ...rest } = validContent();
   void experience; void education;
-  const migrated = migrateContent({ ...rest, schemaVersion: 1 });
+  const { brand, ...meta } = rest.meta;
+  const { socials, ...hero } = rest.hero;
+  const { linkedinUrl, websiteUrl, ...contact } = rest.contact;
+  void brand; void socials; void linkedinUrl; void websiteUrl;
+  const migrated = migrateContent({ ...rest, meta, hero, contact, schemaVersion: 1 });
   expect(migrated.ok).toBe(true);
   const result = validateContent(migrated.ok ? migrated.content : null);
   expect(result.ok).toBe(true);
   if (!result.ok) return;
   expect(result.content.experience).toEqual({ visible: false, label: '', heading: '', entries: [] });
   expect(result.content.education).toEqual({ visible: false, label: '', heading: '', entries: [] });
+  // Logo navbar kosong = nama lengkap, seperti sebelum v2.
+  expect(result.content.meta.brand).toBe('');
+  // Daftar sosmed di hero mati dan LinkedIn/Website kosong, jadi tampilan lama tidak berubah.
+  expect(result.content.hero.socials).toBe(false);
+  expect(result.content.contact.linkedinUrl).toBe('');
+  expect(result.content.contact.websiteUrl).toBe('');
 });

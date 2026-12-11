@@ -11,13 +11,27 @@ export type MigrationResult = { ok: true; content: unknown } | { ok: false; erro
 
 const emptyTimeline = () => ({ visible: false, label: '', heading: '', entries: [] });
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** Tambah kolom baru ke sub-objek; bentuk yang rusak dibiarkan supaya validator yang menolaknya. */
+const withFields = (value: unknown, fields: Record<string, unknown>) => (isObject(value) ? { ...value, ...fields } : value);
+
 /**
  * Registry migrasi, kunci = versi asal. `schemaVersion` hasil tiap langkah ditulis oleh `migrateContent`, jadi
  * migrasi tidak perlu mengisinya.
  */
 export const MIGRATIONS: Record<number, Migration> = {
-  // v2 (Plan 4): bagian Experience dan Education, tersembunyi untuk konten lama.
-  1: (c) => ({ ...c, experience: emptyTimeline(), education: emptyTimeline() }),
+  // v2 (Plan 4): bagian Experience dan Education tersembunyi untuk konten lama; logo navbar kosong = nama lengkap;
+  // daftar sosmed di hero mati, LinkedIn dan Website kosong. Tampilan konten lama tidak berubah.
+  1: (c) => ({
+    ...c,
+    meta: withFields(c.meta, { brand: '' }),
+    hero: withFields(c.hero, { socials: false }),
+    contact: withFields(c.contact, { linkedinUrl: '', websiteUrl: '' }),
+    experience: emptyTimeline(),
+    education: emptyTimeline(),
+  }),
 };
 
 const UNKNOWN_VERSION: MigrationResult = { ok: false, error: 'schemaVersion: tidak dikenal.' };

@@ -106,9 +106,30 @@ describe('tokens and links', () => {
     expect(none).toEqual({ whatsapp: '', email: '', instagram: '' });
     const seed = contactActions(seedContent());
     expect(seed.whatsapp).toMatch(/^https:\/\/wa\.me\/6281200000000\?text=Hi%20Rio/);
-    // Konten awal tidak punya Instagram (tidak ada di CV owner), jadi tidak ada tautan kosong.
-    expect(seed.instagram).toBe('');
+    // Permintaan owner 2026-12-11: tombol kedua hero langsung ke Instagram @mhdriorvd.
+    expect(seed.instagram).toBe('https://www.instagram.com/mhdriorvd/');
     expect(contactActions(withContact({ instagramHandle: 'contoh.demo' })).instagram).toBe('https://www.instagram.com/contoh.demo/');
+  });
+
+  it('sends an Instagram CTA to the profile, else down the contact chain', () => {
+    expect(resolveCta('instagram', withContact({ instagramHandle: 'contoh.demo' }))).toEqual({
+      href: 'https://www.instagram.com/contoh.demo/',
+      external: true,
+    });
+    expect(resolveCta('instagram', withContact({ instagramHandle: '', instagramUrl: '', whatsappNumber: '', email: '' }))).toEqual({
+      href: '#contact',
+      external: false,
+    });
+  });
+
+  it('sends a CV CTA to a safe, visible CV link only', () => {
+    const c = templateContent();
+    c.meta.cv = { visible: true, url: 'https://contoh.com/cv.pdf' };
+    expect(resolveCta('cv', c)).toEqual({ href: 'https://contoh.com/cv.pdf', external: true });
+    c.meta.cv = { visible: false, url: 'https://contoh.com/cv.pdf' };
+    expect(resolveCta('cv', c)).toBeNull();
+    c.meta.cv = { visible: true, url: 'javascript:alert(1)' };
+    expect(resolveCta('cv', c)).toBeNull();
   });
 
   it('resolves CTAs with the contact fallback chain', () => {
@@ -124,7 +145,7 @@ describe('tokens and links', () => {
     const workHidden = templateContent();
     workHidden.work.visible = false;
     expect(resolveCta('work', workHidden)).toBeNull();
-    for (const target of ['work', 'contact', 'whatsapp'] as const)
+    for (const target of ['work', 'contact', 'whatsapp', 'instagram', 'cv'] as const)
       for (const c of [withContact(empty), withContact(empty, false), minContent()]) {
         const href = resolveCta(target, c)?.href ?? '';
         expect(href).not.toMatch(/^https:\/\/wa\.me\/(\?|$)/);

@@ -242,14 +242,23 @@ describe('html rewrite: meta tags and structured data', () => {
     expect(ldJson(t).jobTitle).toBe('</script> & co');
     expect(rawScript(t, '<script type="application/ld\\+json">')).not.toMatch(/[<>&]/);
   });
-  it('JSON-LD sameAs lists Instagram, TikTok and YouTube, drops empty ones, and is omitted when none', async () => {
+  it('JSON-LD sameAs lists LinkedIn, website, TikTok and YouTube, drops empty ones, and is omitted when none', async () => {
     const c = seedContent();
     c.contact.instagramHandle = '';
+    c.contact.linkedinUrl = 'https://www.linkedin.com/in/raka';
+    c.contact.websiteUrl = 'https://raka.my.id';
     c.contact.tiktokUrl = 'https://www.tiktok.com/@raka.demo';
     c.contact.youtubeUrl = 'https://www.youtube.com/@rakademo';
     await putContent(c);
     let { t } = await html();
-    expect(ldJson(t).sameAs).toEqual(['https://www.tiktok.com/@raka.demo', 'https://www.youtube.com/@rakademo']);
+    expect(ldJson(t).sameAs).toEqual([
+      'https://www.linkedin.com/in/raka',
+      'https://raka.my.id',
+      'https://www.tiktok.com/@raka.demo',
+      'https://www.youtube.com/@rakademo',
+    ]);
+    c.contact.linkedinUrl = '';
+    c.contact.websiteUrl = '';
     c.contact.tiktokUrl = '';
     c.contact.youtubeUrl = '';
     await putContent(c);

@@ -7,6 +7,7 @@ export function validContent(): PortfolioContent {
     meta: {
       lang: 'id',
       fullName: 'Raka Pradipta',
+      brand: '',
       location: 'Bandung, Indonesia',
       siteTitle: 'Raka Pradipta, Fotografer Wedding & Potret',
       siteDescription: 'Fotografer wedding dan potret di Bandung.',
@@ -27,6 +28,7 @@ export function validContent(): PortfolioContent {
       primaryCta: { label: 'Lihat Karya', target: 'work' },
       secondaryCta: { label: 'Hubungi', target: 'contact', visible: true },
       cornerLabel: 'EST. 2016',
+      socials: false,
     },
     about: {
       visible: true,
@@ -159,6 +161,8 @@ export function validContent(): PortfolioContent {
       whatsappMessage: 'Halo {name}, saya ingin bertanya soal jadwal pemotretan.',
       instagramHandle: 'raka.demo',
       instagramUrl: 'https://instagram.com/raka.demo',
+      linkedinUrl: '',
+      websiteUrl: '',
       tiktokUrl: '',
       youtubeUrl: '',
       location: 'Bandung, Indonesia',
