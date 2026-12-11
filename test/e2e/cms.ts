@@ -22,6 +22,8 @@ export interface MockCms {
   content(): PortfolioContent;
   /** Body POST konten, berurutan (termasuk yang ditolak). */
   contentPosts(): PortfolioContent[];
+  /** Body multipart unggahan (teks latin1), berurutan. Id foto ke-n adalah `ph-` + n dengan 12 digit. */
+  uploadPosts(): string[];
 }
 
 const PASSCODE = 'passcode-tes';
@@ -32,6 +34,7 @@ export async function mockCms(page: Page, opts: MockCmsOptions = {}): Promise<Mo
   let authenticated = opts.authenticated ?? false;
   const saves = [...(opts.save ?? [])];
   const posts: MockCms['posts'] = [];
+  let uploads = 0;
 
   const reply = (route: Route, status: number, body: unknown, headers: Record<string, string> = {}) =>
     route.fulfill({ status, contentType: 'application/json', headers, body: JSON.stringify(body) });
@@ -44,7 +47,10 @@ export async function mockCms(page: Page, opts: MockCmsOptions = {}): Promise<Mo
     const method = request.method();
     if (method === 'POST') {
       const type = request.headers()['content-type'] ?? '';
-      posts.push({ path, body: type.includes('application/json') ? request.postDataJSON() : request.postData() });
+      posts.push({
+        path,
+        body: type.includes('application/json') ? request.postDataJSON() : (request.postDataBuffer()?.toString('latin1') ?? ''),
+      });
     }
 
     if (path === '/api/cms/status') {
@@ -100,7 +106,31 @@ export async function mockCms(page: Page, opts: MockCmsOptions = {}): Promise<Mo
       version += 1;
       return reply(route, 200, { ok: true, etag: `"v${version}"` });
     }
-    if (path === '/api/cms/upload') return reply(route, 500, { error: 'Unggah belum dipalsukan.' });
+    if (path === '/api/cms/upload') {
+      const form = request.postDataBuffer()?.toString('latin1') ?? '';
+      const field = (name: string) => new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r]*)`).exec(form)?.[1] ?? '';
+      uploads += 1;
+      const id = `ph-${String(uploads).padStart(12, '0')}`;
+      const w = Number(field('w'));
+      return reply(route, 200, {
+        ok: true,
+        photo: {
+          id,
+          src: `/images/uploads/${id}`,
+          ext: field('ext'),
+          variants: { sm: Number(field('smWidth')), md: Number(field('mdWidth')), lg: w },
+          w,
+          h: Number(field('h')),
+          color: field('color'),
+          alt: '',
+          caption: '',
+          seriesId: null,
+          inMarquee: false,
+          focusX: 50,
+          focusY: 50,
+        },
+      });
+    }
     return reply(route, 404, { error: 'Tidak ditemukan.' });
   });
 
@@ -109,6 +139,7 @@ export async function mockCms(page: Page, opts: MockCmsOptions = {}): Promise<Mo
     content: () => content,
     contentPosts: () =>
       posts.filter((p) => p.path === '/api/cms/content').map((p) => p.body as PortfolioContent),
+    uploadPosts: () => posts.filter((p) => p.path === '/api/cms/upload').map((p) => p.body as string),
   };
 }
 

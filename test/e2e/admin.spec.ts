@@ -94,6 +94,31 @@ test.describe('admin', () => {
     await expect(live.getByText(uiText('id').previewBanner)).toHaveCount(0);
   });
 
+  test('uploads a photo and uses it as the hero photo', async ({ page }) => {
+    const cms = await mockCms(page);
+    await logIn(page);
+    await openScreen(page, 'Hero');
+    await page.locator('input[data-upload-for="hero.photoId"]').setInputFiles('public/images/demo/ph-demo-hero01-md.webp');
+    await expect(page.getByText(T.uploadState.done)).toBeVisible();
+
+    const form = cms.uploadPosts()[0];
+    for (const name of ['lg', 'md', 'sm', 'ext', 'w', 'h', 'mdWidth', 'smWidth', 'color']) {
+      expect(form).toContain(`name="${name}"`);
+    }
+    expect(form).toMatch(/name="ext"\r\n\r\n(webp|jpg)\r\n/);
+
+    await expect(page.getByRole('group', { name: T.focusLabel })).toBeVisible();
+    await page.getByRole('group', { name: T.focusLabel }).press('ArrowRight');
+    await expect(page.getByText(T.focusValue(51, 50))).toBeVisible();
+
+    await page.getByRole('button', { name: T.save, exact: true }).click();
+    await expect(page.getByText(T.statusSaved)).toBeVisible();
+    const saved = cms.contentPosts().at(-1)!;
+    expect(saved.hero.photoId).toBe('ph-000000000001');
+    const photo = saved.photos.find((p) => p.id === 'ph-000000000001');
+    expect(photo).toMatchObject({ seriesId: null, inMarquee: false, alt: '', focusX: 51, focusY: 50 });
+  });
+
   test('the public page never downloads the admin code', async ({ page }) => {
     const urls: string[] = [];
     page.on('request', (r) => urls.push(r.url()));
