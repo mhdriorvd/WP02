@@ -55,7 +55,7 @@ Status: disetujui owner lewat tanya-jawab 2026-12-11, direvisi hari yang sama (u
    - Provided technical support to users and kept IT operations running to standard.
    - Analyzed ATM and CRM expansion and coordinated with the parties involved.
    - Built working relationships with the company's partners to keep banking operations running to standard.
-2. Work · PT Bank SMBC Indonesia · Medan Putri Hijau branch · Teller · 2024-10 – 2024-11
+2. Work · PT Bank SMBC Indonesia · Medan Putri Hijau branch · Teller · 2024-09 – 2024-11
    - Processed banking transactions accurately and efficiently, in line with banking standards.
    - Managed cash and reconciled daily transactions so that physical balances matched the system.
    - Served customers with attention to transaction quality, rapport, and professional procedure.

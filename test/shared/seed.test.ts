@@ -63,3 +63,11 @@ it('seed shows no logos', () => {
   for (const e of [...seed.experience.entries, ...seed.education.entries]) expect(e.logoPhotoId, e.id).toBe('');
   expect(seed.photos.filter((p: any) => p.id.startsWith('ph-demo-logo-'))).toEqual([]);
 });
+// Koreksi owner 2026-12-11: Teller SMBC "Medan Putri Hijau branch · Sept 2024 – Nov 2024 · 3 months".
+it('seed SMBC teller runs Sep 2024 to Nov 2024, three months', async () => {
+  const { formatDuration, formatPeriod, monthsInclusive } = await import('../../src/lib/timeline');
+  const e = seed.experience.entries.find((x: any) => x.id === 'smbc-teller');
+  expect(e.location).toBe('Medan Putri Hijau branch');
+  expect(formatPeriod(e.start, e.end, 'en', 'Present')).toBe('Sep 2024 – Nov 2024');
+  expect(formatDuration(monthsInclusive(e.start, e.end, new Date()), 'en')).toBe('3 months');
+});
