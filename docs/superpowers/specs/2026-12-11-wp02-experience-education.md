@@ -16,8 +16,9 @@ Status: disetujui owner lewat tanya-jawab 2026-12-11, direvisi hari yang sama (u
 | Urutan halaman | Hero → About → Education → Experience → Work → Gallery → (Services) → Contact. Menu mengikuti urutan yang sama. |
 | Pekerjaan saat ini | IT Support Area di PT Berca Kawan Sejati, Area Sumatera Utara, sejak Oktober 2026 (tanggal 1), masih berjalan. Butir tugas adalah draf yang diminta owner untuk dibuatkan (tidak ada di CV), ditulis umum tanpa angka atau nama klien; owner mengoreksi bila perlu. |
 | Nama bagian Work | Label bagian dan menu menjadi **Skills**. Menu mengambil nama dari label bagian di konten (`<bagian>.label`), dengan teks UI sebagai cadangan bila label kosong, sehingga bisa diubah dari CMS. |
-| Logo | Logo tampil di samping nama organisasi (Experience) dan institusi (Education). Tersedia: BRI, SMBC, BTPN, Universitas Potensi Utama, PT Berca Kawan Sejati. Tanpa file logo, tidak ada kotak logo (tanpa inisial buatan). |
-| Education | Kartu per institusi: status dari tanggal (Graduated / In progress), periode, durasi, prestasi di dalam kartu, satu baris pencapaian di kaki kartu. Pencapaian kartu teratas memakai warna aksen. |
+| Logo | Revisi owner: logo kampus dan kantor **tidak ditampilkan**. Fitur logo tetap ada (`logoPhotoId`, bisa diisi dari CMS nanti); seed tidak memakai logo. File logo disimpan di `demo-source/unused-logos/`. |
+| Education | Revisi owner: tanpa hitungan lama studi (durasi hanya di Experience). |
+| Education | Kartu per institusi: status dari tanggal (Graduated / In progress), periode, prestasi di dalam kartu, satu baris pencapaian di kaki kartu. Pencapaian kartu teratas memakai warna aksen. |
 | Bahasa | Semua teks dalam bahasa Inggris, diterjemahkan setia dari CV, tanpa em dash, tanpa fakta di luar CV. |
 | CMS | Semua isi dan tombol tampil/sembunyi adalah field konten yang divalidasi, siap diedit di panel admin nanti. |
 
@@ -40,23 +41,23 @@ Status: disetujui owner lewat tanya-jawab 2026-12-11, direvisi hari yang sama (u
 
 **Experience**, label `Experience`, judul `Six years in banking and IT support`.
 
-0. Work · PT Berca Kawan Sejati · North Sumatra area · IT Support Area · 2026-10 – (berjalan) · logo
+0. Work · PT Berca Kawan Sejati · North Sumatra area · IT Support Area · 2026-10 – (berjalan)
    - Install, maintain, and troubleshoot client IT hardware and software across the North Sumatra area.
    - Handle service tickets on site and remotely, and document each case until it is closed.
    - Coordinate with the regional team and client staff to schedule site visits and keep service levels on track.
    - Check and restore network connectivity at client sites, including LAN and SD-WAN links.
-1. Work · Bank Rakyat Indonesia (BRI) · Gunungsitoli branch · IT Support · 2024-12 – 2026-03 · workLink · logo
+1. Work · Bank Rakyat Indonesia (BRI) · Gunungsitoli branch · IT Support · 2024-12 – 2026-03 · workLink
    - Installed and troubleshot IT infrastructure, hardware, software, ATMs, CRMs, and EDC machines.
    - Set up IT infrastructure across 12 BRI offices in the Nias Islands: 60 PCs, 30 printers, 224 CCTV cameras, 26 access points, 12 Starlink terminals, and 6 ATMs.
    - Provided technical support to users and kept IT operations running to standard.
    - Analyzed ATM and CRM expansion and coordinated with the parties involved.
    - Built working relationships with the company's partners to keep banking operations running to standard.
-2. Work · Bank SMBC Indonesia · Medan Putri Hijau branch · Frontliner Teller · 2024-10 – 2024-11 · logo
+2. Work · Bank SMBC Indonesia · Medan Putri Hijau branch · Frontliner Teller · 2024-10 – 2024-11
    - Processed banking transactions accurately and efficiently, in line with banking standards.
    - Managed cash and reconciled daily transactions so that physical balances matched the system.
    - Served customers with attention to transaction quality, rapport, and professional procedure.
    - Carried out transactions in line with banking regulations, mitigating financial, operational, and reputational risk.
-3. Work · Bank BTPN · Medan Gatot Subroto branch · Back Office Support · 2020-03 – 2024-09 · logo
+3. Work · Bank BTPN · Medan Gatot Subroto branch · Back Office Support · 2020-03 – 2024-09
    - Verified, validated, and updated pension recipient data to keep their records correct.
    - Processed pension benefit payments in line with banking regulations.
    - Gave information and assistance to pension recipients and their families.
@@ -71,13 +72,13 @@ Status: disetujui owner lewat tanya-jawab 2026-12-11, direvisi hari yang sama (u
 Catatan untuk owner: butir proyek Nias (entri 1, butir 2) di CV tertulis di bagian "Project", bukan di bawah peran IT
 Support. Ditaruh di peran itu karena Gunungsitoli ada di Kepulauan Nias dan waktunya sama. Hapus bila keliru.
 
-**Education**, label `Education`, judul `Informatics graduate, cum laude`.
+**Education**, label `Education`, judul `Informatics engineering`.
 
-1. Universitas Potensi Utama · Medan · Bachelor's degree in Informatics · 2019-10 – 2023-10 · logo
+1. Universitas Potensi Utama · Medan · Bachelor's degree in Informatics · 2019-09 – 2023-10
    - pencapaian: `GPA 3.70 / 4.00, cum laude`
    - prestasi: `Networking Security certification`
-2. SMK Tritech Informatika · Medan · Computer and Network Engineering · 2017-06 – 2019-06
-   - pencapaian: `2nd place, MikroTik installation test (UKK) 2019`
+2. SMK Tritech Informatika · Medan · Computer and Network Engineering · 2016-06 – 2019-06
+   - pencapaian: `MikroTik installation test 2019`
    - prestasi: `2nd place, Jumbara PMR-PMI Medan City 2018`
 
 ## Di luar cakupan

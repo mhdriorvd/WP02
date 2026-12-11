@@ -4,11 +4,12 @@ import { RevealHeading } from '../components/RevealHeading';
 import { SectionLabel } from '../components/SectionLabel';
 import { useSite } from '../components/SiteContext';
 import { findPhoto } from '../lib/content';
-import { educationStatus, formatDuration, formatPeriod, monthsInclusive, sortByRecency } from '../lib/timeline';
+import { educationStatus, formatPeriod, sortByRecency } from '../lib/timeline';
 
 /**
- * Kartu pendidikan (Plan 4), terbaru dulu. Status dihitung dari tanggal selesai. Pencapaian kartu teratas memakai
- * aksen, satu-satunya aksen di bagian ini. Gerak hanya reveal judul.
+ * Kartu pendidikan (Plan 4), terbaru dulu. Status dihitung dari tanggal selesai; tanpa hitungan lama studi
+ * (keputusan owner). Pencapaian kartu teratas memakai aksen, satu-satunya aksen di bagian ini. Gerak hanya reveal
+ * judul.
  */
 export function Education() {
   const { content, text } = useSite();
@@ -26,7 +27,6 @@ export function Education() {
         {entries.map((entry, i) => {
           const logo = findPhoto(content, entry.logoPhotoId);
           const status = educationStatus(entry.end, now) === 'graduated' ? text.graduated : text.inProgress;
-          const details = [entry.location, formatDuration(monthsInclusive(entry.start, entry.end, now), meta.lang)].filter(Boolean);
           return (
             <li key={entry.id} className="flex flex-col border border-line p-6 lg:p-8">
               <div className="flex items-center gap-4">
@@ -37,7 +37,7 @@ export function Education() {
               </div>
               <h3 className="type-display mt-6 text-[clamp(1.5rem,2.4vw,2.25rem)]">{entry.institution}</h3>
               <p className="mt-2 text-lg text-text">{entry.degree}</p>
-              {details.length > 0 && <p className="type-mono mt-1 text-muted">{details.join(' · ')}</p>}
+              {entry.location && <p className="type-mono mt-1 text-muted">{entry.location}</p>}
               {entry.highlights.length > 0 && (
                 <ul className="mt-5 list-[square] space-y-2 pl-5 text-muted marker:text-line">
                   {entry.highlights.map((h, j) => (

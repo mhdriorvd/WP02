@@ -166,14 +166,14 @@ export const demoContent = {
   education: {
     visible: true,
     label: 'Education',
-    heading: 'Informatics graduate, cum laude',
+    heading: 'Informatics engineering',
     entries: [
       {
         id: 'potensi-utama',
         institution: 'Universitas Potensi Utama',
         location: 'Medan',
         degree: "Bachelor's degree in Informatics",
-        start: '2019-10',
+        start: '2019-09',
         end: '2023-10',
         milestone: 'GPA 3.70 / 4.00, cum laude',
         highlights: ['Networking Security certification'],
@@ -184,9 +184,9 @@ export const demoContent = {
         institution: 'SMK Tritech Informatika',
         location: 'Medan',
         degree: 'Computer and Network Engineering',
-        start: '2017-06',
+        start: '2016-06',
         end: '2019-06',
-        milestone: '2nd place, MikroTik installation test (UKK) 2019',
+        milestone: 'MikroTik installation test 2019',
         highlights: ['2nd place, Jumbara PMR-PMI Medan City 2018'],
         logoPhotoId: '',
       },

@@ -58,12 +58,8 @@ it('demo has no highlighted package (owner decision 2026-12-09)', () =>
 
 // Plan 4 (keputusan owner 2026-12-11): di BRI hanya peran IT Support yang tampil; logo dari demo-source/logo-<id>.
 it('seed never mentions the BRI marketing role', () => expect(JSON.stringify(seed)).not.toMatch(/marketing|stabat/i));
-it('logos point at photos outside the gallery and the cards', () => {
-  const entries = [...seed.experience.entries, ...seed.education.entries];
-  const logo = (id: string) => entries.find((e: any) => e.id === id).logoPhotoId;
-  for (const id of ['berca-it-support', 'bri-it-support', 'smbc-teller', 'btpn-back-office', 'potensi-utama']) {
-    const photo = seed.photos.find((p: any) => p.id === logo(id));
-    expect(photo, id).toMatchObject({ id: `ph-demo-logo-${id}`, seriesId: null, inMarquee: false });
-  }
-  for (const id of ['centra-mitra-remaja', 'pmr-070', 'smk-tritech']) expect(logo(id), id).toBe('');
+// Keputusan owner 2026-12-11: logo kampus dan kantor tidak ditampilkan (fitur logo tetap ada untuk CMS).
+it('seed shows no logos', () => {
+  for (const e of [...seed.experience.entries, ...seed.education.entries]) expect(e.logoPhotoId, e.id).toBe('');
+  expect(seed.photos.filter((p: any) => p.id.startsWith('ph-demo-logo-'))).toEqual([]);
 });

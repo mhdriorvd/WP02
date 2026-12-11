@@ -95,7 +95,7 @@
           "Check and restore network connectivity at client sites, including LAN and SD-WAN links."
         ],
         "workLink": false,
-        "logoPhotoId": "ph-demo-logo-berca-it-support"
+        "logoPhotoId": ""
       },
       {
         "id": "bri-it-support",
@@ -113,7 +113,7 @@
           "Built working relationships with the company's partners to keep banking operations running to standard."
         ],
         "workLink": true,
-        "logoPhotoId": "ph-demo-logo-bri-it-support"
+        "logoPhotoId": ""
       },
       {
         "id": "smbc-teller",
@@ -130,7 +130,7 @@
           "Carried out transactions in line with banking regulations, mitigating financial, operational, and reputational risk."
         ],
         "workLink": false,
-        "logoPhotoId": "ph-demo-logo-smbc-teller"
+        "logoPhotoId": ""
       },
       {
         "id": "btpn-back-office",
@@ -147,7 +147,7 @@
           "Visited pension recipients in the field when they had not yet reported."
         ],
         "workLink": false,
-        "logoPhotoId": "ph-demo-logo-btpn-back-office"
+        "logoPhotoId": ""
       },
       {
         "id": "centra-mitra-remaja",
@@ -184,29 +184,29 @@
   "education": {
     "visible": true,
     "label": "Education",
-    "heading": "Informatics graduate, cum laude",
+    "heading": "Informatics engineering",
     "entries": [
       {
         "id": "potensi-utama",
         "institution": "Universitas Potensi Utama",
         "location": "Medan",
         "degree": "Bachelor's degree in Informatics",
-        "start": "2019-10",
+        "start": "2019-09",
         "end": "2023-10",
         "milestone": "GPA 3.70 / 4.00, cum laude",
         "highlights": [
           "Networking Security certification"
         ],
-        "logoPhotoId": "ph-demo-logo-potensi-utama"
+        "logoPhotoId": ""
       },
       {
         "id": "smk-tritech",
         "institution": "SMK Tritech Informatika",
         "location": "Medan",
         "degree": "Computer and Network Engineering",
-        "start": "2017-06",
+        "start": "2016-06",
         "end": "2019-06",
-        "milestone": "2nd place, MikroTik installation test (UKK) 2019",
+        "milestone": "MikroTik installation test 2019",
         "highlights": [
           "2nd place, Jumbara PMR-PMI Medan City 2018"
         ],
@@ -461,101 +461,6 @@
       "caption": "",
       "seriesId": null,
       "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-logo-berca-it-support",
-      "src": "/images/demo/ph-demo-logo-berca-it-support",
-      "ext": "webp",
-      "variants": {
-        "sm": 290,
-        "md": 290,
-        "lg": 290
-      },
-      "w": 290,
-      "h": 281,
-      "color": "#F8F8F8",
-      "alt": "PT Berca Kawan Sejati logo",
-      "caption": "",
-      "seriesId": null,
-      "inMarquee": false,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-logo-bri-it-support",
-      "src": "/images/demo/ph-demo-logo-bri-it-support",
-      "ext": "webp",
-      "variants": {
-        "sm": 140,
-        "md": 140,
-        "lg": 140
-      },
-      "w": 140,
-      "h": 55,
-      "color": "#F8F8F8",
-      "alt": "Bank Rakyat Indonesia (BRI) logo",
-      "caption": "",
-      "seriesId": null,
-      "inMarquee": false,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-logo-smbc-teller",
-      "src": "/images/demo/ph-demo-logo-smbc-teller",
-      "ext": "webp",
-      "variants": {
-        "sm": 191,
-        "md": 191,
-        "lg": 191
-      },
-      "w": 191,
-      "h": 84,
-      "color": "#084828",
-      "alt": "Bank SMBC Indonesia logo",
-      "caption": "",
-      "seriesId": null,
-      "inMarquee": false,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-logo-btpn-back-office",
-      "src": "/images/demo/ph-demo-logo-btpn-back-office",
-      "ext": "webp",
-      "variants": {
-        "sm": 293,
-        "md": 293,
-        "lg": 293
-      },
-      "w": 293,
-      "h": 176,
-      "color": "#F8F8F8",
-      "alt": "Bank BTPN logo",
-      "caption": "",
-      "seriesId": null,
-      "inMarquee": false,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-logo-potensi-utama",
-      "src": "/images/demo/ph-demo-logo-potensi-utama",
-      "ext": "webp",
-      "variants": {
-        "sm": 296,
-        "md": 296,
-        "lg": 296
-      },
-      "w": 296,
-      "h": 300,
-      "color": "#F8F8F8",
-      "alt": "Universitas Potensi Utama logo",
-      "caption": "",
-      "seriesId": null,
-      "inMarquee": false,
       "focusX": 50,
       "focusY": 50
     }

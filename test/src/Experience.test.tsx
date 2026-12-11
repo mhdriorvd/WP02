@@ -82,7 +82,9 @@ describe('Experience', () => {
   });
 
   it('shows logos as decoration, and nothing where there is no logo', () => {
-    const section = renderExperience()!;
+    const content = templateContent();
+    content.experience.entries.find((e) => e.id === 'bri-it-support')!.logoPhotoId = 'ph-demo-about01';
+    const section = renderExperience(content)!;
     const groupOf = (name: string) =>
       within(section).getAllByRole('heading', { level: 3 }).find((h) => h.textContent === name)!.closest('li')!;
     const logo = groupOf('Bank Rakyat Indonesia (BRI)').querySelector('[data-logo] img')!;

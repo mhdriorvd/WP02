@@ -57,7 +57,8 @@ export function maxContent(): PortfolioContent {
     { id: 'st3', value: 99999, suffix: 'rb', label: longText(24) },
     { id: 'st4', value: 7, suffix: '', label: longText(24) },
   ];
-  const logo = 'ph-demo-logo-bri-it-support';
+  // Seed tanpa logo; potret About dipakai sebagai logo agar tata letak dengan logo tetap teruji.
+  const logo = 'ph-demo-about01';
   c.experience.label = longText(24);
   c.experience.heading = longText(70);
   c.experience.entries = Array.from({ length: 12 }, (_, i) => ({
