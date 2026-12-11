@@ -78,3 +78,15 @@ it('seed BTPN runs Mar 2020 to Aug 2024, four years six months', async () => {
   expect(formatPeriod(e.start, e.end, 'en', 'Present')).toBe('Mar 2020 – Aug 2024');
   expect(formatDuration(monthsInclusive(e.start, e.end, new Date()), 'en')).toBe('4 years 6 months');
 });
+// Permintaan owner 2026-12-11: link CV ATS (Google Drive) dan LinkedIn diisi, About disamakan dengan Experience,
+// footer tanpa kalimat "Photos on this site are placeholders".
+it('seed links the CV ATS and LinkedIn the owner sent', () => {
+  expect(seed.meta.cv).toEqual({ visible: true, url: 'https://drive.google.com/file/d/1mcgu220j6xip4lsxOJXRl4wTpvYOwCEk/view?usp=sharing' });
+  expect(seed.contact.linkedinUrl).toBe('https://id.linkedin.com/in/mhdriorivalda');
+});
+it('seed About names the same employers and roles as Experience', () => {
+  const about = seed.about.paragraphs[0];
+  for (const e of seed.experience.entries.filter((x: any) => x.kind === 'work')) expect(about, e.id).toContain(e.organization);
+  expect(about).not.toMatch(/Back Office Support|Bank BTPN|\bBRI\b/);
+});
+it('seed footer makes no claim about placeholder photos', () => expect(seed.meta.footerText).not.toMatch(/placeholder/i));

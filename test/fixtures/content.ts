@@ -159,7 +159,11 @@ export function minContent(): PortfolioContent {
   c.contact.whatsappNumber = '';
   c.contact.instagramHandle = '';
   c.contact.instagramUrl = '';
+  c.contact.linkedinUrl = '';
+  c.contact.websiteUrl = '';
   c.contact.email = 'halo@contoh.com';
+  // Konten minimum: tanpa link CV (seed kini berisi link CV ATS milik owner).
+  c.meta.cv = { visible: false, url: '' };
   c.hero.secondaryCta.visible = false;
   return c;
 }

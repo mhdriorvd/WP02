@@ -46,6 +46,7 @@ describe('Hero', () => {
   // Permintaan owner 2026-12-11: "CV ATS" ke CV di Google Drive (link diisi owner), lalu daftar sosmed.
   it('seed: CV ATS opens the CV once its link is filled', () => {
     const c = templateContent();
+    c.meta.cv = { visible: true, url: '' };
     let hero = renderHero(c);
     // Tanpa link CV, tombol CV ATS tidak tampil (tidak ada tombol mati).
     expect(hero.queryByRole('link', { name: 'CV ATS' })).toBeNull();
@@ -62,9 +63,10 @@ describe('Hero', () => {
     const c = templateContent();
     let hero = renderHero(c);
     let list = hero.getByRole('list', { name: text.socialLinks });
-    // Seed: hanya Instagram yang terisi; LinkedIn dan Website diisi owner lewat CMS.
+    // Seed: Instagram dan LinkedIn yang dikirim owner; Website belum diisi, jadi tidak tampil.
     expect(within(list).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('target')])).toEqual([
       ['Instagram', 'https://www.instagram.com/mhdriorvd/', '_blank'],
+      ['LinkedIn', 'https://id.linkedin.com/in/mhdriorivalda', '_blank'],
     ]);
     expect(hero.queryByRole('link', { name: 'Contact me' })).toBeNull();
     cleanup();

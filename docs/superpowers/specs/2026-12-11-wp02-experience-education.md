@@ -12,7 +12,7 @@ Status: disetujui owner lewat tanya-jawab 2026-12-11, direvisi hari yang sama (u
 | Durasi | Dihitung otomatis dari tanggal mulai dan selesai, bukan ditulis tangan (durasi di CV tidak konsisten). |
 | Organisasi | Masuk timeline Experience dengan filter **All · Work · Organizations** beserta jumlahnya. Filter hilang bila semua entri satu jenis. |
 | Tanggung jawab | Dua pertama tampil; sisanya di balik tombol "Show all N" yang aksesibel. |
-| About | Tidak diubah. |
+| About | Paragraf pertama disamakan dengan Experience (revisi owner 2026-12-11): nama resmi perusahaan, outsourced staff di BTPN, dan pekerjaan saat ini di PT Berca Kawan Sejati. |
 | Urutan halaman | Hero → About → Education → Experience → Work → Gallery → (Services) → Contact. Menu mengikuti urutan yang sama. |
 | Pekerjaan saat ini | IT Support Area di PT Berca Kawan Sejati, Area Sumatera Utara, sejak Oktober 2026 (tanggal 1), masih berjalan. Butir tugas adalah draf yang diminta owner untuk dibuatkan (tidak ada di CV), ditulis umum tanpa angka atau nama klien; owner mengoreksi bila perlu. |
 | Nama bagian Work | Label bagian dan menu menjadi **Skills**. Menu mengambil nama dari label bagian di konten (`<bagian>.label`), dengan teks UI sebagai cadangan bila label kosong, sehingga bisa diubah dari CMS. |

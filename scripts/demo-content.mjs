@@ -22,10 +22,10 @@ export const demoContent = {
       'Informatics graduate with over six years in Indonesian banks, including IT Support at BRI and an IT rollout across 12 BRI offices in Nias.',
     ogPhotoId: '',
     siteUrl: '',
-    footerText: '© {year} M. Rio Rivalda. Photos on this site are placeholders.',
+    footerText: '© {year} M. Rio Rivalda.',
     showFooterAdminLink: false,
-    // Isi url dengan link CV ATS (misalnya Google Drive atau PDF di R2); tombol hero CV ATS lalu tampil.
-    cv: { visible: true, url: '' },
+    // CV ATS di Google Drive, dikirim owner 2026-12-11.
+    cv: { visible: true, url: 'https://drive.google.com/file/d/1mcgu220j6xip4lsxOJXRl4wTpvYOwCEk/view?usp=sharing' },
   },
   theme: { accent: 'tungsten', grain: true },
   intro: { enabled: true },
@@ -48,7 +48,7 @@ export const demoContent = {
     label: 'About',
     heading: 'High-integrity *professional*',
     paragraphs: [
-      "I started in March 2020 as Back Office Support at Bank BTPN in Medan, verifying pensioner data and processing pension payments. After a period as a teller at Bank SMBC Indonesia, I worked as IT Support at BRI Gunungsitoli branch from December 2024 to March 2026. There I installed and repaired hardware, software, ATMs, CRMs, and EDC machines and supported branch staff.",
+      "I started in March 2020 as outsourced staff at PT Bank Tabungan Pensiunan Nasional in Medan, verifying pensioner data and processing pension payments. After three months as a teller at PT Bank SMBC Indonesia in late 2024, I worked as IT Support at PT Bank Rakyat Indonesia, Gunungsitoli branch, from December 2024 to March 2026. There I installed and repaired hardware, software, ATMs, CRMs, and EDC machines and supported branch staff. Since October 2026 I have worked as IT Support Area at PT Berca Kawan Sejati, covering North Sumatra.",
       "My technical skills span IT infrastructure and software engineering, covering LAN, SD-WAN, and VSAT networks, troubleshooting PCs, CCTV, ATMs, CRMs, EDC machines, and Banking Apps, alongside full-stack web development with React, JavaScript/Node.js, PostgreSQL, REST APIs, Git/GitHub, and modern cloud hosting.",
     ],
     portraitPhotoId: 'ph-demo-about01',
@@ -304,8 +304,8 @@ export const demoContent = {
     whatsappMessage: 'Hi {name}, my name is … from … I would like to talk with you about the … role.',
     instagramHandle: 'mhdriorvd',
     instagramUrl: '',
-    // LinkedIn dan Website diisi owner lewat CMS (tautan dari CV tidak disimpan di repo publik).
-    linkedinUrl: '',
+    // LinkedIn dikirim owner 2026-12-11 untuk ditampilkan; Website diisi owner nanti.
+    linkedinUrl: 'https://id.linkedin.com/in/mhdriorivalda',
     websiteUrl: '',
     tiktokUrl: '',
     youtubeUrl: '',
