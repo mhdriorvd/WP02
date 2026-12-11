@@ -1,7 +1,8 @@
 // test/shared/migrate.test.ts
 import { it, expect } from 'vitest';
-import { migrateContent, CURRENT_SCHEMA_VERSION, MIGRATIONS } from '../../shared';
-it('passes current version through', () => expect(migrateContent({ schemaVersion: CURRENT_SCHEMA_VERSION, a: 1 })).toEqual({ ok: true, content: { schemaVersion: 1, a: 1 } }));
+import { migrateContent, validateContent, CURRENT_SCHEMA_VERSION, MIGRATIONS } from '../../shared';
+import { validContent } from './fixtures';
+it('passes current version through', () => expect(migrateContent({ schemaVersion: CURRENT_SCHEMA_VERSION, a: 1 })).toEqual({ ok: true, content: { schemaVersion: CURRENT_SCHEMA_VERSION, a: 1 } }));
 it('rejects missing version', () => expect(migrateContent({})).toEqual({ ok: false, error: 'schemaVersion: tidak dikenal.' }));
 it('rejects newer version', () => expect(migrateContent({ schemaVersion: 99 }).ok).toBe(false));
 
@@ -19,7 +20,7 @@ it('runs migrations in order and stamps each version', () => {
   MIGRATIONS[-1] = (c) => { trail.push(c.schemaVersion); return { ...c, a: 'x' }; };
   MIGRATIONS[0] = (c) => { trail.push(c.schemaVersion); return { ...c, b: c.a }; };
   try {
-    expect(migrateContent({ schemaVersion: -1 })).toEqual({ ok: true, content: { schemaVersion: 1, a: 'x', b: 'x' } });
+    expect(migrateContent({ schemaVersion: -1 })).toMatchObject({ ok: true, content: { schemaVersion: CURRENT_SCHEMA_VERSION, a: 'x', b: 'x' } });
     expect(trail).toEqual([-1, 0]);
   } finally {
     delete MIGRATIONS[-1];
@@ -33,4 +34,17 @@ it('turns a throwing migration into an error instead of throwing', () => {
   } finally {
     delete MIGRATIONS[0];
   }
+});
+
+// Plan 4: konten v1 di R2 (sebelum Experience dan Education) tetap terbaca, kedua bagian baru tersembunyi.
+it('migrates v1 content to a valid v2 with experience and education hidden', () => {
+  const { experience, education, ...rest } = validContent();
+  void experience; void education;
+  const migrated = migrateContent({ ...rest, schemaVersion: 1 });
+  expect(migrated.ok).toBe(true);
+  const result = validateContent(migrated.ok ? migrated.content : null);
+  expect(result.ok).toBe(true);
+  if (!result.ok) return;
+  expect(result.content.experience).toEqual({ visible: false, label: '', heading: '', entries: [] });
+  expect(result.content.education).toEqual({ visible: false, label: '', heading: '', entries: [] });
 });

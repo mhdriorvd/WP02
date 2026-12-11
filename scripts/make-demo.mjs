@@ -318,11 +318,26 @@ async function main() {
       placeholders.push(baseName);
     }
   }
+  // Logo hanya ada bila file `logo-<id entri>` ada; tanpa file, logoPhotoId tetap ''.
+  const withLogos = structuredClone(demoContent);
+  const logoOwners = [
+    ...withLogos.experience.entries.map((entry) => ({ entry, name: entry.organization })),
+    ...withLogos.education.entries.map((entry) => ({ entry, name: entry.institution })),
+  ];
+  for (const { entry, name } of logoOwners) {
+    const spec = { id: `ph-demo-logo-${entry.id}`, seriesId: null, inMarquee: false, alt: `${name} logo` };
+    const file = findSourceFile(sourceBaseName(spec.id), sourceFiles);
+    if (!file) continue;
+    const result = await renderSource(spec, path.join(SOURCE_DIR, file));
+    photos.push(result.photo);
+    totalBytes += result.bytes;
+    entry.logoPhotoId = spec.id;
+  }
   // Varian WebP foto yang tidak lagi dipakai (slot yang dilewati) dihapus agar tidak ikut terbit.
   const keep = new Set(photos.map((p) => p.id));
   const stale = (await readdir(OUT_DIR)).filter((name) => /^ph-demo-.+-(sm|md|lg)\.webp$/.test(name) && !keep.has(name.replace(/-(sm|md|lg)\.webp$/, '')));
   await Promise.all(stale.map((name) => unlink(path.join(OUT_DIR, name))));
-  const content = withPhotos(demoContent, photos);
+  const content = withPhotos(withLogos, photos);
   await writeFile(CONTENT_FILE, `${JSON.stringify(content, null, 2)}\n`, 'utf8');
   const files = photos.length * VARIANTS.length;
   console.log(`${files} file WebP di public/images/demo (${(totalBytes / 1024 / 1024).toFixed(2)} MB).`);

@@ -6,6 +6,7 @@ it('maps demo photo ids to demo-source base names', () => {
   expect(sourceBaseName('ph-demo-about01')).toBe('about');
   expect(sourceBaseName('ph-demo-w01')).toBe('wedding-01');
   expect(sourceBaseName('ph-demo-p06')).toBe('portrait-06');
+  expect(sourceBaseName('ph-demo-logo-bri-it-support')).toBe('logo-bri-it-support');
   expect(sourceBaseName('ph-demo-s02')).toBe('street-02');
   expect(sourceBaseName('ph-demo-c05')).toBe('commercial-05');
   expect(sourceBaseName('ph-demo-g01')).toBe('gallery-01');

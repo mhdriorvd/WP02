@@ -7,7 +7,7 @@
 // nama file placeholder dan id di R2 tidak berubah.
 
 /** Harus sama dengan CURRENT_SCHEMA_VERSION di shared/schema/migrate.ts (dijaga tes seed lewat validateContent). */
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 export const demoContent = {
   schemaVersion: SCHEMA_VERSION,
@@ -54,9 +54,148 @@ export const demoContent = {
       { id: 'st4', value: 224, suffix: '', label: 'CCTV cameras in Nias' },
     ],
   },
+  experience: {
+    visible: true,
+    label: 'Experience',
+    heading: 'Six years in banking and IT support',
+    // Urutan tampil dihitung dari tanggal (yang berjalan dulu), bukan dari urutan di sini.
+    // logoPhotoId diisi make-demo.mjs bila demo-source/logo-<id>.<ext> ada.
+    entries: [
+      {
+        id: 'berca-it-support',
+        kind: 'work',
+        organization: 'PT Berca Kawan Sejati',
+        location: 'North Sumatra area',
+        role: 'IT Support Area',
+        start: '2026-10',
+        end: '',
+        // Draf yang diminta owner (tidak ada di CV), umum tanpa angka atau nama klien.
+        duties: [
+          'Install, maintain, and troubleshoot client IT hardware and software across the North Sumatra area.',
+          'Handle service tickets on site and remotely, and document each case until it is closed.',
+          'Coordinate with the regional team and client staff to schedule site visits and keep service levels on track.',
+          'Check and restore network connectivity at client sites, including LAN and SD-WAN links.',
+        ],
+        workLink: false,
+        logoPhotoId: '',
+      },
+      {
+        id: 'bri-it-support',
+        kind: 'work',
+        organization: 'Bank Rakyat Indonesia (BRI)',
+        location: 'Gunungsitoli branch',
+        role: 'IT Support',
+        start: '2024-12',
+        end: '2026-03',
+        duties: [
+          'Installed and troubleshot IT infrastructure, hardware, software, ATMs, CRMs, and EDC machines.',
+          'Set up IT infrastructure across 12 BRI offices in the Nias Islands: 60 PCs, 30 printers, 224 CCTV cameras, 26 access points, 12 Starlink terminals, and 6 ATMs.',
+          'Provided technical support to users and kept IT operations running to standard.',
+          'Analyzed ATM and CRM expansion and coordinated with the parties involved.',
+          "Built working relationships with the company's partners to keep banking operations running to standard.",
+        ],
+        workLink: true,
+        logoPhotoId: '',
+      },
+      {
+        id: 'smbc-teller',
+        kind: 'work',
+        organization: 'Bank SMBC Indonesia',
+        location: 'Medan Putri Hijau branch',
+        role: 'Frontliner Teller',
+        start: '2024-10',
+        end: '2024-11',
+        duties: [
+          'Processed banking transactions accurately and efficiently, in line with banking standards.',
+          'Managed cash and reconciled daily transactions so that physical balances matched the system.',
+          'Served customers with attention to transaction quality, rapport, and professional procedure.',
+          'Carried out transactions in line with banking regulations, mitigating financial, operational, and reputational risk.',
+        ],
+        workLink: false,
+        logoPhotoId: '',
+      },
+      {
+        id: 'btpn-back-office',
+        kind: 'work',
+        organization: 'Bank BTPN',
+        location: 'Medan Gatot Subroto branch',
+        role: 'Back Office Support',
+        start: '2020-03',
+        end: '2024-09',
+        duties: [
+          'Verified, validated, and updated pension recipient data to keep their records correct.',
+          'Processed pension benefit payments in line with banking regulations.',
+          'Gave information and assistance to pension recipients and their families.',
+          'Visited pension recipients in the field when they had not yet reported.',
+        ],
+        workLink: false,
+        logoPhotoId: '',
+      },
+      {
+        id: 'centra-mitra-remaja',
+        kind: 'organization',
+        organization: 'Centra Mitra Remaja',
+        location: 'Medan',
+        role: 'Public Relations',
+        start: '2020-01',
+        end: '2020-12',
+        duties: [
+          "Managed strategic partnerships and the organization's communication.",
+          'Coordinated programs and events, including seminars, webinars, and youth training.',
+        ],
+        workLink: false,
+        logoPhotoId: '',
+      },
+      {
+        id: 'pmr-070',
+        kind: 'organization',
+        organization: 'PMR 070 SMK Tritech Informatika',
+        location: 'Medan',
+        role: 'Chair',
+        start: '2018-01',
+        end: '2019-06',
+        duties: [
+          'Led the organization and managed its operations.',
+          "Coordinated work programs, training, and competition preparation that contributed to the team's results in provincial competitions.",
+        ],
+        workLink: false,
+        logoPhotoId: '',
+      },
+    ],
+  },
+  education: {
+    visible: true,
+    label: 'Education',
+    heading: 'Informatics graduate, cum laude',
+    entries: [
+      {
+        id: 'potensi-utama',
+        institution: 'Universitas Potensi Utama',
+        location: 'Medan',
+        degree: "Bachelor's degree in Informatics",
+        start: '2019-10',
+        end: '2023-10',
+        milestone: 'GPA 3.70 / 4.00, cum laude',
+        highlights: ['Networking Security certification'],
+        logoPhotoId: '',
+      },
+      {
+        id: 'smk-tritech',
+        institution: 'SMK Tritech Informatika',
+        location: 'Medan',
+        degree: 'Computer and Network Engineering',
+        start: '2017-06',
+        end: '2019-06',
+        milestone: '2nd place, MikroTik installation test (UKK) 2019',
+        highlights: ['2nd place, Jumbara PMR-PMI Medan City 2018'],
+        logoPhotoId: '',
+      },
+    ],
+  },
   work: {
     visible: true,
-    label: 'Work',
+    // "Skills" atas keputusan owner 2026-12-11; menu ikut label ini.
+    label: 'Skills',
     heading: 'Projects and skills',
     intro: 'Each card holds photos from one area of my work. Open a card to see its photos at full size.',
     // coverPhotoId '' = foto pertama seri. Panjang teks kartu sengaja setara versi sebelumnya (judul pendek, meta

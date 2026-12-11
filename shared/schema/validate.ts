@@ -1,8 +1,9 @@
-import type { Photo, PortfolioContent, Series, ServicePackage, Stat } from './types';
+import type { EducationEntry, ExperienceEntry, Photo, PortfolioContent, Series, ServicePackage, Stat } from './types';
 import {
   ACCENT_IDS,
   CTA_TARGETS,
   EMAIL_RE,
+  EXPERIENCE_KINDS,
   HEX_RE,
   INSTAGRAM_HANDLE_RE,
   ITEM_ID_RE,
@@ -13,6 +14,7 @@ import {
   SERIES_ID_RE,
   SLUG_RE,
   WHATSAPP_RE,
+  YEAR_MONTH_RE,
 } from './limits';
 import { CURRENT_SCHEMA_VERSION } from './migrate';
 
@@ -27,6 +29,7 @@ const STAT_VALUE_MAX = 10_000_000;
 const URL_MAX = 2048;
 const EMAIL_MAX = 254;
 const ITEM_ID_REASON = 'hanya boleh huruf kecil, angka, dan tanda hubung.';
+const YEAR_MONTH_REASON = 'harus berformat YYYY-MM, misalnya 2024-12.';
 
 type Obj = Record<string, unknown>;
 type Reader<T> = (value: unknown, path: string) => T;
@@ -251,6 +254,53 @@ function readAbout(value: unknown, path: string): PortfolioContent['about'] {
   };
 }
 
+/** Tanggal mulai wajib dan selesai opsional (`''` = masih berjalan); selesai tidak boleh sebelum mulai. */
+function readPeriod(f: ReturnType<typeof fields>): { start: string; end: string } {
+  const start = f.match('start', YEAR_MONTH_RE, YEAR_MONTH_REASON);
+  const end = f.match('end', YEAR_MONTH_RE, YEAR_MONTH_REASON, { allowEmpty: true });
+  // `YYYY-MM` dengan angka nol di depan bisa dibandingkan sebagai teks.
+  if (end !== '' && end < start) fail(f.at('end'), 'tidak boleh sebelum tanggal mulai.');
+  return { start, end };
+}
+
+function readExperienceEntry(value: unknown, path: string): ExperienceEntry {
+  const f = fields(value, path);
+  return {
+    id: f.match('id', ITEM_ID_RE, ITEM_ID_REASON),
+    kind: f.oneOf('kind', EXPERIENCE_KINDS),
+    organization: f.text('organization', 60, true),
+    location: f.text('location', 40),
+    role: f.text('role', 60, true),
+    ...readPeriod(f),
+    duties: f.list('duties', 0, LIMITS.duties, (v, p) => readText(v, p, 200, true)),
+    workLink: f.bool('workLink'),
+    logoPhotoId: f.ref('logoPhotoId'),
+  };
+}
+
+function readEducationEntry(value: unknown, path: string): EducationEntry {
+  const f = fields(value, path);
+  return {
+    id: f.match('id', ITEM_ID_RE, ITEM_ID_REASON),
+    institution: f.text('institution', 70, true),
+    location: f.text('location', 40),
+    degree: f.text('degree', 70, true),
+    ...readPeriod(f),
+    milestone: f.text('milestone', 60),
+    highlights: f.list('highlights', 0, LIMITS.highlights, (v, p) => readText(v, p, 100, true)),
+    logoPhotoId: f.ref('logoPhotoId'),
+  };
+}
+
+function readTimeline<T extends { id: string }>(max: number, item: Reader<T>) {
+  return (value: unknown, path: string) => {
+    const f = fields(value, path);
+    const entries = f.list('entries', 0, max, item);
+    assertUnique(entries, f.at('entries'), 'id');
+    return { visible: f.bool('visible'), label: f.text('label', 24), heading: f.text('heading', 70), entries };
+  };
+}
+
 function readSeries(value: unknown, path: string): Series {
   const f = fields(value, path);
   return {
@@ -421,6 +471,9 @@ function checkReferences(c: PortfolioContent): void {
   requirePhoto(c.hero.photoId, 'hero.photoId');
   requirePhoto(c.about.portraitPhotoId, 'about.portraitPhotoId');
 
+  c.experience.entries.forEach((e, i) => requirePhoto(e.logoPhotoId, `experience.entries[${i}].logoPhotoId`, true));
+  c.education.entries.forEach((e, i) => requirePhoto(e.logoPhotoId, `education.entries[${i}].logoPhotoId`, true));
+
   c.photos.forEach((p, i) => {
     if (p.seriesId !== null && !seriesIds.has(p.seriesId)) fail(`photos[${i}].seriesId`, 'seri tidak ditemukan.');
   });
@@ -456,6 +509,8 @@ export function validateContent(input: unknown, opts: { maxPhotos?: number } = {
       intro: f.sub('intro', readIntro),
       hero: f.sub('hero', readHero),
       about: f.sub('about', readAbout),
+      experience: f.sub('experience', readTimeline(LIMITS.experience, readExperienceEntry)),
+      education: f.sub('education', readTimeline(LIMITS.education, readEducationEntry)),
       work: f.sub('work', readWork),
       photos: f.sub('photos', (v, p) => readPhotos(v, p, maxPhotos)),
       gallery: f.sub('gallery', readGallery),

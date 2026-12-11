@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { env } from 'cloudflare:workers';
 import { call, fakeAssets, login, ORIGIN, seedContent, resetBucket } from './helpers';
 import type { Env } from '../../worker/env';
+import { CURRENT_SCHEMA_VERSION } from '../../shared';
 import {
   archiveCurrent,
   maxHistoryFrom,
@@ -270,7 +271,7 @@ describe('review fixes (Task 6)', () => {
     expect(r.status).toBe(422);
   });
   it('R2 content from a newer schema falls back to seed', async () => {
-    const c: any = seedContent(); c.schemaVersion = 2;
+    const c: any = seedContent(); c.schemaVersion = CURRENT_SCHEMA_VERSION + 1;
     await env.CMS_BUCKET.put('cms/content.json', JSON.stringify(c));
     expect((await call('/content.json')).headers.get('X-Content-Source')).toBe('seed');
   });

@@ -1,9 +1,9 @@
 import type { PortfolioContent } from '../../shared';
 
-/** Konten minimal yang valid: 2 foto, 1 seri (cover ph-a), 1 stat, 1 paket. Objek baru setiap dipanggil. */
+/** Konten minimal yang valid: 2 foto, 1 seri (cover ph-a), 1 stat, 1 paket, 1 entri experience dan education. */
 export function validContent(): PortfolioContent {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     meta: {
       lang: 'id',
       fullName: 'Raka Pradipta',
@@ -35,6 +35,43 @@ export function validContent(): PortfolioContent {
       paragraphs: ['Saya memotret pernikahan dan potret sejak 2016.'],
       portraitPhotoId: 'ph-b',
       stats: [{ id: 'st1', value: 250, suffix: '+', label: 'Pernikahan' }],
+    },
+    experience: {
+      visible: true,
+      label: 'Pengalaman',
+      heading: 'Tempat saya bekerja',
+      entries: [
+        {
+          id: 'studio-a',
+          kind: 'work',
+          organization: 'Studio A',
+          location: 'Bandung',
+          role: 'Fotografer',
+          start: '2016-01',
+          end: '',
+          duties: ['Memotret pernikahan.'],
+          workLink: true,
+          logoPhotoId: 'ph-b',
+        },
+      ],
+    },
+    education: {
+      visible: true,
+      label: 'Pendidikan',
+      heading: 'Tempat saya belajar',
+      entries: [
+        {
+          id: 'kampus-a',
+          institution: 'Kampus A',
+          location: 'Bandung',
+          degree: 'Sarjana Desain',
+          start: '2011-09',
+          end: '2015-08',
+          milestone: 'IPK 3,50',
+          highlights: ['Pameran akhir'],
+          logoPhotoId: '',
+        },
+      ],
     },
     work: {
       visible: true,

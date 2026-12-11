@@ -2,18 +2,23 @@
  * Versi skema konten yang dipahami template ini. Saat bentuk `PortfolioContent` berubah, naikkan
  * angka ini dan daftarkan migrasi dari versi lama di `MIGRATIONS`.
  */
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 /** Mengubah konten versi N menjadi bentuk versi N + 1. Kembalikan objek baru; jangan ubah masukan. */
 export type Migration = (content: Record<string, unknown>) => Record<string, unknown>;
 
 export type MigrationResult = { ok: true; content: unknown } | { ok: false; error: string };
 
+const emptyTimeline = () => ({ visible: false, label: '', heading: '', entries: [] });
+
 /**
- * Registry migrasi, kunci = versi asal. Kosong di v1. `schemaVersion` hasil tiap langkah ditulis
- * oleh `migrateContent`, jadi migrasi tidak perlu mengisinya.
+ * Registry migrasi, kunci = versi asal. `schemaVersion` hasil tiap langkah ditulis oleh `migrateContent`, jadi
+ * migrasi tidak perlu mengisinya.
  */
-export const MIGRATIONS: Record<number, Migration> = {};
+export const MIGRATIONS: Record<number, Migration> = {
+  // v2 (Plan 4): bagian Experience dan Education, tersembunyi untuk konten lama.
+  1: (c) => ({ ...c, experience: emptyTimeline(), education: emptyTimeline() }),
+};
 
 const UNKNOWN_VERSION: MigrationResult = { ok: false, error: 'schemaVersion: tidak dikenal.' };
 

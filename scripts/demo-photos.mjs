@@ -11,6 +11,9 @@ const LONG_SIDES = { sm: 480, md: 1200, lg: 2400 };
 export function sourceBaseName(photoId) {
   if (photoId === 'ph-demo-hero01') return 'hero';
   if (photoId === 'ph-demo-about01') return 'about';
+  // Logo entri Experience/Education: ph-demo-logo-<id entri> → logo-<id entri>.
+  const logo = /^ph-demo-logo-([a-z0-9-]+)$/.exec(photoId);
+  if (logo) return `logo-${logo[1]}`;
   const match = /^ph-demo-([wpscg])(\d{2})$/.exec(photoId);
   if (!match) throw new Error(`Id foto demo tidak dikenal: ${photoId}`);
   return `${SERIES_NAMES[match[1]]}-${match[2]}`;

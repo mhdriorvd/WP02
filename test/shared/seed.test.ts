@@ -33,7 +33,7 @@ it('seed has no passcode-like field', () => expect(JSON.stringify(seed)).not.toM
 
 // Tes tambahan: kontrak id foto demo (Interfaces Task 4) dan keputusan owner, tidak ditetapkan tes plan.
 it('demo photo ids, series and marquee flags match the plan interface', () => {
-  // w/p/s/c = foto seri (nomor 01–06), g = foto galeri saja tanpa seri; hero dan about bukan bagian marquee.
+  // w/p/s/c = foto seri (nomor 01–06), g = foto galeri saja tanpa seri; hero, about, dan logo bukan bagian marquee.
   const seriesByLetter: Record<string, string | null> = { w: 'se-wedding', p: 'se-portrait', s: 'se-street', c: 'se-commercial', g: null };
   const ids = seed.photos.map((p: any) => p.id);
   expect(ids).toContain('ph-demo-hero01');
@@ -41,7 +41,8 @@ it('demo photo ids, series and marquee flags match the plan interface', () => {
   expect(new Set(ids).size).toBe(ids.length);
   for (const p of seed.photos) {
     expect(p.src).toBe(`/images/demo/${p.id}`);
-    if (p.id === 'ph-demo-hero01' || p.id === 'ph-demo-about01') {
+    // Logo (Plan 4) juga bukan foto seri atau galeri; isinya diperiksa tes logo di bawah.
+    if (p.id === 'ph-demo-hero01' || p.id === 'ph-demo-about01' || p.id.startsWith('ph-demo-logo-')) {
       expect(p.seriesId).toBeNull();
       expect(p.inMarquee).toBe(false);
       continue;
@@ -54,3 +55,15 @@ it('demo photo ids, series and marquee flags match the plan interface', () => {
 });
 it('demo has no highlighted package (owner decision 2026-12-09)', () =>
   expect(seed.services.packages.filter((p: any) => p.highlighted || p.highlightLabel !== '')).toEqual([]));
+
+// Plan 4 (keputusan owner 2026-12-11): di BRI hanya peran IT Support yang tampil; logo dari demo-source/logo-<id>.
+it('seed never mentions the BRI marketing role', () => expect(JSON.stringify(seed)).not.toMatch(/marketing|stabat/i));
+it('logos point at photos outside the gallery and the cards', () => {
+  const entries = [...seed.experience.entries, ...seed.education.entries];
+  const logo = (id: string) => entries.find((e: any) => e.id === id).logoPhotoId;
+  for (const id of ['berca-it-support', 'bri-it-support', 'smbc-teller', 'btpn-back-office', 'potensi-utama']) {
+    const photo = seed.photos.find((p: any) => p.id === logo(id));
+    expect(photo, id).toMatchObject({ id: `ph-demo-logo-${id}`, seriesId: null, inMarquee: false });
+  }
+  for (const id of ['centra-mitra-remaja', 'pmr-070', 'smk-tritech']) expect(logo(id), id).toBe('');
+});

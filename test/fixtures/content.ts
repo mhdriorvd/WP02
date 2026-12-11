@@ -53,6 +53,34 @@ export function maxContent(): PortfolioContent {
     { id: 'st3', value: 99999, suffix: 'rb', label: longText(24) },
     { id: 'st4', value: 7, suffix: '', label: longText(24) },
   ];
+  const logo = 'ph-demo-logo-bri-it-support';
+  c.experience.label = longText(24);
+  c.experience.heading = longText(70);
+  c.experience.entries = Array.from({ length: 12 }, (_, i) => ({
+    id: `ex-${i}`,
+    kind: i < 6 ? ('work' as const) : ('organization' as const),
+    organization: longText(60),
+    location: longText(40),
+    role: longText(60),
+    start: '2001-01',
+    end: i === 0 ? '' : '2001-02',
+    duties: Array.from({ length: 8 }, () => longText(200)),
+    workLink: true,
+    logoPhotoId: logo,
+  }));
+  c.education.label = longText(24);
+  c.education.heading = longText(70);
+  c.education.entries = Array.from({ length: 6 }, (_, i) => ({
+    id: `ed-${i}`,
+    institution: longText(70),
+    location: longText(40),
+    degree: longText(70),
+    start: '2001-01',
+    end: i === 0 ? '' : '2004-06',
+    milestone: longText(60),
+    highlights: Array.from({ length: 6 }, () => longText(100)),
+    logoPhotoId: logo,
+  }));
   c.work.label = longText(24);
   c.work.heading = longText(70);
   c.work.intro = longText(240);
@@ -114,6 +142,8 @@ export function maxContent(): PortfolioContent {
 export function minContent(): PortfolioContent {
   const c = templateContent();
   c.about.visible = false;
+  c.experience.visible = false;
+  c.education.visible = false;
   c.work.visible = false;
   c.gallery.visible = false;
   c.services.visible = false;

@@ -38,6 +38,7 @@ describe('validateContent (detail)', () => {
   const marquee = (n: number) => (c: any) => {
     c.photos = Array.from({ length: n }, (_, i) => ({ ...c.photos[1], id: `ph-m${i}`, src: `/images/demo/ph-m${i}`, inMarquee: true, seriesId: null }));
     c.hero.photoId = 'ph-m0'; c.about.portraitPhotoId = 'ph-m0'; c.work.series = [];
+    c.experience.entries[0].logoPhotoId = 'ph-m0';
   };
 
   it('accepts exactly 36 marquee photos', () => expect(bad(marquee(36)).ok).toBe(true));
@@ -53,7 +54,7 @@ describe('validateContent (detail)', () => {
     expect(validateContent(null)).toEqual({ ok: false, error: '(root): harus berupa objek.' });
     expect(validateContent([])).toEqual({ ok: false, error: '(root): harus berupa objek.' });
   });
-  it('rejects another schemaVersion', () => expect(bad(c => { c.schemaVersion = 2; })).toEqual({ ok: false, error: 'schemaVersion: harus 1.' }));
+  it('rejects another schemaVersion', () => expect(bad(c => { c.schemaVersion = 1; })).toEqual({ ok: false, error: 'schemaVersion: harus 2.' }));
 
   it('requires fullName after trim', () => expect(bad(c => { c.meta.fullName = '   '; })).toEqual({ ok: false, error: 'meta.fullName: wajib diisi.' }));
   it('rejects missing string fields', () => expect(bad(c => { delete c.hero.tagline; })).toEqual({ ok: false, error: 'hero.tagline: harus berupa teks.' }));
@@ -114,6 +115,27 @@ describe('validateContent (detail)', () => {
     expect(bad(c => { c.contact.instagramHandle = '@raka'; }).ok).toBe(false);
   });
 
+  describe('experience and education', () => {
+    const ex = (c: any) => c.experience.entries;
+    it('rejects a month outside 01..12', () => expect(bad(c => { ex(c)[0].start = '2024-13'; })).toEqual({ ok: false, error: 'experience.entries[0].start: harus berformat YYYY-MM, misalnya 2024-12.' }));
+    it('rejects an end before the start', () => expect(bad(c => { ex(c)[0].start = '2024-02'; ex(c)[0].end = '2024-01'; })).toEqual({ ok: false, error: 'experience.entries[0].end: tidak boleh sebelum tanggal mulai.' }));
+    it('accepts an empty end (still ongoing) and an end equal to the start', () => {
+      expect(bad(c => { ex(c)[0].end = ''; }).ok).toBe(true);
+      expect(bad(c => { ex(c)[0].start = '2024-02'; ex(c)[0].end = '2024-02'; }).ok).toBe(true);
+    });
+    it('rejects an unknown kind', () => expect(bad(c => { ex(c)[0].kind = 'hobby'; })).toEqual({ ok: false, error: 'experience.entries[0].kind: harus salah satu dari: work, organization.' }));
+    it('rejects duplicate ids', () => expect(bad(c => { ex(c).push({ ...ex(c)[0] }); })).toEqual({ ok: false, error: 'experience.entries[1].id: harus unik.' }));
+    it('rejects a thirteenth entry', () => expect(bad(c => { c.experience.entries = Array.from({ length: 13 }, (_, i) => ({ ...ex(c)[0], id: `e${i}` })); })).toEqual({ ok: false, error: 'experience.entries: maksimal 12 item.' }));
+    it('rejects a ninth duty', () => expect(bad(c => { ex(c)[0].duties = Array.from({ length: 9 }, () => 'x'); })).toEqual({ ok: false, error: 'experience.entries[0].duties: maksimal 8 item.' }));
+    it('requires a degree', () => expect(bad(c => { c.education.entries[0].degree = ''; })).toEqual({ ok: false, error: 'education.entries[0].degree: wajib diisi.' }));
+    it('rejects a seventh education entry', () => expect(bad(c => { c.education.entries = Array.from({ length: 7 }, (_, i) => ({ ...c.education.entries[0], id: `k${i}` })); })).toEqual({ ok: false, error: 'education.entries: maksimal 6 item.' }));
+    it('rejects a logo photo that does not exist and accepts an empty one', () => {
+      expect(bad(c => { ex(c)[0].logoPhotoId = 'ph-tidak-ada'; })).toEqual({ ok: false, error: 'experience.entries[0].logoPhotoId: foto tidak ditemukan.' });
+      expect(bad(c => { c.education.entries[0].logoPhotoId = 'ph-tidak-ada'; })).toEqual({ ok: false, error: 'education.entries[0].logoPhotoId: foto tidak ditemukan.' });
+      expect(bad(c => { ex(c)[0].logoPhotoId = ''; }).ok).toBe(true);
+    });
+    it('rejects a missing education section', () => expect(bad(c => { delete c.education; })).toEqual({ ok: false, error: 'education: harus berupa objek.' }));
+  });
   it('returns a rebuilt object, not the input', () => {
     const input = validContent();
     const r = validateContent(input);

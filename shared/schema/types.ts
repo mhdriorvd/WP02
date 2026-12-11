@@ -38,6 +38,38 @@ export interface Stat {
   label: string;
 }
 
+export type ExperienceKind = 'work' | 'organization';
+
+/** Satu peran di timeline Experience. Tanggal berformat `YYYY-MM`; `end: ''` berarti masih berjalan. */
+export interface ExperienceEntry {
+  id: string;
+  kind: ExperienceKind;
+  organization: string;
+  location: string;
+  role: string;
+  start: string;
+  end: string;
+  duties: string[];
+  /** Tampilkan tautan ke bagian Work (Skills). */
+  workLink: boolean;
+  /** `''` berarti tanpa logo. */
+  logoPhotoId: string;
+}
+
+export interface EducationEntry {
+  id: string;
+  institution: string;
+  location: string;
+  degree: string;
+  start: string;
+  end: string;
+  /** Satu baris pencapaian di kaki kartu, misalnya IPK. */
+  milestone: string;
+  highlights: string[];
+  /** `''` berarti tanpa logo. */
+  logoPhotoId: string;
+}
+
 export interface ServicePackage {
   id: string;
   name: string;
@@ -85,6 +117,8 @@ export interface PortfolioContent {
     portraitPhotoId: string;
     stats: Stat[];
   };
+  experience: { visible: boolean; label: string; heading: string; entries: ExperienceEntry[] };
+  education: { visible: boolean; label: string; heading: string; entries: EducationEntry[] };
   work: { visible: boolean; label: string; heading: string; intro: string; series: Series[] };
   photos: Photo[];
   gallery: {
