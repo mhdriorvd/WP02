@@ -65,3 +65,28 @@ test.describe('experience', () => {
     expect(['none', 'matrix(1, 0, 0, 1, 0, 0)']).toContain(transform);
   });
 });
+
+test.describe('education', () => {
+  const boxes = (page: Page, selector: string) =>
+    page.locator(selector).evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, height: r.height };
+      }),
+    );
+
+  test('cards sit side by side with level milestones on a wide screen', async ({ page }) => {
+    await openPage(page, 1440);
+    const [a, b] = await boxes(page, '#education ol > li');
+    expect(Math.abs(a.top - b.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(a.height - b.height)).toBeLessThanOrEqual(1);
+    const [ma, mb] = await boxes(page, '#education [data-milestone]');
+    expect(Math.abs(ma.bottom - mb.bottom)).toBeLessThanOrEqual(1);
+  });
+
+  test('cards stack on a phone', async ({ page }) => {
+    await openPage(page, 390);
+    const [a, b] = await boxes(page, '#education ol > li');
+    expect(b.top).toBeGreaterThanOrEqual(a.bottom);
+  });
+});
