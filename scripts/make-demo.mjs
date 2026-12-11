@@ -328,7 +328,11 @@ async function main() {
     const spec = { id: `ph-demo-logo-${entry.id}`, seriesId: null, inMarquee: false, alt: `${name} logo` };
     const file = findSourceFile(sourceBaseName(spec.id), sourceFiles);
     if (!file) continue;
-    const result = await renderSource(spec, path.join(SOURCE_DIR, file));
+    // Tepi kosong di sekitar logo dipotong agar logo mengisi kotak 48 px; warna kotak tetap warna latar file asli.
+    const source = path.join(SOURCE_DIR, file);
+    const trimmed = await sharp(source).trim({ threshold: 12 }).png().toBuffer();
+    const result = await renderSource(spec, trimmed);
+    result.photo.color = toHex((await sharp(source).stats()).dominant);
     photos.push(result.photo);
     totalBytes += result.bytes;
     entry.logoPhotoId = spec.id;

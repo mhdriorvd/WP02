@@ -469,12 +469,12 @@
       "src": "/images/demo/ph-demo-logo-berca-it-support",
       "ext": "webp",
       "variants": {
-        "sm": 310,
-        "md": 310,
-        "lg": 310
+        "sm": 290,
+        "md": 290,
+        "lg": 290
       },
-      "w": 310,
-      "h": 282,
+      "w": 290,
+      "h": 281,
       "color": "#F8F8F8",
       "alt": "PT Berca Kawan Sejati logo",
       "caption": "",
@@ -488,12 +488,12 @@
       "src": "/images/demo/ph-demo-logo-bri-it-support",
       "ext": "webp",
       "variants": {
-        "sm": 192,
-        "md": 192,
-        "lg": 192
+        "sm": 140,
+        "md": 140,
+        "lg": 140
       },
-      "w": 192,
-      "h": 116,
+      "w": 140,
+      "h": 55,
       "color": "#F8F8F8",
       "alt": "Bank Rakyat Indonesia (BRI) logo",
       "caption": "",
@@ -507,12 +507,12 @@
       "src": "/images/demo/ph-demo-logo-smbc-teller",
       "ext": "webp",
       "variants": {
-        "sm": 268,
-        "md": 268,
-        "lg": 268
+        "sm": 191,
+        "md": 191,
+        "lg": 191
       },
-      "w": 268,
-      "h": 151,
+      "w": 191,
+      "h": 84,
       "color": "#084828",
       "alt": "Bank SMBC Indonesia logo",
       "caption": "",
@@ -526,12 +526,12 @@
       "src": "/images/demo/ph-demo-logo-btpn-back-office",
       "ext": "webp",
       "variants": {
-        "sm": 297,
-        "md": 297,
-        "lg": 297
+        "sm": 293,
+        "md": 293,
+        "lg": 293
       },
-      "w": 297,
-      "h": 225,
+      "w": 293,
+      "h": 176,
       "color": "#F8F8F8",
       "alt": "Bank BTPN logo",
       "caption": "",
@@ -545,12 +545,12 @@
       "src": "/images/demo/ph-demo-logo-potensi-utama",
       "ext": "webp",
       "variants": {
-        "sm": 308,
-        "md": 308,
-        "lg": 308
+        "sm": 296,
+        "md": 296,
+        "lg": 296
       },
-      "w": 308,
-      "h": 316,
+      "w": 296,
+      "h": 300,
       "color": "#F8F8F8",
       "alt": "Universitas Potensi Utama logo",
       "caption": "",
