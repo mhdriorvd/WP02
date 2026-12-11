@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { T } from '../../src/admin/text';
 import { uiText } from '../../src/lib/uiText';
+import { templateContent } from '../fixtures/content';
 import { mockCms, PASSCODE } from './cms';
 import { expect, test } from './fixtures';
 
@@ -117,6 +118,35 @@ test.describe('admin', () => {
     expect(saved.hero.photoId).toBe('ph-000000000001');
     const photo = saved.photos.find((p) => p.id === 'ph-000000000001');
     expect(photo).toMatchObject({ seriesId: null, inMarquee: false, alt: '', focusX: 51, focusY: 50 });
+  });
+
+  test('a date error on another screen opens Experience and points at the field', async ({ page }) => {
+    const content = templateContent();
+    content.experience.entries = [
+      {
+        id: 'exp-1',
+        kind: 'work',
+        organization: 'Bank Tes',
+        location: '',
+        role: 'Staf',
+        start: '2020-03',
+        end: '2021-06',
+        duties: [],
+        workLink: false,
+        logoPhotoId: '',
+      },
+    ];
+    const cms = await mockCms(page, { content });
+    await logIn(page);
+    await openScreen(page, 'Experience');
+    await page.getByRole('combobox', { name: 'Tahun selesai' }).selectOption('2019');
+    await openScreen(page, 'Hero');
+    await page.getByRole('button', { name: T.save, exact: true }).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Experience' })).toBeVisible();
+    await expect(page.locator('main').getByText('tidak boleh sebelum tanggal mulai', { exact: false })).toBeVisible();
+    await expect(page.locator('[data-path="experience.entries.0.end"]')).toBeFocused();
+    expect(cms.contentPosts()).toHaveLength(0);
   });
 
   test('the public page never downloads the admin code', async ({ page }) => {

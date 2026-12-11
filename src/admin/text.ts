@@ -88,6 +88,12 @@ export const T = {
   confirmRemove: (label: string) => `Hapus ${label}? Perubahan ini baru tersimpan setelah kamu menekan Simpan.`,
   maxItems: (max: number) => `Maksimal ${max}`,
 
+  periodStart: 'Mulai',
+  periodEnd: 'Selesai',
+  ongoing: 'Masih berjalan',
+  duration: (d: string) => `Durasi: ${d}`,
+  durationUnknown: 'Durasi tampil setelah tanggal mulai dan selesai terisi benar.',
+
   required: 'wajib',
   counter: (n: number, max: number) => `${n}/${max}`,
 } as const;

@@ -16,6 +16,8 @@ interface ListEditorProps<Item> {
   create(items: readonly Item[]): Item;
   render(itemPath: Path, item: Item, index: number): ReactNode;
   reorder?: boolean;
+  /** Urutan tampil sebagai indeks asli (misalnya terbaru dulu). Jalur item tetap memakai indeks asli. */
+  displayOrder?(items: readonly Item[]): number[];
   empty?: ReactNode;
 }
 
@@ -34,6 +36,7 @@ export function ListEditor<Item>({
   create,
   render,
   reorder = false,
+  displayOrder,
   empty,
 }: ListEditorProps<Item>) {
   const { draft, set } = useEditor();
@@ -57,7 +60,8 @@ export function ListEditor<Item>({
       {items.length === 0 && empty && <p className="text-sm text-muted">{empty}</p>}
       {items.length > 0 && (
         <ol className="grid gap-4">
-          {items.map((item, i) => {
+          {(displayOrder ? displayOrder(items) : items.map((_, i) => i)).map((i) => {
+            const item = items[i];
             const label = itemLabel(item, i);
             return (
               <li key={keyOf(item, i)} className="grid gap-4 border border-line p-4">
