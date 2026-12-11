@@ -29,9 +29,9 @@ describe('Experience', () => {
     const section = renderExperience()!;
     expect(within(section).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'PT Berca Kawan Sejati',
-      'Bank Rakyat Indonesia (BRI)',
-      'Bank SMBC Indonesia',
-      'Bank BTPN',
+      'PT Bank Rakyat Indonesia',
+      'PT Bank SMBC Indonesia',
+      'PT Bank Tabungan Pensiunan Nasional',
       'Centra Mitra Remaja',
       'PMR 070 SMK Tritech Informatika',
     ]);
@@ -78,7 +78,7 @@ describe('Experience', () => {
     const berca = role(section, 'IT Support Area');
     expect(berca.querySelector('ul')).toBeNull();
     expect(within(berca).queryByRole('button')).toBeNull();
-    expect(within(role(section, 'Chair')).queryByRole('button')).toBeNull();
+    expect(within(role(section, 'Leader')).queryByRole('button')).toBeNull();
   });
 
   it('shows logos as decoration, and nothing where there is no logo', () => {
@@ -87,7 +87,7 @@ describe('Experience', () => {
     const section = renderExperience(content)!;
     const groupOf = (name: string) =>
       within(section).getAllByRole('heading', { level: 3 }).find((h) => h.textContent === name)!.closest('li')!;
-    const logo = groupOf('Bank Rakyat Indonesia (BRI)').querySelector('[data-logo] img')!;
+    const logo = groupOf('PT Bank Rakyat Indonesia').querySelector('[data-logo] img')!;
     expect(logo.getAttribute('alt')).toBe('');
     expect(groupOf('Centra Mitra Remaja').querySelector('[data-logo]')).toBeNull();
   });

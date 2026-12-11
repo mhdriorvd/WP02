@@ -27,7 +27,7 @@ describe('Education', () => {
       'SMK Tritech Informatika',
     ]);
     const [first, second] = cards(section);
-    for (const part of ['Lulus', 'Sep 2019 – Okt 2023', "Bachelor's degree in Informatics", 'Networking Security certification'])
+    for (const part of ['Lulus', 'Sep 2019 – Okt 2023', "Bachelor's degree in Informatics", 'Networking Security Certification'])
       expect(first.textContent).toContain(part);
     expect(second.textContent).toContain('Jun 2016 – Jun 2019');
     // Keputusan owner 2026-12-11: kartu pendidikan tanpa hitungan tahun/bulan.

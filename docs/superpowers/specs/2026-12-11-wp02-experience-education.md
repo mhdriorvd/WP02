@@ -46,18 +46,18 @@ Status: disetujui owner lewat tanya-jawab 2026-12-11, direvisi hari yang sama (u
    - Handle service tickets on site and remotely, and document each case until it is closed.
    - Coordinate with the regional team and client staff to schedule site visits and keep service levels on track.
    - Check and restore network connectivity at client sites, including LAN and SD-WAN links.
-1. Work · Bank Rakyat Indonesia (BRI) · Gunungsitoli branch · IT Support · 2024-12 – 2026-03 · workLink
+1. Work · PT Bank Rakyat Indonesia · Gunungsitoli branch · IT Support · 2024-12 – 2026-03 · workLink
    - Installed and troubleshot IT infrastructure, hardware, software, ATMs, CRMs, and EDC machines.
    - Set up IT infrastructure across 12 BRI offices in the Nias Islands: 60 PCs, 30 printers, 224 CCTV cameras, 26 access points, 12 Starlink terminals, and 6 ATMs.
    - Provided technical support to users and kept IT operations running to standard.
    - Analyzed ATM and CRM expansion and coordinated with the parties involved.
    - Built working relationships with the company's partners to keep banking operations running to standard.
-2. Work · Bank SMBC Indonesia · Medan Putri Hijau branch · Frontliner Teller · 2024-10 – 2024-11
+2. Work · PT Bank SMBC Indonesia · Medan Putri Hijau branch · Teller · 2024-10 – 2024-11
    - Processed banking transactions accurately and efficiently, in line with banking standards.
    - Managed cash and reconciled daily transactions so that physical balances matched the system.
    - Served customers with attention to transaction quality, rapport, and professional procedure.
    - Carried out transactions in line with banking regulations, mitigating financial, operational, and reputational risk.
-3. Work · Bank BTPN · Medan Gatot Subroto branch · Back Office Support · 2020-03 – 2024-09
+3. Work · PT Bank Tabungan Pensiunan Nasional · Medan Gatot Subroto branch · Under Outsource · 2020-03 – 2024-09
    - Verified, validated, and updated pension recipient data to keep their records correct.
    - Processed pension benefit payments in line with banking regulations.
    - Gave information and assistance to pension recipients and their families.
@@ -65,7 +65,7 @@ Status: disetujui owner lewat tanya-jawab 2026-12-11, direvisi hari yang sama (u
 4. Organization · Centra Mitra Remaja · Medan · Public Relations · 2020-01 – 2020-12
    - Managed strategic partnerships and the organization's communication.
    - Coordinated programs and events, including seminars, webinars, and youth training.
-5. Organization · PMR 070 SMK Tritech Informatika · Medan · Chair · 2018-01 – 2019-06
+5. Organization · PMR 070 SMK Tritech Informatika · Medan · Leader · 2018-01 – 2019-06
    - Led the organization and managed its operations.
    - Coordinated work programs, training, and competition preparation that contributed to the team's results in provincial competitions.
 
@@ -76,10 +76,10 @@ Support. Ditaruh di peran itu karena Gunungsitoli ada di Kepulauan Nias dan wakt
 
 1. Universitas Potensi Utama · Medan · Bachelor's degree in Informatics · 2019-09 – 2023-10
    - pencapaian: `GPA 3.70 / 4.00, cum laude`
-   - prestasi: `Networking Security certification`
+   - prestasi: `Networking Security Certification`
 2. SMK Tritech Informatika · Medan · Computer and Network Engineering · 2016-06 – 2019-06
    - pencapaian: `MikroTik installation test 2019`
-   - prestasi: `2nd place, Jumbara PMR-PMI Medan City 2018`
+   - prestasi: `2nd place, Jumbara PMR-PMI Medan North Sumatera 2018`
 
 ## Di luar cakupan
 

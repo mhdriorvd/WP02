@@ -82,7 +82,7 @@ export const demoContent = {
       {
         id: 'bri-it-support',
         kind: 'work',
-        organization: 'Bank Rakyat Indonesia (BRI)',
+        organization: 'PT Bank Rakyat Indonesia',
         location: 'Gunungsitoli branch',
         role: 'IT Support',
         start: '2024-12',
@@ -100,9 +100,9 @@ export const demoContent = {
       {
         id: 'smbc-teller',
         kind: 'work',
-        organization: 'Bank SMBC Indonesia',
+        organization: 'PT Bank SMBC Indonesia',
         location: 'Medan Putri Hijau branch',
-        role: 'Frontliner Teller',
+        role: 'Teller',
         start: '2024-10',
         end: '2024-11',
         duties: [
@@ -117,9 +117,9 @@ export const demoContent = {
       {
         id: 'btpn-back-office',
         kind: 'work',
-        organization: 'Bank BTPN',
+        organization: 'PT Bank Tabungan Pensiunan Nasional',
         location: 'Medan Gatot Subroto branch',
-        role: 'Back Office Support',
+        role: 'Under Outsource',
         start: '2020-03',
         end: '2024-09',
         duties: [
@@ -151,7 +151,7 @@ export const demoContent = {
         kind: 'organization',
         organization: 'PMR 070 SMK Tritech Informatika',
         location: 'Medan',
-        role: 'Chair',
+        role: 'Leader',
         start: '2018-01',
         end: '2019-06',
         duties: [
@@ -176,7 +176,7 @@ export const demoContent = {
         start: '2019-09',
         end: '2023-10',
         milestone: 'GPA 3.70 / 4.00, cum laude',
-        highlights: ['Networking Security certification'],
+        highlights: ['Networking Security Certification'],
         logoPhotoId: '',
       },
       {
@@ -187,7 +187,7 @@ export const demoContent = {
         start: '2016-06',
         end: '2019-06',
         milestone: 'MikroTik installation test 2019',
-        highlights: ['2nd place, Jumbara PMR-PMI Medan City 2018'],
+        highlights: ['2nd place, Jumbara PMR-PMI Medan North Sumatera 2018'],
         logoPhotoId: '',
       },
     ],
