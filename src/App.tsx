@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { PortfolioContent } from '../shared';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SiteProvider } from './components/SiteContext';
@@ -84,10 +84,15 @@ function Page({ initialContent }: { initialContent: PortfolioContent | null }) {
   );
 }
 
-function AdminPlaceholder({ content }: { content: PortfolioContent | null }) {
+/** Kode admin dimuat terpisah, hanya di /admin. */
+const AdminApp = lazy(() => import('./admin/AdminApp'));
+
+function AdminLoading() {
   return (
     <main id="main" className="grid min-h-svh place-items-center p-6">
-      <p className="type-mono text-muted">{uiText(content?.meta.lang ?? 'id').adminPlaceholder}</p>
+      <p role="status" className="type-mono text-muted">
+        {uiText('id').loading}
+      </p>
     </main>
   );
 }
@@ -100,7 +105,9 @@ export function App({ initialContent = null }: { initialContent?: PortfolioConte
   return (
     <ErrorBoundary>
       {isAdminPath(window.location.pathname) ? (
-        <AdminPlaceholder content={initialContent} />
+        <Suspense fallback={<AdminLoading />}>
+          <AdminApp />
+        </Suspense>
       ) : (
         <Page initialContent={initialContent} />
       )}

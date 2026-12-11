@@ -63,6 +63,28 @@ describe('useDraft', () => {
   });
 });
 
+describe('useDraft with a restored draft and in-flight edits', () => {
+  it('opens dirty when a restored draft differs from the saved content', () => {
+    const content = templateContent();
+    const restored = { ...content, hero: { ...content.hero, tagline: 'Dari cadangan' } };
+    const hook = renderHook(() => useDraft({ content, etag: '"v1"', draft: restored }));
+    expect(hook.result.current.state.dirty).toBe(true);
+    expect(hook.result.current.state.draft.hero.tagline).toBe('Dari cadangan');
+  });
+
+  it('keeps edits made while a save was in flight', () => {
+    const { hook } = setup();
+    act(() => hook.result.current.set(['hero', 'tagline'], 'Dikirim'));
+    const sent = hook.result.current.state.draft;
+    act(() => hook.result.current.set(['hero', 'tagline'], 'Diketik sesudahnya'));
+    act(() => hook.result.current.markSaved(sent, '"v2"', sent));
+    expect(hook.result.current.state.draft.hero.tagline).toBe('Diketik sesudahnya');
+    expect(hook.result.current.state.saved.hero.tagline).toBe('Dikirim');
+    expect(hook.result.current.state.dirty).toBe(true);
+    expect(hook.result.current.state.etag).toBe('"v2"');
+  });
+});
+
 describe('backup storage', () => {
   it('ignores broken JSON and content that does not validate', () => {
     localStorage.setItem(BACKUP_KEY, '{oops');

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { App, resetContentRequestForTests } from '../../src/App';
+import { T as adminText } from '../../src/admin/text';
 import { formatStat, marqueePhotos, seriesWithPhotos } from '../../src/lib/content';
 import { uiText } from '../../src/lib/uiText';
 import { minContent, templateContent } from '../fixtures/content';
@@ -39,10 +40,16 @@ describe('App shell', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(text.loadError);
   });
 
-  it('renders the admin placeholder on /admin instead of the public page', () => {
+  it('renders the admin app on /admin instead of the public page', async () => {
     window.history.pushState({}, '', '/admin');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ writable: true, authenticated: false, supportContact: '' }), { status: 200 }),
+      ),
+    );
     const { container } = render(<App initialContent={templateContent()} />);
-    expect(within(container).getByText(text.adminPlaceholder)).toBeTruthy();
+    expect(await within(container).findByRole('heading', { name: adminText.loginTitle })).toBeTruthy();
     expect(container.querySelector('#home')).toBeNull();
   });
 

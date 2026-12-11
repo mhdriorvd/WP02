@@ -70,21 +70,26 @@ export interface DraftApi {
   set(path: Path, value: unknown): void;
   update(fn: (content: PortfolioContent) => PortfolioContent): void;
   replace(content: PortfolioContent): void;
-  markSaved(content: PortfolioContent, etag: string): void;
+  /**
+   * Konten sudah tersimpan dengan `etag` baru. Bila `sent` diberikan dan draft sudah diedit lagi sejak `sent` dikirim,
+   * draft yang lebih baru itu tetap dipakai (dan tetap belum tersimpan).
+   */
+  markSaved(content: PortfolioContent, etag: string, sent?: PortfolioContent): void;
 }
 
-export function useDraft(initial: { content: PortfolioContent; etag: string }): DraftApi {
+/** `draft` (opsional) membuka editor dengan draft lain dari konten tersimpan, misalnya cadangan yang dipulihkan. */
+export function useDraft(initial: { content: PortfolioContent; etag: string; draft?: PortfolioContent }): DraftApi {
   const [saved, setSaved] = useState(initial.content);
-  const [draft, setDraft] = useState(initial.content);
+  const [draft, setDraft] = useState(initial.draft ?? initial.content);
   const [etag, setEtag] = useState(initial.etag);
   const dirty = useMemo(() => !same(saved, draft), [saved, draft]);
 
   const set = useCallback((path: Path, value: unknown) => setDraft((d) => setIn(d, path, value)), []);
   const update = useCallback((fn: (c: PortfolioContent) => PortfolioContent) => setDraft((d) => fn(d)), []);
   const replace = useCallback((content: PortfolioContent) => setDraft(content), []);
-  const markSaved = useCallback((content: PortfolioContent, nextEtag: string) => {
+  const markSaved = useCallback((content: PortfolioContent, nextEtag: string, sent?: PortfolioContent) => {
     setSaved(content);
-    setDraft(content);
+    setDraft((d) => (sent === undefined || d === sent ? content : d));
     setEtag(nextEtag);
     clearBackup();
   }, []);

@@ -41,7 +41,6 @@ export interface UiText {
   /** Label mono di preloader, PRD §9.2. */
   introLabel: (name: string) => string;
   loadError: string;
-  adminPlaceholder: string;
   packageMessage: (name: string, pkg: string) => string;
   whatsappButton: string;
   emailButton: string;
@@ -101,7 +100,6 @@ export const UI_TEXT: Record<Lang, UiText> = {
     loading: 'Memuat…',
     introLabel: (name) => `${name}: Portfolio`,
     loadError: 'Konten tidak bisa dimuat. Muat ulang halaman untuk mencoba lagi.',
-    adminPlaceholder: 'Panel admin sedang disiapkan.',
     packageMessage: (name, pkg) => `Halo ${name}, saya tertarik dengan paket ${pkg}.`,
     whatsappButton: 'Chat WhatsApp',
     emailButton: 'Kirim email',
@@ -158,7 +156,6 @@ export const UI_TEXT: Record<Lang, UiText> = {
     loading: 'Loading…',
     introLabel: (name) => `${name}: Portfolio`,
     loadError: 'The content could not be loaded. Reload the page to try again.',
-    adminPlaceholder: 'The admin panel is being prepared.',
     packageMessage: (name, pkg) => `Hi ${name}, I am interested in the ${pkg} package.`,
     whatsappButton: 'Chat on WhatsApp',
     emailButton: 'Send email',

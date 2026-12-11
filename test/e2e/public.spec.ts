@@ -1,9 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { maxContent, minContent, seedContent, templateContent } from '../fixtures/content';
+import { maxContent, minContent, templateContent } from '../fixtures/content';
 import { marqueePhotos, seriesWithPhotos } from '../../src/lib/content';
 import { uiText } from '../../src/lib/uiText';
+import { T as adminText } from '../../src/admin/text';
+import { mockCms } from './cms';
 import { galleryPhoto, horizontalOverflow, waitForIntro, withContent } from './helpers';
 
 const text = uiText('id');
@@ -195,9 +197,9 @@ test.describe('accessibility', () => {
     });
 });
 
-test('/admin shows the admin placeholder, not the public page', async ({ page }) => {
-  // /admin tidak memakai konten sisipan tes: teksnya mengikuti bahasa seed asli.
+test('/admin shows the admin app, not the public page', async ({ page }) => {
+  await mockCms(page);
   await page.goto('/admin');
-  await expect(page.getByText(uiText(seedContent().meta.lang).adminPlaceholder)).toBeVisible();
+  await expect(page.getByRole('heading', { name: adminText.loginTitle })).toBeVisible();
   await expect(page.locator('#home')).toHaveCount(0);
 });
