@@ -32,8 +32,7 @@ export const demoContent = {
     // Huruf kapital lewat CSS, bukan di data, agar pembaca layar tidak mengejanya huruf per huruf.
     nameLine1: 'M. Rio',
     nameLine2: 'Rivalda',
-    tagline:
-      'Informatics graduate, cum laude, with over six years in Indonesian banks, including 15 months as IT Support at BRI.',
+    tagline: 'Professional IT Support and Full-Stack Developer',
     primaryCta: { label: 'See my work', target: 'work' },
     secondaryCta: { label: 'Contact me', target: 'contact', visible: true },
     cornerLabel: '',
@@ -41,11 +40,10 @@ export const demoContent = {
   about: {
     visible: true,
     label: 'About',
-    heading: 'Over six years in banking, with my focus on IT',
+    heading: 'High-integrity professional with 6 years in the banking industry',
     paragraphs: [
-      "I hold a bachelor's degree in Informatics from Universitas Potensi Utama in Medan (2023, GPA 3.70 out of 4.00, cum laude) and a Networking Security certification. Before university I studied computer and network engineering at SMK Tritech Informatika, where I won second place in the 2019 vocational competency test for MikroTik installation.",
-      "I started in March 2020 as Back Office Support at Bank BTPN in Medan, verifying pensioner data and processing pension payments. After a period as a teller at Bank SMBC Indonesia, I worked as IT Support at BRI's Gunungsitoli branch from December 2024 to March 2026. There I installed and repaired hardware, software, ATMs, CRMs, and EDC machines and supported branch staff. My latest role was Micro Business Marketing at BRI's Stabat branch, from April to July 2026.",
-      'My technical skills cover LAN, SD-WAN, and V-SAT networks, troubleshooting PCs, CCTV, ATMs, CRMs, EDC machines, and banking apps, web programming in HTML, CSS, JavaScript, and PHP, and data work in Microsoft Office. Outside work I handled public relations for Centra Mitra Remaja and led the Red Cross youth unit (PMR) at my vocational school.',
+      "I started in March 2020 as Back Office Support at Bank BTPN in Medan, verifying pensioner data and processing pension payments. After a period as a teller at Bank SMBC Indonesia, I worked as IT Support at BRI Gunungsitoli branch from December 2024 to March 2026. There I installed and repaired hardware, software, ATMs, CRMs, and EDC machines and supported branch staff.",
+      "My technical skills span IT infrastructure and software engineering, covering LAN, SD-WAN, and VSAT networks, troubleshooting PCs, CCTV, ATMs, CRMs, EDC machines, and Banking Apps, alongside full-stack web development with React, JavaScript/Node.js, PostgreSQL, REST APIs, Git/GitHub, and modern cloud hosting.",
     ],
     portraitPhotoId: 'ph-demo-about01',
     // Angka dari CV owner: proyek infrastruktur IT 12 kantor BRI Kepulauan Nias (60 PC, 224 CCTV), 6+ tahun di perbankan.
