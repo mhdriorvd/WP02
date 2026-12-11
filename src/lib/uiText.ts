@@ -12,6 +12,8 @@ export interface UiText {
   contactButton: string;
   nav: Record<SectionId, string>;
   swipe: string;
+  /** Nama aksesibel tombol geser carousel; diawali teks `swipe` yang terlihat (WCAG 2.5.3). */
+  swipeNext: string;
   scroll: string;
   backToTop: string;
   prevPhoto: string;
@@ -54,6 +56,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
     contactButton: 'Hubungi',
     nav: { about: 'Tentang', work: 'Karya', gallery: 'Galeri', services: 'Layanan', contact: 'Kontak' },
     swipe: 'Geser',
+    swipeNext: 'Geser ke kartu berikutnya',
     scroll: 'Scroll',
     backToTop: 'Kembali ke atas',
     prevPhoto: 'Foto sebelumnya',
@@ -91,6 +94,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
     contactButton: 'Contact',
     nav: { about: 'About', work: 'Work', gallery: 'Gallery', services: 'Services', contact: 'Contact' },
     swipe: 'Swipe',
+    swipeNext: 'Swipe to the next card',
     scroll: 'Scroll',
     backToTop: 'Back to top',
     prevPhoto: 'Previous photo',

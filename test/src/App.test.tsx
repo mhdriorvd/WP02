@@ -86,10 +86,38 @@ describe('Work', () => {
     const c = templateContent();
     const { container } = render(<App initialContent={c} />);
     const names = within(work(container))
-      .getAllByRole('button')
+      .getAllByRole('button', { name: /^Buka seri / })
       .map((b) => b.getAttribute('aria-label'));
     expect(names).toEqual(seriesWithPhotos(c).map((e) => text.openSeries(e.series.title)));
     expect(names).toHaveLength(4);
+  });
+
+  it('slides the carousel to the next card with the swipe button, and from the last back to the first', () => {
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      const { container } = render(<App initialContent={templateContent()} />);
+      const cards = [...work(container).querySelectorAll<HTMLElement>('[data-series-card]')];
+      const button = within(work(container)).getByRole('button', { name: text.swipeNext });
+      expect(button.textContent).toBe(text.swipe);
+      fireEvent.click(button);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll.mock.contexts[0]).toBe(cards[1]);
+      expect(scroll.mock.calls[0][0]).toMatchObject({ inline: 'start' });
+
+      // Kartu terakhir sudah di awal carousel: ketukan berikutnya kembali ke kartu pertama.
+      const track = work(container).querySelector<HTMLElement>('.work-track')!;
+      const last = cards.length - 1;
+      cards.forEach((card, i) => {
+        card.getBoundingClientRect = () => ({ left: (i - last) * 300, right: (i - last) * 300 + 280 }) as DOMRect;
+      });
+      track.getBoundingClientRect = () => ({ left: 0, right: 390 }) as DOMRect;
+      fireEvent.click(button);
+      expect(scroll.mock.contexts[1]).toBe(cards[0]);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
   });
 
   it('opens the series viewer at its first photo, and returns focus to the card', () => {

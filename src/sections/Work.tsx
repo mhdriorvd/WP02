@@ -279,8 +279,27 @@ export function Work() {
     if (!card) return;
     const t = track.getBoundingClientRect();
     const c = card.getBoundingClientRect();
-    if (c.left >= t.left && c.right <= t.right) return;
+    // Juga saat kartu terpotong di bawah layar: dari tombol "Geser" tepat di atasnya, judul kartu sudah terlihat
+    // sehingga peramban tidak menggulir halaman, padahal bagian bawah kartu masih di luar layar.
+    if (c.left >= t.left && c.right <= t.right && c.top >= 0 && c.bottom <= window.innerHeight) return;
     card.scrollIntoView({ inline: 'start', block: 'nearest' });
+  };
+
+  // Tombol "Geser" di atas carousel HP: kartu yang sedang di awal carousel diganti kartu sesudahnya; dari kartu
+  // terakhir (atau saat carousel sudah mentok di ujung) kembali ke kartu pertama.
+  const swipeNext = () => {
+    const track = trackRef.current;
+    if (!track) return;
+    const cards = [...track.querySelectorAll<HTMLElement>('[data-series-card]')];
+    if (cards.length === 0) return;
+    const start = track.getBoundingClientRect().left + (parseFloat(getComputedStyle(track).paddingLeft) || 0);
+    let current = 0;
+    cards.forEach((card, i) => {
+      if (Math.abs(card.getBoundingClientRect().left - start) < Math.abs(cards[current].getBoundingClientRect().left - start)) current = i;
+    });
+    const atEnd = track.scrollWidth > track.clientWidth && track.scrollLeft >= track.scrollWidth - track.clientWidth - 1;
+    const next = atEnd ? 0 : (current + 1) % cards.length;
+    cards[next].scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'smooth' });
   };
 
   const open = (event: MouseEvent<HTMLButtonElement>, index: number) => {
@@ -311,10 +330,15 @@ export function Work() {
         {work.intro && <p className="max-w-[46ch] text-muted lg:col-span-4">{work.intro}</p>}
       </div>
 
-      <p className="work-swipe type-mono mt-12 items-center gap-2 text-muted" aria-hidden="true">
+      <button
+        type="button"
+        onClick={swipeNext}
+        aria-label={text.swipeNext}
+        className="work-swipe type-mono mt-12 min-h-11 cursor-pointer items-center gap-2 text-muted transition-colors hover:text-text"
+      >
         {text.swipe}
         <IconArrowRight width={18} height={18} />
-      </p>
+      </button>
 
       <ul ref={trackRef} onFocus={onTrackFocus} className="work-track mt-4 lg:mt-16">
         {entries.map((entry, i) => (

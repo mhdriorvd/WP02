@@ -247,6 +247,25 @@ test.describe('work cards', () => {
     });
   });
 
+  test('the swipe button on a phone slides the carousel one card at a time, then back to the first', async ({ page }) => {
+    await openPage(page, 390);
+    const track = page.locator('#work .work-track');
+    const cards = page.locator('#work [data-series-card]');
+    const button = page.getByRole('button', { name: text.swipeNext });
+    await button.scrollIntoViewIfNeeded();
+    const offset = (i: number) =>
+      cards.nth(i).evaluate((el) => {
+        const t = el.parentElement!;
+        return el.getBoundingClientRect().left - t.getBoundingClientRect().left - parseFloat(getComputedStyle(t).paddingLeft || '0');
+      });
+    await button.click();
+    await expect.poll(() => offset(1)).toBeLessThanOrEqual(1);
+    expect(await offset(1)).toBeGreaterThanOrEqual(-1);
+    const count = await cards.count();
+    for (let i = 2; i <= count; i++) await button.click(), await page.waitForTimeout(600);
+    await expect.poll(() => track.evaluate((el) => el.scrollLeft)).toBeLessThanOrEqual(1);
+  });
+
   test('a card tilts and shows the view label under the pointer', async ({ page }) => {
     await openPage(page, 1440);
     const { start } = await workPinRange(page);
@@ -535,14 +554,20 @@ test.describe('work keyboard', () => {
     test(`tabbing from the hero into the cards keeps each focused card on screen at ${width} px`, async ({ page }) => {
       await openPage(page, width);
       await page.locator('#home a').last().focus();
+      if (width === 390) {
+        // Di carousel HP, tombol "Geser" adalah perhentian Tab pertama sebelum kartu.
+        await page.keyboard.press('Tab');
+        await expect(page.getByRole('button', { name: text.swipeNext })).toBeFocused();
+      }
       for (let i = 0; i < cards; i++) {
         await page.keyboard.press('Tab');
         await page.waitForTimeout(1500);
         const box = await focusedCardBox(page);
-        expect(box.left).toBeGreaterThanOrEqual(0);
-        expect(box.right).toBeLessThanOrEqual(box.vw);
-        expect(box.top).toBeGreaterThanOrEqual(0);
-        expect(box.bottom).toBeLessThanOrEqual(box.vh);
+        // Toleransi 1 px: halaman menggulir per piksel utuh, sedangkan posisi kartu bisa pecahan.
+        expect(box.left).toBeGreaterThanOrEqual(-1);
+        expect(box.right).toBeLessThanOrEqual(box.vw + 1);
+        expect(box.top).toBeGreaterThanOrEqual(-1);
+        expect(box.bottom).toBeLessThanOrEqual(box.vh + 1);
       }
     });
   }
