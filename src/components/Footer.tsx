@@ -4,7 +4,7 @@ import { useSite } from './SiteContext';
 /** Satu baris di desktop, bertumpuk di HP (DESIGN §5): teks footer, menu ringkas, kembali ke atas, Admin. */
 export function Footer() {
   const { content, text } = useSite();
-  const items = navItems(content);
+  const items = navItems(content, text.nav);
   const footerText = fillTokens(content.meta.footerText, tokenValues(content));
 
   return (
@@ -18,7 +18,7 @@ export function Footer() {
                 {items.map((item) => (
                   <li key={item.id}>
                     <a href={item.href} className="inline-flex min-h-11 items-center type-mono text-muted hover:text-text">
-                      {text.nav[item.id]}
+                      {item.label}
                     </a>
                   </li>
                 ))}

@@ -1,6 +1,8 @@
 // Fixture konten untuk tes unit dan e2e (Plan 2 Task 4). Semuanya lolos `validateContent`.
 import { readFileSync } from 'node:fs';
 import type { PortfolioContent } from '../../shared';
+import type { SectionId } from '../../src/lib/content';
+import { UI_TEXT } from '../../src/lib/uiText';
 
 /** Seed `public/content.json`, salinan baru setiap dipanggil. */
 export function seedContent(): PortfolioContent {
@@ -15,6 +17,8 @@ export function seedContent(): PortfolioContent {
 export function templateContent(): PortfolioContent {
   const c = seedContent();
   c.meta.lang = 'id';
+  // Label bagian = nama menu bahasa Indonesia, agar tes menu tetap memakai teks UI template (seed: Skills, About, …).
+  for (const id of Object.keys(UI_TEXT.id.nav) as SectionId[]) c[id].label = UI_TEXT.id.nav[id];
   c.services.visible = true;
   // Label CTA per paket agar tes bisa menemukan tautan paket tertentu (seed mengosongkannya).
   for (const pkg of c.services.packages) pkg.ctaLabel = `Tanya ${pkg.name.toLowerCase()}`;

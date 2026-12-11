@@ -71,7 +71,7 @@ function useScrolledDown(): boolean {
 
 export function Navbar() {
   const { content, text } = useSite();
-  const items = navItems(content);
+  const items = navItems(content, text.nav);
   const contact = resolveCta('whatsapp', content);
   const active = useActiveSection(items.map((item) => item.id));
   const solid = useHeroPassed();
@@ -161,7 +161,7 @@ export function Navbar() {
                     aria-current={active === item.id ? 'true' : undefined}
                     className="inline-flex min-h-11 items-center px-3 type-mono text-muted transition-colors hover:text-text aria-[current=true]:text-text"
                   >
-                    {text.nav[item.id]}
+                    {item.label}
                   </a>
                 </li>
               ))}

@@ -51,8 +51,8 @@ describe('Navbar', () => {
     renderChrome(templateContent());
     const nav = screen.getByRole('navigation', { name: text.mainNav });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((a) => a.textContent)).toEqual(['Karya', 'Galeri', 'Tentang', 'Layanan', 'Kontak']);
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['#work', '#gallery', '#about', '#services', '#contact']);
+    expect(links.map((a) => a.textContent)).toEqual(['Tentang', 'Pendidikan', 'Pengalaman', 'Karya', 'Galeri', 'Layanan', 'Kontak']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['#about', '#education', '#experience', '#work', '#gallery', '#services', '#contact']);
   });
 
   it('shows only Kontak when the other sections are empty', () => {

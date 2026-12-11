@@ -67,7 +67,7 @@ export function MobileMenu({
       </div>
       <nav aria-label={text.mainNav} className="mt-8 flex-1">
         <ul className="border-t border-line">
-          {navItems(content).map((item) => (
+          {navItems(content, text.nav).map((item) => (
             <li key={item.id} className="border-b border-line">
               <a
                 href={item.href}
@@ -75,7 +75,7 @@ export function MobileMenu({
                 className="block overflow-hidden py-4 type-display text-[clamp(2.75rem,13vw,5rem)]"
               >
                 <span data-menu-label className="block">
-                  {text.nav[item.id]}
+                  {item.label}
                 </span>
               </a>
             </li>

@@ -19,6 +19,9 @@ import {
   whatsappUrl,
 } from '../../src/lib/content';
 import { maxContent, minContent, seedContent, templateContent } from '../fixtures/content';
+import { UI_TEXT } from '../../src/lib/uiText';
+
+const NAV = UI_TEXT.id.nav;
 
 function withContact(patch: Partial<PortfolioContent['contact']>, visible = true): PortfolioContent {
   const c = templateContent();
@@ -46,7 +49,11 @@ describe('series and sections', () => {
   });
 
   it('shows every section for the seed and hides empty ones', () => {
-    expect(visibleSections(templateContent())).toEqual(['about', 'work', 'gallery', 'services', 'contact']);
+    expect(visibleSections(templateContent())).toEqual(['about', 'education', 'experience', 'work', 'gallery', 'services', 'contact']);
+    const noEntries = templateContent();
+    noEntries.experience.entries = [];
+    expect(visibleSections(noEntries)).not.toContain('experience');
+    expect(navItems(noEntries, NAV).map((n) => n.id)).not.toContain('experience');
     const noSeries = templateContent();
     for (const p of noSeries.photos) p.seriesId = null;
     expect(visibleSections(noSeries)).not.toContain('work');
@@ -57,12 +64,20 @@ describe('series and sections', () => {
     expect(visibleSections(minContent())).toEqual(['contact']);
   });
 
-  it('numbers chapters from the hero and orders the menu like PRD §9.1', () => {
-    expect(sectionNumber(templateContent(), 'home')).toBe('01 / 06');
-    expect(sectionNumber(templateContent(), 'gallery')).toBe('04 / 06');
+  it('numbers chapters from the hero and orders the menu like the page (Plan 4)', () => {
+    expect(sectionNumber(templateContent(), 'home')).toBe('01 / 08');
+    expect(sectionNumber(templateContent(), 'gallery')).toBe('06 / 08');
     expect(sectionNumber(minContent(), 'contact')).toBe('02 / 02');
-    expect(navItems(templateContent()).map((n) => n.id)).toEqual(['work', 'gallery', 'about', 'services', 'contact']);
-    expect(navItems(minContent())).toEqual([{ id: 'contact', href: '#contact' }]);
+    expect(navItems(templateContent(), NAV).map((n) => n.id)).toEqual(['about', 'education', 'experience', 'work', 'gallery', 'services', 'contact']);
+    expect(navItems(minContent(), NAV)).toEqual([{ id: 'contact', href: '#contact', label: 'Kontak' }]);
+  });
+
+  it('takes menu labels from the section labels, falling back to the UI text', () => {
+    const items = navItems(seedContent(), NAV);
+    expect(items.find((n) => n.id === 'work')?.label).toBe('Skills');
+    const blank = seedContent();
+    blank.work.label = '  ';
+    expect(navItems(blank, NAV).find((n) => n.id === 'work')?.label).toBe(NAV.work);
   });
 });
 

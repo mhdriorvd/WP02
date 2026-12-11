@@ -12,12 +12,11 @@ import {
 } from '../../shared';
 import { sanitizeEmail, sanitizeHttpUrl, sanitizeWhatsappDigits } from '../utils/url';
 
-/** Bagian yang bisa tampil atau tersembunyi, urutan halaman (PRD §9). */
-export type SectionId = 'about' | 'work' | 'gallery' | 'services' | 'contact';
+/** Bagian yang bisa tampil atau tersembunyi. */
+export type SectionId = 'about' | 'education' | 'experience' | 'work' | 'gallery' | 'services' | 'contact';
 
-const PAGE_ORDER: readonly SectionId[] = ['about', 'work', 'gallery', 'services', 'contact'];
-/** Urutan menu navbar (PRD §9.1), berbeda dengan urutan halaman. */
-const NAV_ORDER: readonly SectionId[] = ['work', 'gallery', 'about', 'services', 'contact'];
+/** Urutan halaman, keputusan owner 2026-12-11 (Plan 4). Menu memakai urutan yang sama. */
+const PAGE_ORDER: readonly SectionId[] = ['about', 'education', 'experience', 'work', 'gallery', 'services', 'contact'];
 
 type Content = PortfolioContent;
 
@@ -50,6 +49,8 @@ export function marqueePhotos(content: Pick<Content, 'photos'>): Photo[] {
 export function visibleSections(content: Content): SectionId[] {
   const shown: Record<SectionId, boolean> = {
     about: content.about.visible,
+    education: content.education.visible && content.education.entries.length > 0,
+    experience: content.experience.visible && content.experience.entries.length > 0,
     work: content.work.visible && seriesWithPhotos(content).length > 0,
     gallery: content.gallery.visible && marqueePhotos(content).length > 0,
     services: content.services.visible && content.services.packages.length > 0,
@@ -67,9 +68,18 @@ export function sectionNumber(content: Content, id: SectionId | 'home'): string 
   return `${two(index)} / ${two(visible.length + 1)}`;
 }
 
-export function navItems(content: Content): Array<{ id: SectionId; href: string }> {
-  const visible = new Set(visibleSections(content));
-  return NAV_ORDER.filter((id) => visible.has(id)).map((id) => ({ id, href: `#${id}` }));
+export interface NavItem {
+  id: SectionId;
+  href: string;
+  label: string;
+}
+
+/**
+ * Tautan menu untuk bagian yang tampil, urutan halaman. Nama tautan = label bagian di konten (bisa diubah dari CMS,
+ * misalnya Work → Skills); `fallback` (teks UI) dipakai bila label itu kosong.
+ */
+export function navItems(content: Content, fallback: Record<SectionId, string>): NavItem[] {
+  return visibleSections(content).map((id) => ({ id, href: `#${id}`, label: content[id].label.trim() || fallback[id] }));
 }
 
 export function firstName(fullName: string): string {

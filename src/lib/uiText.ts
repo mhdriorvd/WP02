@@ -1,6 +1,6 @@
 // Teks UI halaman publik, mengikuti `meta.lang` (PRD §14 Q8 default sementara). Teks isi situs berasal dari konten.
 // Aturan DESIGN §8: tanpa em dash, CTA menyebut tindakan dan tujuannya.
-import type { Lang } from '../../shared';
+import type { ExperienceKind, Lang } from '../../shared';
 import type { SectionId } from './content';
 
 export interface UiText {
@@ -10,7 +10,18 @@ export interface UiText {
   menu: string;
   close: string;
   contactButton: string;
+  /** Nama menu cadangan bila label bagian di konten kosong. */
   nav: Record<SectionId, string>;
+  filterExperience: string;
+  filterAll: (n: number) => string;
+  filterKind: Record<ExperienceKind, (n: number) => string>;
+  showAll: (n: number) => string;
+  showLess: string;
+  /** Ujung periode yang belum selesai. */
+  present: string;
+  seeWorkPhotos: string;
+  graduated: string;
+  inProgress: string;
   swipe: string;
   /** Nama aksesibel tombol geser carousel; diawali teks `swipe` yang terlihat (WCAG 2.5.3). */
   swipeNext: string;
@@ -54,7 +65,24 @@ export const UI_TEXT: Record<Lang, UiText> = {
     menu: 'Menu',
     close: 'Tutup',
     contactButton: 'Hubungi',
-    nav: { about: 'Tentang', work: 'Karya', gallery: 'Galeri', services: 'Layanan', contact: 'Kontak' },
+    nav: {
+      about: 'Tentang',
+      education: 'Pendidikan',
+      experience: 'Pengalaman',
+      work: 'Karya',
+      gallery: 'Galeri',
+      services: 'Layanan',
+      contact: 'Kontak',
+    },
+    filterExperience: 'Saring pengalaman',
+    filterAll: (n) => `Semua (${n})`,
+    filterKind: { work: (n) => `Kerja (${n})`, organization: (n) => `Organisasi (${n})` },
+    showAll: (n) => `Lihat semua ${n}`,
+    showLess: 'Lebih sedikit',
+    present: 'Sekarang',
+    seeWorkPhotos: 'Lihat foto proyek',
+    graduated: 'Lulus',
+    inProgress: 'Sedang berjalan',
     swipe: 'Geser',
     swipeNext: 'Geser ke kartu berikutnya',
     scroll: 'Scroll',
@@ -92,7 +120,24 @@ export const UI_TEXT: Record<Lang, UiText> = {
     menu: 'Menu',
     close: 'Close',
     contactButton: 'Contact',
-    nav: { about: 'About', work: 'Work', gallery: 'Gallery', services: 'Services', contact: 'Contact' },
+    nav: {
+      about: 'About',
+      education: 'Education',
+      experience: 'Experience',
+      work: 'Work',
+      gallery: 'Gallery',
+      services: 'Services',
+      contact: 'Contact',
+    },
+    filterExperience: 'Filter experience',
+    filterAll: (n) => `All (${n})`,
+    filterKind: { work: (n) => `Work (${n})`, organization: (n) => `Organizations (${n})` },
+    showAll: (n) => `Show all ${n}`,
+    showLess: 'Show less',
+    present: 'Present',
+    seeWorkPhotos: 'See project photos',
+    graduated: 'Graduated',
+    inProgress: 'In progress',
     swipe: 'Swipe',
     swipeNext: 'Swipe to the next card',
     scroll: 'Scroll',
