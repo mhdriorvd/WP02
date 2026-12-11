@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useActiveSection } from '../hooks/useActiveSection';
 import { navItems, resolveCta } from '../lib/content';
 import { gsap } from '../motion/gsap';
@@ -69,6 +69,29 @@ function useScrolledDown(): boolean {
   return down;
 }
 
+/**
+ * `true` bila tautan menu desktop (tanpa pecah baris) lebih lebar dari ruang menu. Label datang dari CMS (≤ 24
+ * karakter), jadi menu bisa tidak muat; saat itu menu desktop berganti tombol Menu dan navbar tetap 64 px. Tanpa
+ * ResizeObserver (jsdom) selalu `false`. Di bawah 1024 px menu desktop `display: none`, lebarnya 0, jadi `false`.
+ */
+function useCrowded(navRef: RefObject<HTMLElement | null>, listRef: RefObject<HTMLElement | null>, labels: string): boolean {
+  const [crowded, setCrowded] = useState(false);
+  useEffect(() => {
+    const nav = navRef.current;
+    const list = listRef.current;
+    if (!nav || !list || typeof ResizeObserver === 'undefined') return;
+    // Saat penuh, tombol Menu ikut tampil dan ruang menu menyempit; menu baru kembali bila muat di ruang yang lebih
+    // sempit itu, jadi tidak ada bolak-balik di sekitar batas.
+    const measure = () => setCrowded(list.scrollWidth > nav.clientWidth);
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    observer.observe(list);
+    measure();
+    return () => observer.disconnect();
+  }, [navRef, listRef, labels]);
+  return crowded;
+}
+
 export function Navbar() {
   const { content, text } = useSite();
   const items = navItems(content, text.nav);
@@ -82,6 +105,9 @@ export function Navbar() {
   const hidden = solid && scrolledDown && !open && !focusWithin;
   const pendingHref = useRef<string | null>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const crowded = useCrowded(navRef, listRef, items.map((item) => item.label).join('\n'));
 
   // Navbar muncul bersama teks hero setelah preloader terbuka (PRD §9.2 langkah 4).
   useMotion(
@@ -127,14 +153,19 @@ export function Navbar() {
     else window.history.pushState(null, '', href);
   }, [open]);
 
-  // Menu mobile tidak boleh tetap terbuka (dan mengunci scroll) bila layar melebar ke desktop.
+  // Menu layar penuh tidak boleh tetap terbuka (dan mengunci scroll) bila layar melebar ke desktop dan menu desktop
+  // muat lagi.
   useEffect(() => {
-    if (!open || typeof window.matchMedia !== 'function') return;
+    if (!open || crowded || typeof window.matchMedia !== 'function') return;
     const query = window.matchMedia(DESKTOP_QUERY);
+    if (query.matches) {
+      setOpen(false);
+      return;
+    }
     const onChange = () => query.matches && setOpen(false);
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
-  }, [open]);
+  }, [open, crowded]);
 
   return (
     <header
@@ -152,14 +183,19 @@ export function Navbar() {
           {content.meta.brand.trim() || content.meta.fullName}
         </a>
         {items.length > 0 && (
-          <nav aria-label={text.mainNav} className="hidden flex-1 justify-end lg:flex">
-            <ul className="flex gap-1">
+          // Saat penuh, menu tetap ikut tata letak (invisible, bukan display: none) supaya lebarnya terus bisa diukur.
+          <nav
+            ref={navRef}
+            aria-label={text.mainNav}
+            className={`hidden min-w-0 flex-1 justify-end lg:flex ${crowded ? 'invisible' : ''}`}
+          >
+            <ul ref={listRef} className="flex gap-1">
               {items.map((item) => (
                 <li key={item.id}>
                   <a
                     href={item.href}
                     aria-current={active === item.id ? 'true' : undefined}
-                    className="inline-flex min-h-11 items-center px-3 type-mono text-muted transition-colors hover:text-text aria-[current=true]:text-text"
+                    className="inline-flex min-h-11 items-center px-3 whitespace-nowrap type-mono text-muted transition-colors hover:text-text aria-[current=true]:text-text"
                   >
                     {item.label}
                   </a>
@@ -183,14 +219,14 @@ export function Navbar() {
             aria-expanded={open}
             aria-controls={MOBILE_MENU_ID}
             onClick={() => setOpen(true)}
-            className="-mr-2.5 inline-flex min-h-11 shrink-0 items-center gap-2 px-2.5 type-mono lg:hidden"
+            className={`-mr-2.5 inline-flex min-h-11 shrink-0 items-center gap-2 px-2.5 type-mono ${crowded ? '' : 'lg:hidden'}`}
           >
             {text.menu}
             <IconMenu />
           </button>
         )}
       </div>
-      {items.length > 0 && <MobileMenu open={open} onClose={close} onNavigate={navigate} />}
+      {items.length > 0 && <MobileMenu open={open} onClose={close} onNavigate={navigate} desktop={crowded} />}
     </header>
   );
 }

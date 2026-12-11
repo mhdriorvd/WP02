@@ -75,6 +75,33 @@ test.describe('layout', () => {
     expect(last!.x + last!.width).toBeLessThanOrEqual(button!.x);
   });
 
+  // Review akhir Plan 4: label menu datang dari CMS (≤ 24 karakter). Bila tidak muat satu baris, menu desktop berganti
+  // tombol Menu, jadi navbar tetap 64 px dan tidak ada label yang pecah.
+  test('long menu labels fold the desktop menu into the Menu button at 1024px', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const c = templateContent();
+    for (const id of ['about', 'education', 'experience', 'work', 'gallery', 'services', 'contact'] as const)
+      c[id].label = 'Pengalaman dan organisasi'.slice(0, 24);
+    await withContent(page, c);
+    await page.goto('/');
+    await waitForIntro(page);
+    await expect(page.getByRole('navigation', { name: text.mainNav })).toBeHidden();
+    const header = await page.locator('header > div').first().boundingBox();
+    expect(header!.height).toBe(64);
+    const button = page.getByRole('button', { name: text.menu });
+    await expect(button).toBeVisible();
+    await button.click();
+    const menu = page.getByRole('dialog', { name: text.menu });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('link', { name: c.experience.label }).first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    // Layar melebar sampai label muat lagi: menu desktop kembali dan tombol Menu hilang.
+    await page.setViewportSize({ width: 2560, height: 900 });
+    await expect(page.getByRole('navigation', { name: text.mainNav })).toBeVisible();
+    await expect(button).toBeHidden();
+  });
+
   for (const width of [1280, 1440]) {
     test(`the About text ends at the same right edge as the rightmost stat at ${width}px`, async ({ page }) => {
       await open(page, width);

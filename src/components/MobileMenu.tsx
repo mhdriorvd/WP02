@@ -9,17 +9,20 @@ import { useSite } from './SiteContext';
 export const MOBILE_MENU_ID = 'mobile-menu';
 
 /**
- * Menu layar penuh untuk < 1024 px. Selalu ada di DOM (agar `aria-controls` tombol Menu menunjuk elemen nyata),
- * tetapi `hidden` saat tertutup. Fokus terkunci, Esc menutup, fokus kembali ke tombol Menu (lewat useModalDialog).
+ * Menu layar penuh untuk < 1024 px, dan juga di desktop bila label menu tidak muat satu baris (`desktop`). Selalu ada
+ * di DOM (agar `aria-controls` tombol Menu menunjuk elemen nyata), tetapi `hidden` saat tertutup. Fokus terkunci, Esc
+ * menutup, fokus kembali ke tombol Menu (lewat useModalDialog).
  */
 export function MobileMenu({
   open,
   onClose,
   onNavigate,
+  desktop = false,
 }: {
   open: boolean;
   onClose: () => void;
   onNavigate: (href: string) => void;
+  desktop?: boolean;
 }) {
   const { content, text } = useSite();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -51,7 +54,7 @@ export function MobileMenu({
       aria-label={text.menu}
       hidden={!open}
       tabIndex={-1}
-      className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-bg px-4 pb-8 sm:px-8 lg:hidden"
+      className={`fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-bg px-4 pb-8 sm:px-8 ${desktop ? '' : 'lg:hidden'}`}
     >
       <div className="flex min-h-16 items-center justify-between gap-4">
         <span className="type-mono text-muted">{content.meta.brand.trim() || content.meta.fullName}</span>
