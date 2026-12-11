@@ -16,6 +16,11 @@ if (motionSupported) {
 
 export { gsap, ScrollTrigger, SplitText };
 
+/** Hitung ulang semua trigger setelah tinggi halaman berubah di luar resize (filter, daftar yang dibuka). */
+export function refreshScrollTriggers(): void {
+  if (motionSupported) ScrollTrigger.refresh();
+}
+
 /**
  * Posisi pin dan trigger dihitung ulang setelah font dan foto hero siap (PRD §8.4), karena keduanya mengubah tinggi
  * halaman setelah render pertama.
