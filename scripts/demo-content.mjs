@@ -61,42 +61,41 @@ export const demoContent = {
     label: 'Work',
     heading: 'Projects and skills',
     intro: 'Each card holds photos from one area of my work. Open a card to see its photos at full size.',
-    // coverPhotoId '' = foto pertama seri.
+    // coverPhotoId '' = foto pertama seri. Panjang teks kartu sengaja setara versi sebelumnya (judul pendek, meta
+    // kosong, deskripsi ±115 karakter, tiap kata judul maks 8 huruf): lebar kartu mengikuti kata terpanjangnya, dan
+    // trek yang terlalu lebar ikut di-pin dengan cover yang mengecil sampai batas minimum.
     series: [
       {
         id: 'se-wedding',
-        slug: 'it-rollout-nias',
-        title: 'IT rollout, Nias',
+        slug: 'nias-project',
+        title: 'Nias Project',
         description:
-          'IT infrastructure for 12 BRI offices in the Nias Islands: 60 PCs, 30 printers, 224 CCTV cameras, 26 access points, 12 Starlink units, and 6 ATMs.',
-        meta: 'BRI, 12 offices',
-        coverPhotoId: '',
-      },
-      // Kartu kedua di trek desktop sempit: judul satu kata pendek dan meta kosong agar tetap satu baris.
-      {
-        id: 'se-commercial',
-        slug: 'web',
-        title: 'Web',
-        description: 'Web programming in HTML, CSS, JavaScript, and PHP.',
+          '12 BRI offices in Nias: 60 PCs, 30 printers, 224 CCTV cameras, 26 access points, 12 Starlink units, and 6 ATMs.',
         meta: '',
         coverPhotoId: '',
       },
       {
         id: 'se-portrait',
         slug: 'atm-crm-edc',
-        title: 'ATM, CRM & EDC',
-        description:
-          'Installing and troubleshooting ATMs, CRMs, and EDC machines, and analysing ATM and CRM expansion with the partners involved.',
-        meta: 'BRI Gunungsitoli',
+        title: 'ATM, CRM, EDC',
+        description: 'Installing, troubleshooting, and expansion analysis of ATMs, CRMs, and EDC machines at BRI Gunungsitoli.',
+        meta: '',
         coverPhotoId: '',
       },
       {
         id: 'se-street',
-        slug: 'networking',
-        title: 'Networking',
-        description:
-          'Installing and troubleshooting LAN, SD-WAN, and V-SAT connections. Second place in the 2019 vocational test for MikroTik installation.',
-        meta: 'LAN, SD-WAN, V-SAT',
+        slug: 'network',
+        title: 'Network',
+        description: 'LAN, SD-WAN, and V-SAT installation and troubleshooting. Second place, 2019 MikroTik installation test.',
+        meta: '',
+        coverPhotoId: '',
+      },
+      {
+        id: 'se-commercial',
+        slug: 'websites',
+        title: 'Websites',
+        description: 'Web programming in HTML, CSS, JavaScript, and PHP.',
+        meta: '',
         coverPhotoId: '',
       },
     ],

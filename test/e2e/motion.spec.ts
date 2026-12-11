@@ -268,7 +268,7 @@ test.describe('viewer', () => {
     const { start } = await workPinRange(page);
     await scrollToY(page, start);
     await page.waitForTimeout(800);
-    const button = page.locator('#work').getByRole('button', { name: text.openSeries('IT rollout, Nias') });
+    const button = page.locator('#work').getByRole('button', { name: text.openSeries('Nias Project') });
     await button.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 1000 });

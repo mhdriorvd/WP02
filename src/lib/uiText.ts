@@ -98,7 +98,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
     photoCount: (n) => `${n} ${n === 1 ? 'photo' : 'photos'}`,
     openSeries: (title) => `Open the ${title} series`,
     openPhoto: (alt) => `Enlarge photo: ${alt}`,
-    toGallery: 'Continue to the gallery',
+    toGallery: 'See the gallery',
     pauseGallery: 'Pause gallery',
     view: 'View',
     loading: 'Loading…',

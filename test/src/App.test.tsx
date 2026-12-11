@@ -94,9 +94,9 @@ describe('Work', () => {
 
   it('opens the series viewer at its first photo, and returns focus to the card', () => {
     const { container } = render(<App initialContent={templateContent()} />);
-    const card = within(work(container)).getByRole('button', { name: text.openSeries('IT rollout, Nias') });
+    const card = within(work(container)).getByRole('button', { name: text.openSeries('Nias Project') });
     fireEvent.click(card);
-    const dialog = screen.getByRole('dialog', { name: 'IT rollout, Nias' });
+    const dialog = screen.getByRole('dialog', { name: 'Nias Project' });
     expect(within(dialog).getByTestId('viewer-counter').textContent).toBe('01 / 06');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
