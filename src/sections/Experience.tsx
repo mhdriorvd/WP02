@@ -15,11 +15,15 @@ import {
   type ExperienceFilter,
 } from '../lib/timeline';
 import { gsap, refreshScrollTriggers } from '../motion/gsap';
+import { NAV_OFFSET, scrollToY } from '../motion/smoothScroll';
 import { useMotion } from '../motion/useMotion';
 
 /** Butir tugas yang tampil sebelum tombol "Lihat semua". */
 const VISIBLE_DUTIES = 2;
 const KINDS: readonly ExperienceKind[] = ['work', 'organization'];
+
+/** Jarak awal timeline dari bawah navbar setelah filter diganti. */
+const TIMELINE_GAP = 24;
 
 /**
  * Timeline vertikal (Plan 4): terbaru di atas, peran di organisasi yang sama dalam satu grup, durasi dihitung dari
@@ -59,13 +63,26 @@ export function Experience() {
 
   // Tinggi bagian ini berubah, jadi pin trek Work di bawahnya harus dihitung ulang (Review Focus 1).
   const mounted = useRef(false);
+  const filterPicked = useRef(false);
   useLayoutEffect(() => {
     if (!mounted.current) {
       mounted.current = true;
       return;
     }
     refreshScrollTriggers();
+    // Di desktop filter menempel di kolom kiri, jadi bisa diklik saat sudah jauh di bawah daftar. Daftar yang menyusut
+    // membuat posisi scroll yang sama jatuh di bagian berikutnya; bawa kembali awal timeline ke bawah navbar.
+    if (!filterPicked.current) return;
+    filterPicked.current = false;
+    const top = listRef.current?.getBoundingClientRect().top;
+    if (top !== undefined && top < NAV_OFFSET) scrollToY(window.scrollY + top - NAV_OFFSET - TIMELINE_GAP);
   }, [filter, expanded]);
+
+  const pickFilter = (value: ExperienceFilter) => {
+    if (value === filter) return;
+    filterPicked.current = true;
+    setFilter(value);
+  };
 
   const toggle = (id: string) =>
     setExpanded((current) => {
@@ -135,7 +152,7 @@ export function Experience() {
                   key={value}
                   type="button"
                   aria-pressed={filter === value}
-                  onClick={() => setFilter(value)}
+                  onClick={() => pickFilter(value)}
                   className="btn-line type-mono min-h-11 cursor-pointer transition-colors aria-pressed:bg-text aria-pressed:text-bg"
                 >
                   {value === 'all' ? text.filterAll(experience.entries.length) : text.filterKind[value](counts[value])}

@@ -3,7 +3,8 @@ import { gsap, ScrollTrigger } from './gsap';
 import { MOTION_CONDITIONS, currentMotionMode } from './modes';
 
 /** Tinggi navbar tetap; tujuan anchor mendarat di bawahnya (sama dengan `scroll-margin-top` di tokens.css). */
-const NAV_OFFSET = 64;
+/** Tinggi navbar; tujuan gulir diletakkan tepat di bawahnya. */
+export const NAV_OFFSET = 64;
 
 let lenis: Lenis | null = null;
 let pauseCount = 0;

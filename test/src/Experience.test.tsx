@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { PortfolioContent } from '../../shared';
 import { App, resetContentRequestForTests } from '../../src/App';
@@ -9,7 +9,14 @@ beforeEach(() => {
   resetContentRequestForTests();
   window.history.pushState({}, '', '/');
 });
-afterEach(cleanup);
+// Ganti filter bisa menggulir kembali ke awal timeline; jsdom tidak punya window.scrollTo.
+beforeEach(() => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 function renderExperience(content: PortfolioContent = templateContent()) {
   render(<App initialContent={content} />);

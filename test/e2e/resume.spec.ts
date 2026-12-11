@@ -23,6 +23,28 @@ function cardBox(page: Page, index: number) {
 }
 
 test.describe('experience', () => {
+  // Laporan owner 2026-12-11: di desktop filter menempel di kolom kiri, jadi bisa diklik saat sudah jauh di bawah daftar.
+  // Daftar menyusut (6 → 2 entri) dan posisi scroll yang sama sudah berada di Skills; halaman harus kembali ke timeline.
+  test('picking a filter deep in the list keeps the timeline on screen, not the next section', async ({ page }) => {
+    await openPage(page, 1440);
+    const experience = page.locator('#experience');
+    // Gulir sampai entri terakhir daftar penuh berada di tengah layar.
+    const y = await experience.locator('article').last().evaluate((el) => el.getBoundingClientRect().top + window.scrollY - 450);
+    await scrollToY(page, y);
+    await page.waitForTimeout(800);
+    await experience.getByRole('button', { name: text.filterKind.organization(2) }).click();
+    await page.waitForTimeout(1500);
+    const view = await page.evaluate(() => {
+      const list = document.querySelector('#experience ol')!.getBoundingClientRect();
+      const mid = document.elementFromPoint(innerWidth * 0.75, innerHeight / 2)?.closest('section')?.id;
+      return { listTop: list.top, listBottom: list.bottom, vh: innerHeight, mid };
+    });
+    // Awal timeline terlihat (di bawah navbar 64 px), dan tengah layar masih bagian Experience.
+    expect(view.listTop).toBeGreaterThanOrEqual(0);
+    expect(view.listTop).toBeLessThan(view.vh);
+    expect(view.mid).toBe('experience');
+  });
+
   test('changing the filter and opening duties above the pinned track keeps the track working', async ({ page }) => {
     await openPage(page, 1440);
     await expect(page.locator('#work')).toHaveAttribute('data-pinned', 'true');
