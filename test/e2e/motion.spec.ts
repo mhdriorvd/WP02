@@ -287,7 +287,7 @@ test.describe('viewer', () => {
     const { start } = await workPinRange(page);
     await scrollToY(page, start);
     await page.waitForTimeout(800);
-    const button = page.locator('#work').getByRole('button', { name: text.openSeries('Nias Project') });
+    const button = page.locator('#work').getByRole('button', { name: text.openSeries('Network') });
     await button.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 1000 });
@@ -607,7 +607,11 @@ test.describe('work keyboard', () => {
   test('the link at the end of the pinned track is on screen when it takes focus at 1280×720', async ({ page }) => {
     // Dimuat langsung di 1280×720 (openPage memakai tinggi 900).
     await page.setViewportSize({ width: 1280, height: 720 });
-    await withContent(page, templateContent());
+    // Cover berbentuk 3:2, 4:5, 3:2, 3:2 (placeholder) agar trek pasti di-pin di 1280×720, apa pun foto asli di seed.
+    const c = templateContent();
+    const covers = ['ph-demo-w02', 'ph-demo-p02', 'ph-demo-s02', 'ph-demo-c03'];
+    c.work.series.forEach((series, i) => (series.coverPhotoId = covers[i]));
+    await withContent(page, c);
     await page.goto('/');
     await waitForIntro(page);
     // Jalur keyboard nyata: dari hero, Tab melewati setiap kartu, lalu satu Tab lagi ke tautan di ujung trek.

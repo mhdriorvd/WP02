@@ -168,8 +168,24 @@ function placeholderSvg(spec, outW, outH) {
 </svg>`;
 }
 
+/**
+ * Alt dan titik fokus foto asli owner di `demo-source/`, menurut nama file tanpa ekstensi. Foto tanpa entri di sini
+ * memakai `sourceAlt` atau alt placeholder spesifikasinya.
+ */
+const SOURCE_DETAILS = {
+  'wedding-01': { alt: 'Adjusting a BRIsat VSAT satellite dish on a rooftop' },
+  'portrait-01': { alt: 'Working on an open ATM, with CCTV cameras on the ceiling above' },
+  'street-01': { alt: 'Fitting a CCTV camera cable at the ceiling' },
+  // Tangkapan layar lebar: fokus kiri agar nama aplikasi dan menu samping tetap terlihat saat cover dipotong.
+  'commercial-01': {
+    alt: 'Screenshot of ITools by MRIOR, an IT support app with quick actions, hardware tests, and device status',
+    focusX: 0,
+  },
+};
+
 /** Satu foto asli dari `demo-source/` menjadi tiga varian WebP. */
 async function renderSource(spec, file) {
+  const details = SOURCE_DETAILS[sourceBaseName(spec.id)] ?? {};
   const source = sharp(file).rotate();
   const meta = await source.metadata();
   const upright = (meta.orientation ?? 1) >= 5;
@@ -194,7 +210,11 @@ async function renderSource(spec, file) {
   }
   const { dominant } = await sharp(file).stats();
   return {
-    photo: photoRecord({ ...spec, alt: spec.sourceAlt ?? spec.alt }, widths, lg, toHex(dominant)),
+    photo: {
+      ...photoRecord({ ...spec, alt: details.alt ?? spec.sourceAlt ?? spec.alt }, widths, lg, toHex(dominant)),
+      ...(details.focusX === undefined ? {} : { focusX: details.focusX }),
+      ...(details.focusY === undefined ? {} : { focusY: details.focusY }),
+    },
     bytes,
     small: Math.max(width, height) < FULL_LONG_SIDE,
     heavy: lg.size > LG_MAX_BYTES,
