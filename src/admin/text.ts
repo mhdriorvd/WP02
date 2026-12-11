@@ -43,8 +43,10 @@ export const T = {
   tempTagline: 'Tagline',
 
   savedNotice: 'Tersimpan. Situs sudah memakai isi terbaru.',
-  invalidNotice: (screen: string, message: string) => `Belum disimpan. Perbaiki isian di layar ${screen}: ${message}`,
-  invalidNoticeGeneral: (message: string) => `Belum disimpan: ${message}`,
+  notSaved: 'Belum disimpan.',
+  previewBlocked: 'Pratinjau belum bisa dibuka.',
+  invalidNotice: (lead: string, screen: string, message: string) => `${lead} Perbaiki isian di layar ${screen}: ${message}`,
+  invalidNoticeGeneral: (lead: string, message: string) => `${lead} ${message}`,
   conflictReload: 'Muat ulang',
   reloginTitle: 'Sesi berakhir',
   reloginBody: 'Masukkan passcode lagi. Perubahanmu tetap ada dan akan disimpan setelah masuk.',

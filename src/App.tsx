@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { PortfolioContent } from '../shared';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { PreviewBanner } from './components/PreviewBanner';
 import { SiteProvider } from './components/SiteContext';
 import { getSiteConfig, loadContent } from './lib/siteData';
 import { applyLang, applyTheme } from './lib/theme';
@@ -23,7 +24,7 @@ function loadContentOnce(): Promise<PortfolioContent> {
   return contentRequest;
 }
 
-function Page({ initialContent }: { initialContent: PortfolioContent | null }) {
+function Page({ initialContent, preview }: { initialContent: PortfolioContent | null; preview: boolean }) {
   const [state, setState] = useState<LoadState>(
     initialContent ? { status: 'ready', content: initialContent } : { status: 'loading' },
   );
@@ -80,6 +81,7 @@ function Page({ initialContent }: { initialContent: PortfolioContent | null }) {
   return (
     <SiteProvider content={state.content} config={config}>
       <PublicPage />
+      {preview && <PreviewBanner />}
     </SiteProvider>
   );
 }
@@ -101,7 +103,14 @@ function AdminLoading() {
  * `initialContent` berasal dari sisipan inline yang dibaca sinkron di `main.tsx`, jadi render pertama langsung
  * berisi halaman. Tanpa sisipan, konten diambil lewat fetch cadangan (dengan batas waktu) dan layar memuat tampil.
  */
-export function App({ initialContent = null }: { initialContent?: PortfolioContent | null }) {
+export function App({
+  initialContent = null,
+  preview = false,
+}: {
+  initialContent?: PortfolioContent | null;
+  /** `initialContent` adalah draft pratinjau CMS (`/?preview=1`), bukan konten tersimpan. */
+  preview?: boolean;
+}) {
   return (
     <ErrorBoundary>
       {isAdminPath(window.location.pathname) ? (
@@ -109,7 +118,7 @@ export function App({ initialContent = null }: { initialContent?: PortfolioConte
           <AdminApp />
         </Suspense>
       ) : (
-        <Page initialContent={initialContent} />
+        <Page initialContent={initialContent} preview={preview} />
       )}
     </ErrorBoundary>
   );

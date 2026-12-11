@@ -41,6 +41,8 @@ export interface UiText {
   /** Label mono di preloader, PRD §9.2. */
   introLabel: (name: string) => string;
   loadError: string;
+  /** Banner di tab pratinjau CMS (`/?preview=1`). */
+  previewBanner: string;
   packageMessage: (name: string, pkg: string) => string;
   whatsappButton: string;
   emailButton: string;
@@ -100,6 +102,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
     loading: 'Memuat…',
     introLabel: (name) => `${name}: Portfolio`,
     loadError: 'Konten tidak bisa dimuat. Muat ulang halaman untuk mencoba lagi.',
+    previewBanner: 'Pratinjau: belum disimpan',
     packageMessage: (name, pkg) => `Halo ${name}, saya tertarik dengan paket ${pkg}.`,
     whatsappButton: 'Chat WhatsApp',
     emailButton: 'Kirim email',
@@ -156,6 +159,7 @@ export const UI_TEXT: Record<Lang, UiText> = {
     loading: 'Loading…',
     introLabel: (name) => `${name}: Portfolio`,
     loadError: 'The content could not be loaded. Reload the page to try again.',
+    previewBanner: 'Preview: not saved yet',
     packageMessage: (name, pkg) => `Hi ${name}, I am interested in the ${pkg} package.`,
     whatsappButton: 'Chat on WhatsApp',
     emailButton: 'Send email',

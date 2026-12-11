@@ -5,19 +5,32 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import { App } from './App';
+import { isPreviewSearch, readPreviewContent } from './lib/preview';
 import { readInlineContent } from './lib/siteData';
 import { applyLang, applyTheme } from './lib/theme';
 
 // Konten inline dibaca sinkron, dan tema diterapkan sebelum render pertama, agar tidak ada layar memuat atau
-// kedipan warna aksen.
-const initialContent = readInlineContent();
-if (initialContent) {
-  applyTheme(initialContent.theme, document.body);
-  applyLang(initialContent.meta.lang);
+// kedipan warna aksen. Di `/?preview=1` draft CMS dari localStorage dipakai bila valid; bila tidak, situs biasa.
+async function boot() {
+  let initialContent = readInlineContent();
+  let preview = false;
+  if (isPreviewSearch(window.location.search)) {
+    const draft = await readPreviewContent();
+    if (draft) {
+      initialContent = draft;
+      preview = true;
+    }
+  }
+  if (initialContent) {
+    applyTheme(initialContent.theme, document.body);
+    applyLang(initialContent.meta.lang);
+  }
+
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App initialContent={initialContent} preview={preview} />
+    </StrictMode>,
+  );
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App initialContent={initialContent} />
-  </StrictMode>,
-);
+void boot();

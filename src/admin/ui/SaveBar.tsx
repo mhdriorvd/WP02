@@ -10,13 +10,14 @@ interface SaveBarProps {
   saving: boolean;
   notice: Notice | null;
   onSave(): void;
+  onPreview(): void;
   onLogout(): void;
   onReload(): void;
   onMenu(): void;
 }
 
 /** Header admin: status simpan, tombol aksi, dan pesan hasil simpan terakhir. */
-export function SaveBar({ dirty, saving, notice, onSave, onLogout, onReload, onMenu }: SaveBarProps) {
+export function SaveBar({ dirty, saving, notice, onSave, onPreview, onLogout, onReload, onMenu }: SaveBarProps) {
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-bg">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
@@ -27,6 +28,9 @@ export function SaveBar({ dirty, saving, notice, onSave, onLogout, onReload, onM
           {dirty ? T.statusDirty : T.statusSaved}
         </p>
         <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={onPreview} className="btn-line px-4">
+            {T.preview}
+          </button>
           <a href="/" target="_blank" rel="noopener" className="btn-line px-4">
             {T.viewSite}
           </a>

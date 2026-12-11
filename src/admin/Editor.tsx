@@ -1,6 +1,7 @@
 // Editor setelah login: draft, layar aktif, dan alur Simpan (validasi klien, sesi habis, konflik, error server).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { validateContent, type PortfolioContent } from '../../shared';
+import { writePreview } from '../lib/preview';
 import type { SiteConfig } from '../lib/siteData';
 import { CLIENT_MAX_PHOTOS, logout, saveContent } from './api';
 import { clearBackup, useDraft, writeBackup } from './draft';
@@ -57,17 +58,17 @@ export function Editor({ content, etag, restored, config, onLoggedOut, onReload 
 
   /** Tampilkan error validator: buka layarnya, tandai field, dan fokuskan. */
   const showValidationError = useCallback(
-    (error: string) => {
+    (error: string, lead: string = T.notSaved) => {
       const parsed = parseErrorPath(error);
       const target = screenOfError(error);
       if (parsed && target) {
         setFieldError({ path: parsed.path, message: parsed.message });
-        setNotice({ kind: 'error', message: T.invalidNotice(screenLabel(target), parsed.message) });
+        setNotice({ kind: 'error', message: T.invalidNotice(lead, screenLabel(target), parsed.message) });
         go(target);
         setFocusRequest((n) => n + 1);
       } else {
         setFieldError(null);
-        setNotice({ kind: 'error', message: T.invalidNoticeGeneral(error) });
+        setNotice({ kind: 'error', message: T.invalidNoticeGeneral(lead, error) });
       }
     },
     [go],
@@ -128,6 +129,17 @@ export function Editor({ content, etag, restored, config, onLoggedOut, onReload 
     void save();
   }, [retryRequest]);
 
+  /** Draft yang valid dibuka di tab baru; draft yang tidak valid ditandai seperti saat Simpan. */
+  function preview() {
+    const valid = validateContent(state.draft, { maxPhotos: CLIENT_MAX_PHOTOS });
+    if (!valid.ok) {
+      showValidationError(valid.error, T.previewBlocked);
+      return;
+    }
+    writePreview(valid.content);
+    window.open('/?preview=1', '_blank', 'noopener');
+  }
+
   async function signOut() {
     if (state.dirty && !window.confirm(T.logoutDirty)) return;
     await logout();
@@ -165,6 +177,7 @@ export function Editor({ content, etag, restored, config, onLoggedOut, onReload 
             saving={saving}
             notice={notice}
             onSave={() => void save()}
+            onPreview={preview}
             onLogout={() => void signOut()}
             onReload={reload}
             onMenu={openMenu}

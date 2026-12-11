@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { T } from '../../src/admin/text';
+import { uiText } from '../../src/lib/uiText';
 import { mockCms, PASSCODE } from './cms';
 import { expect, test } from './fixtures';
 
@@ -65,6 +66,32 @@ test.describe('admin', () => {
     await page.getByRole('button', { name: T.restoreYes }).click();
     await openScreen(page, 'Hero');
     await expect(page.locator('[data-path="hero.tagline"]')).toHaveValue(TAGLINE);
+  });
+
+  test('preview shows the unsaved draft with a banner and the live site stays unchanged', async ({ page, context }) => {
+    // Tab pratinjau adalah halaman baru: kartu lanyard diganti komponen kosong juga di sana (lihat fixtures.ts).
+    await context.route(/\/src\/components\/HeroLanyard\.tsx/, (route) =>
+      route.fulfill({ contentType: 'text/javascript', body: 'export default function HeroLanyard() { return null; }' }),
+    );
+    await mockCms(page);
+    await logIn(page);
+    await openScreen(page, 'Hero');
+    await page.locator('[data-path="hero.tagline"]').fill(TAGLINE);
+
+    const [preview] = await Promise.all([
+      context.waitForEvent('page'),
+      page.getByRole('button', { name: T.preview, exact: true }).click(),
+    ]);
+    await expect(preview).toHaveURL(/\?preview=1$/);
+    await expect(preview.getByText(uiText('id').previewBanner)).toBeVisible();
+    await expect(preview.locator('#home')).toContainText(TAGLINE);
+    await expect(preview.locator('html')).toHaveAttribute('data-intro', 'done');
+
+    const live = await context.newPage();
+    await live.goto('/');
+    await expect(live.locator('#home')).toBeVisible();
+    await expect(live.locator('#home')).not.toContainText(TAGLINE);
+    await expect(live.getByText(uiText('id').previewBanner)).toHaveCount(0);
   });
 
   test('the public page never downloads the admin code', async ({ page }) => {
