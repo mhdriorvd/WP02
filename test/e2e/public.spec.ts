@@ -51,6 +51,30 @@ test.describe('layout', () => {
     expect(Math.round(box.height / box.line)).toBe(2);
   });
 
+  // Plan 4: menu desktop kini 7 tautan (Education dan Experience); di lebar desktop terkecil semuanya masih muat.
+  test('the desktop menu fits beside the contact button at 1024px', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await withContent(page, templateContent());
+    await page.goto('/');
+    await waitForIntro(page);
+    const nav = page.getByRole('navigation', { name: text.mainNav });
+    await expect(nav.getByRole('link')).toHaveCount(7);
+    const fit = await nav.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(fit.scroll).toBeLessThanOrEqual(fit.client);
+    // Menu yang terlalu sempit tidak meluap tetapi memecah label jadi dua baris; itu juga dihitung tidak muat.
+    const lines = await nav.getByRole('link').evaluateAll((links) =>
+      links.map((a) => {
+        const range = document.createRange();
+        range.selectNodeContents(a);
+        return [a.textContent, range.getClientRects().length] as const;
+      }),
+    );
+    for (const [label, count] of lines) expect(count, `${label} satu baris`).toBe(1);
+    const last = await nav.getByRole('link').last().boundingBox();
+    const button = await page.getByRole('banner').getByRole('link', { name: text.contactButton }).boundingBox();
+    expect(last!.x + last!.width).toBeLessThanOrEqual(button!.x);
+  });
+
   for (const width of [1280, 1440]) {
     test(`the About text ends at the same right edge as the rightmost stat at ${width}px`, async ({ page }) => {
       await open(page, width);

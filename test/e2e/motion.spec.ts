@@ -35,6 +35,9 @@ test.describe('hero and navbar', () => {
   test('the curtain still works when the about section is hidden', async ({ page }) => {
     const content = templateContent();
     content.about.visible = false;
+    // Plan 4: Education dan Experience juga disembunyikan supaya Karya (yang di-pin) tetap langsung menyusul hero.
+    content.education.visible = false;
+    content.experience.visible = false;
     await openPage(page, 1440, content);
     await scrollToY(page, 450);
     expect(await sectionAt(page, 720, 800)).toBe('work');
@@ -81,7 +84,8 @@ test.describe('reveals', () => {
         return shown?.textContent;
       }),
     );
-    expect(digits.join('')).toBe('05');
+    // Plan 4: Education dan Experience masuk sebelum Karya, jadi Layanan menjadi bab 07.
+    expect(digits.join('')).toBe('07');
     const rules = await page.locator('#services [data-rule]').evaluateAll((els) => els.map((el) => getComputedStyle(el).transform));
     for (const t of rules) expect(['none', 'matrix(1, 0, 0, 1, 0, 0)']).toContain(t);
   });
@@ -577,6 +581,20 @@ test.describe('reduced motion', () => {
 });
 
 test.describe('work keyboard', () => {
+  /**
+   * Fokus ke elemen terakhir yang bisa di-Tab sebelum bagian Karya. Plan 4: Education dan Experience (filter, tombol
+   * "Show all") kini berada di antara hero dan Karya, jadi titik awal jalur keyboard bukan lagi tautan hero.
+   */
+  const focusJustBeforeWork = (page: Page) =>
+    page.evaluate(() => {
+      const work = document.getElementById('work')!;
+      const focusable = [...document.querySelectorAll<HTMLElement>('main a[href], main button, main [tabindex]:not([tabindex="-1"])')].filter(
+        (el) => !el.closest('[hidden]') && el.getClientRects().length > 0 && el.tabIndex >= 0,
+      );
+      const before = focusable.filter((el) => work.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING);
+      before[before.length - 1].focus();
+    });
+
   const focusedCardBox = (page: Page) =>
     page.evaluate(() => {
       const card = document.activeElement!.closest('[data-series-card]')!.getBoundingClientRect();
@@ -586,7 +604,7 @@ test.describe('work keyboard', () => {
   for (const [width, cards] of [[1440, 1], [390, 2]] as const) {
     test(`tabbing from the hero into the cards keeps each focused card on screen at ${width} px`, async ({ page }) => {
       await openPage(page, width);
-      await page.locator('#home a').last().focus();
+      await focusJustBeforeWork(page);
       if (width === 390) {
         // Di carousel HP, tombol "Geser" adalah perhentian Tab pertama sebelum kartu.
         await page.keyboard.press('Tab');
@@ -615,8 +633,9 @@ test.describe('work keyboard', () => {
     await withContent(page, c);
     await page.goto('/');
     await waitForIntro(page);
-    // Jalur keyboard nyata: dari hero, Tab melewati setiap kartu, lalu satu Tab lagi ke tautan di ujung trek.
-    await page.locator('#home a').last().focus();
+    // Jalur keyboard nyata: dari elemen terakhir sebelum Karya, Tab melewati setiap kartu, lalu satu Tab lagi ke tautan
+    // di ujung trek.
+    await focusJustBeforeWork(page);
     const cards = await page.locator('[data-series-card]').count();
     for (let i = 0; i <= cards; i++) {
       await page.keyboard.press('Tab');
