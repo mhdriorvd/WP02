@@ -1,7 +1,8 @@
 // Helper murni untuk make-demo.mjs (tanpa sharp, agar bisa diuji di Vitest).
 // Nama file sumber mengikuti PRD §14.2: hero, about, wedding-01 … commercial-06.
 
-const SERIES_NAMES = { w: 'wedding', p: 'portrait', s: 'street', c: 'commercial' };
+// `g` = foto galeri saja (tanpa seri), hanya dari file asli `gallery-NN`.
+const SERIES_NAMES = { w: 'wedding', p: 'portrait', s: 'street', c: 'commercial', g: 'gallery' };
 const SOURCE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
 /** Sisi panjang tiap varian (PRD §5, §10.2). */
 const LONG_SIDES = { sm: 480, md: 1200, lg: 2400 };
@@ -10,9 +11,19 @@ const LONG_SIDES = { sm: 480, md: 1200, lg: 2400 };
 export function sourceBaseName(photoId) {
   if (photoId === 'ph-demo-hero01') return 'hero';
   if (photoId === 'ph-demo-about01') return 'about';
-  const match = /^ph-demo-([wpsc])(\d{2})$/.exec(photoId);
+  const match = /^ph-demo-([wpscg])(\d{2})$/.exec(photoId);
   if (!match) throw new Error(`Id foto demo tidak dikenal: ${photoId}`);
   return `${SERIES_NAMES[match[1]]}-${match[2]}`;
+}
+
+/** Nomor frame (`01`, `02`, …) dari file `gallery-NN.<ext>` di `demo-source/`, urut naik. */
+export function galleryFrames(fileNames) {
+  const frames = new Set();
+  for (const name of fileNames) {
+    const match = /^gallery-(\d{2})\.([a-z]+)$/.exec(name.toLowerCase());
+    if (match && SOURCE_EXTENSIONS.includes(match[2])) frames.add(match[1]);
+  }
+  return [...frames].sort();
 }
 
 /** Nama file sumber yang cocok dengan `<baseName>.(jpg|jpeg|png|webp)` tanpa peduli huruf besar, atau `null`. */

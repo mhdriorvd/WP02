@@ -235,35 +235,16 @@
       "src": "/images/demo/ph-demo-w02",
       "ext": "webp",
       "variants": {
-        "sm": 480,
-        "md": 1200,
-        "lg": 2400
+        "sm": 371,
+        "md": 928,
+        "lg": 1856
       },
-      "w": 2400,
-      "h": 1600,
-      "color": "#3B3227",
-      "alt": "Placeholder photo, Network, frame 02",
+      "w": 1856,
+      "h": 2400,
+      "color": "#080808",
+      "alt": "Starlink speed test showing 230.79 Mbps download and 43 ms ping, beside the router and fiber converter",
       "caption": "",
       "seriesId": "se-wedding",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-p02",
-      "src": "/images/demo/ph-demo-p02",
-      "ext": "webp",
-      "variants": {
-        "sm": 384,
-        "md": 960,
-        "lg": 1920
-      },
-      "w": 1920,
-      "h": 2400,
-      "color": "#3D2924",
-      "alt": "Placeholder photo, ATM, frame 02",
-      "caption": "",
-      "seriesId": "se-portrait",
       "inMarquee": true,
       "focusX": 50,
       "focusY": 50
@@ -278,30 +259,11 @@
         "lg": 2400
       },
       "w": 2400,
-      "h": 1600,
-      "color": "#2C3024",
-      "alt": "Placeholder photo, CCTV, frame 02",
+      "h": 1800,
+      "color": "#080808",
+      "alt": "CCTV monitor showing a 16-camera grid",
       "caption": "",
       "seriesId": "se-street",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-c02",
-      "src": "/images/demo/ph-demo-c02",
-      "ext": "webp",
-      "variants": {
-        "sm": 384,
-        "md": 960,
-        "lg": 1920
-      },
-      "w": 1920,
-      "h": 2400,
-      "color": "#22302F",
-      "alt": "Placeholder photo, Apps & Website, frame 02",
-      "caption": "",
-      "seriesId": "se-commercial",
       "inMarquee": true,
       "focusX": 50,
       "focusY": 50
@@ -316,9 +278,9 @@
         "lg": 2400
       },
       "w": 2400,
-      "h": 1600,
-      "color": "#3B3227",
-      "alt": "Placeholder photo, Network, frame 03",
+      "h": 2361,
+      "color": "#080818",
+      "alt": "BRIsat VSAT dish on a rooftop at night",
       "caption": "",
       "seriesId": "se-wedding",
       "inMarquee": true,
@@ -326,27 +288,8 @@
       "focusY": 50
     },
     {
-      "id": "ph-demo-p03",
-      "src": "/images/demo/ph-demo-p03",
-      "ext": "webp",
-      "variants": {
-        "sm": 384,
-        "md": 960,
-        "lg": 1920
-      },
-      "w": 1920,
-      "h": 2400,
-      "color": "#3D2924",
-      "alt": "Placeholder photo, ATM, frame 03",
-      "caption": "",
-      "seriesId": "se-portrait",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-s03",
-      "src": "/images/demo/ph-demo-s03",
+      "id": "ph-demo-g01",
+      "src": "/images/demo/ph-demo-g01",
       "ext": "webp",
       "variants": {
         "sm": 480,
@@ -354,18 +297,18 @@
         "lg": 2400
       },
       "w": 2400,
-      "h": 1600,
-      "color": "#2C3024",
-      "alt": "Placeholder photo, CCTV, frame 03",
+      "h": 1650,
+      "color": "#282838",
+      "alt": "HP laptop opened for service, showing the SSD, Wi-Fi card, cooling fan, and battery",
       "caption": "",
-      "seriesId": "se-street",
+      "seriesId": null,
       "inMarquee": true,
       "focusX": 50,
       "focusY": 50
     },
     {
-      "id": "ph-demo-c03",
-      "src": "/images/demo/ph-demo-c03",
+      "id": "ph-demo-g02",
+      "src": "/images/demo/ph-demo-g02",
       "ext": "webp",
       "variants": {
         "sm": 480,
@@ -373,239 +316,11 @@
         "lg": 2400
       },
       "w": 2400,
-      "h": 1600,
-      "color": "#22302F",
-      "alt": "Placeholder photo, Apps & Website, frame 03",
+      "h": 1367,
+      "color": "#B8A888",
+      "alt": "Training session in a meeting room, with a participant speaking into a microphone",
       "caption": "",
-      "seriesId": "se-commercial",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-w04",
-      "src": "/images/demo/ph-demo-w04",
-      "ext": "webp",
-      "variants": {
-        "sm": 480,
-        "md": 1200,
-        "lg": 2400
-      },
-      "w": 2400,
-      "h": 1600,
-      "color": "#3B3227",
-      "alt": "Placeholder photo, Network, frame 04",
-      "caption": "",
-      "seriesId": "se-wedding",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-p04",
-      "src": "/images/demo/ph-demo-p04",
-      "ext": "webp",
-      "variants": {
-        "sm": 384,
-        "md": 960,
-        "lg": 1920
-      },
-      "w": 1920,
-      "h": 2400,
-      "color": "#3D2924",
-      "alt": "Placeholder photo, ATM, frame 04",
-      "caption": "",
-      "seriesId": "se-portrait",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-s04",
-      "src": "/images/demo/ph-demo-s04",
-      "ext": "webp",
-      "variants": {
-        "sm": 480,
-        "md": 1200,
-        "lg": 2400
-      },
-      "w": 2400,
-      "h": 1600,
-      "color": "#2C3024",
-      "alt": "Placeholder photo, CCTV, frame 04",
-      "caption": "",
-      "seriesId": "se-street",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-c04",
-      "src": "/images/demo/ph-demo-c04",
-      "ext": "webp",
-      "variants": {
-        "sm": 384,
-        "md": 960,
-        "lg": 1920
-      },
-      "w": 1920,
-      "h": 2400,
-      "color": "#22302F",
-      "alt": "Placeholder photo, Apps & Website, frame 04",
-      "caption": "",
-      "seriesId": "se-commercial",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-w05",
-      "src": "/images/demo/ph-demo-w05",
-      "ext": "webp",
-      "variants": {
-        "sm": 480,
-        "md": 1200,
-        "lg": 2400
-      },
-      "w": 2400,
-      "h": 1600,
-      "color": "#3B3227",
-      "alt": "Placeholder photo, Network, frame 05",
-      "caption": "",
-      "seriesId": "se-wedding",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-p05",
-      "src": "/images/demo/ph-demo-p05",
-      "ext": "webp",
-      "variants": {
-        "sm": 384,
-        "md": 960,
-        "lg": 1920
-      },
-      "w": 1920,
-      "h": 2400,
-      "color": "#3D2924",
-      "alt": "Placeholder photo, ATM, frame 05",
-      "caption": "",
-      "seriesId": "se-portrait",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-s05",
-      "src": "/images/demo/ph-demo-s05",
-      "ext": "webp",
-      "variants": {
-        "sm": 480,
-        "md": 1200,
-        "lg": 2400
-      },
-      "w": 2400,
-      "h": 1600,
-      "color": "#2C3024",
-      "alt": "Placeholder photo, CCTV, frame 05",
-      "caption": "",
-      "seriesId": "se-street",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-c05",
-      "src": "/images/demo/ph-demo-c05",
-      "ext": "webp",
-      "variants": {
-        "sm": 480,
-        "md": 1200,
-        "lg": 2400
-      },
-      "w": 2400,
-      "h": 1600,
-      "color": "#22302F",
-      "alt": "Placeholder photo, Apps & Website, frame 05",
-      "caption": "",
-      "seriesId": "se-commercial",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-w06",
-      "src": "/images/demo/ph-demo-w06",
-      "ext": "webp",
-      "variants": {
-        "sm": 480,
-        "md": 1200,
-        "lg": 2400
-      },
-      "w": 2400,
-      "h": 1600,
-      "color": "#3B3227",
-      "alt": "Placeholder photo, Network, frame 06",
-      "caption": "",
-      "seriesId": "se-wedding",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-p06",
-      "src": "/images/demo/ph-demo-p06",
-      "ext": "webp",
-      "variants": {
-        "sm": 384,
-        "md": 960,
-        "lg": 1920
-      },
-      "w": 1920,
-      "h": 2400,
-      "color": "#3D2924",
-      "alt": "Placeholder photo, ATM, frame 06",
-      "caption": "",
-      "seriesId": "se-portrait",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-s06",
-      "src": "/images/demo/ph-demo-s06",
-      "ext": "webp",
-      "variants": {
-        "sm": 480,
-        "md": 1200,
-        "lg": 2400
-      },
-      "w": 2400,
-      "h": 1600,
-      "color": "#2C3024",
-      "alt": "Placeholder photo, CCTV, frame 06",
-      "caption": "",
-      "seriesId": "se-street",
-      "inMarquee": true,
-      "focusX": 50,
-      "focusY": 50
-    },
-    {
-      "id": "ph-demo-c06",
-      "src": "/images/demo/ph-demo-c06",
-      "ext": "webp",
-      "variants": {
-        "sm": 384,
-        "md": 960,
-        "lg": 1920
-      },
-      "w": 1920,
-      "h": 2400,
-      "color": "#22302F",
-      "alt": "Placeholder photo, Apps & Website, frame 06",
-      "caption": "",
-      "seriesId": "se-commercial",
+      "seriesId": null,
       "inMarquee": true,
       "focusX": 50,
       "focusY": 50
@@ -616,7 +331,7 @@
     "label": "Gallery",
     "heading": "Documentation from my work",
     "intro": "Click or tap a photo to see it at full size.",
-    "rows": 3,
+    "rows": 2,
     "speed": "slow"
   },
   "services": {

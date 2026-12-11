@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { sourceBaseName, findSourceFile, variantSizes, toHex } from '../../scripts/demo-photos.mjs';
+import { sourceBaseName, findSourceFile, galleryFrames, variantSizes, toHex } from '../../scripts/demo-photos.mjs';
 
 it('maps demo photo ids to demo-source base names', () => {
   expect(sourceBaseName('ph-demo-hero01')).toBe('hero');
@@ -8,7 +8,13 @@ it('maps demo photo ids to demo-source base names', () => {
   expect(sourceBaseName('ph-demo-p06')).toBe('portrait-06');
   expect(sourceBaseName('ph-demo-s02')).toBe('street-02');
   expect(sourceBaseName('ph-demo-c05')).toBe('commercial-05');
+  expect(sourceBaseName('ph-demo-g01')).toBe('gallery-01');
   expect(() => sourceBaseName('ph-demo-x01')).toThrow();
+});
+
+it('lists the frame numbers of gallery-only source photos, in order', () => {
+  expect(galleryFrames(['gallery-02.jpg', 'Gallery-01.PNG', 'wedding-01.jpg', 'gallery-3.jpg', 'gallery-04.txt'])).toEqual(['01', '02']);
+  expect(galleryFrames([])).toEqual([]);
 });
 
 it('finds a source file by base name, ignoring case and accepting common extensions', () => {

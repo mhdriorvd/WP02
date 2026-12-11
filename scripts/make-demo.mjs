@@ -10,12 +10,12 @@
 // tanda crop di sudut, dan label mono "DEMO · <SERI>", ala lembar kontak film (DESIGN.md §1).
 // Teks memakai font sistem yang umum lalu keluarga generik. Generik saja tidak cukup: fontconfig
 // bawaan sharp di Windows tidak punya alias, sehingga sans-serif dan monospace jatuh ke font serif.
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { demoContent } from './demo-content.mjs';
-import { findSourceFile, sourceBaseName, toHex, variantSizes } from './demo-photos.mjs';
+import { findSourceFile, galleryFrames, sourceBaseName, toHex, variantSizes } from './demo-photos.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT_DIR = path.join(ROOT, 'public', 'images', 'demo');
@@ -175,7 +175,12 @@ function placeholderSvg(spec, outW, outH) {
 const SOURCE_DETAILS = {
   'wedding-01': { alt: 'Adjusting a BRIsat VSAT satellite dish on a rooftop' },
   'portrait-01': { alt: 'Working on an open ATM, with CCTV cameras on the ceiling above' },
+  'wedding-02': { alt: 'Starlink speed test showing 230.79 Mbps download and 43 ms ping, beside the router and fiber converter' },
+  'wedding-03': { alt: 'BRIsat VSAT dish on a rooftop at night' },
   'street-01': { alt: 'Fitting a CCTV camera cable at the ceiling' },
+  'street-02': { alt: 'CCTV monitor showing a 16-camera grid' },
+  'gallery-01': { alt: 'HP laptop opened for service, showing the SSD, Wi-Fi card, cooling fan, and battery' },
+  'gallery-02': { alt: 'Training session in a meeting room, with a participant speaking into a microphone' },
   // Tangkapan layar lebar: fokus kiri agar nama aplikasi dan menu samping tetap terlihat saat cover dipotong.
   'commercial-01': {
     alt: 'Screenshot of ITools by MRIOR, an IT support app with quick actions, hardware tests, and device status',
@@ -233,7 +238,7 @@ function photoRecord(spec, widths, lg, color) {
     alt: spec.alt,
     caption: '',
     seriesId: spec.seriesId,
-    inMarquee: spec.seriesId !== null,
+    inMarquee: spec.inMarquee ?? spec.seriesId !== null,
     focusX: 50,
     focusY: 50,
   };
@@ -275,9 +280,31 @@ async function main() {
   const small = [];
   const heavy = [];
   let totalBytes = 0;
-  for (const spec of photoSpecs()) {
+  // Foto galeri saja (`gallery-NN`, tanpa seri) hanya ada bila file aslinya ada.
+  const specs = [
+    ...photoSpecs(),
+    ...galleryFrames(sourceFiles).map((frame) => ({
+      id: `ph-demo-g${frame}`,
+      seriesId: null,
+      inMarquee: true,
+      shape: 'landscape',
+      hue: '#2A2723',
+      label: 'DEMO · GALLERY',
+      frame,
+      alt: `Photo from my work, ${frame}`,
+    })),
+  ];
+  // Begitu ada foto asli untuk seri, slot seri yang kosong dilewati (bukan diisi placeholder), sehingga kartu dan
+  // galeri hanya berisi foto asli. Hero dan About tetap memakai placeholder bila filenya tidak ada.
+  const realSeries = specs.some((spec) => spec.seriesId !== null && findSourceFile(sourceBaseName(spec.id), sourceFiles));
+  const skipped = [];
+  for (const spec of specs) {
     const baseName = sourceBaseName(spec.id);
     const file = findSourceFile(baseName, sourceFiles);
+    if (!file && realSeries && spec.seriesId !== null) {
+      skipped.push(baseName);
+      continue;
+    }
     if (file) {
       const result = await renderSource(spec, path.join(SOURCE_DIR, file));
       photos.push(result.photo);
@@ -291,11 +318,17 @@ async function main() {
       placeholders.push(baseName);
     }
   }
+  // Varian WebP foto yang tidak lagi dipakai (slot yang dilewati) dihapus agar tidak ikut terbit.
+  const keep = new Set(photos.map((p) => p.id));
+  const stale = (await readdir(OUT_DIR)).filter((name) => /^ph-demo-.+-(sm|md|lg)\.webp$/.test(name) && !keep.has(name.replace(/-(sm|md|lg)\.webp$/, '')));
+  await Promise.all(stale.map((name) => unlink(path.join(OUT_DIR, name))));
   const content = withPhotos(demoContent, photos);
   await writeFile(CONTENT_FILE, `${JSON.stringify(content, null, 2)}\n`, 'utf8');
   const files = photos.length * VARIANTS.length;
   console.log(`${files} file WebP di public/images/demo (${(totalBytes / 1024 / 1024).toFixed(2)} MB).`);
   console.log(`public/content.json ditulis: ${photos.length} foto, ${photos.filter((p) => p.inMarquee).length} di marquee.`);
+  if (skipped.length > 0) console.log(`Slot seri tanpa foto asli dilewati (${skipped.length}): ${skipped.join(', ')}`);
+  if (stale.length > 0) console.log(`${stale.length} file WebP lama dihapus.`);
   if (placeholders.length > 0) console.log(`Masih placeholder (${placeholders.length}): ${placeholders.join(', ')}`);
   if (small.length > 0) console.log(`Sisi panjang di bawah ${FULL_LONG_SIDE} px (tidak di-upscale): ${small.join(', ')}`);
   if (heavy.length > 0) console.log(`Varian lg masih di atas 900 KB setelah kualitas 64: ${heavy.join(', ')}`);

@@ -15,9 +15,14 @@ it('demo folder total ≤ 30 MB', () => {
   const total = readdirSync('public/images/demo').reduce((sum, f) => sum + statSync(`public/images/demo/${f}`).size, 0);
   expect(total).toBeLessThanOrEqual(30 * 1024 * 1024);
 });
-it('seed meets acceptance demo minimum (PRD §13)', () => {
+// Keputusan owner 2026-12-11: seed hanya berisi foto asli owner di kartu dan galeri (slot kosong dilewati), jadi
+// minimum 24 foto marquee dari PRD §13 tidak berlaku lagi untuk seed ini.
+it('seed meets the owner demo minimum: real photos in every card and no placeholder in the gallery', () => {
   expect(seed.work.series.length).toBeGreaterThanOrEqual(4);
-  expect(seed.photos.filter((p: any) => p.inMarquee).length).toBeGreaterThanOrEqual(24);
+  for (const s of seed.work.series) expect(seed.photos.filter((p: any) => p.seriesId === s.id).length).toBeGreaterThan(0);
+  const marquee = seed.photos.filter((p: any) => p.inMarquee);
+  expect(marquee.length).toBeGreaterThan(0);
+  for (const p of marquee) expect(p.alt).not.toMatch(/^Placeholder/);
   expect(seed.services.packages.length).toBeGreaterThanOrEqual(3);
 });
 it('every variant file exists', () => {
@@ -28,15 +33,23 @@ it('seed has no passcode-like field', () => expect(JSON.stringify(seed)).not.toM
 
 // Tes tambahan: kontrak id foto demo (Interfaces Task 4) dan keputusan owner, tidak ditetapkan tes plan.
 it('demo photo ids, series and marquee flags match the plan interface', () => {
-  const seriesByLetter: Record<string, string> = { w: 'se-wedding', p: 'se-portrait', s: 'se-street', c: 'se-commercial' };
-  const expected = new Map<string, string | null>([['ph-demo-hero01', null], ['ph-demo-about01', null]]);
-  for (const [letter, seriesId] of Object.entries(seriesByLetter))
-    for (let i = 1; i <= 6; i++) expected.set(`ph-demo-${letter}0${i}`, seriesId);
-  expect(seed.photos.map((p: any) => p.id).sort()).toEqual([...expected.keys()].sort());
+  // w/p/s/c = foto seri (nomor 01–06), g = foto galeri saja tanpa seri; hero dan about bukan bagian marquee.
+  const seriesByLetter: Record<string, string | null> = { w: 'se-wedding', p: 'se-portrait', s: 'se-street', c: 'se-commercial', g: null };
+  const ids = seed.photos.map((p: any) => p.id);
+  expect(ids).toContain('ph-demo-hero01');
+  expect(ids).toContain('ph-demo-about01');
+  expect(new Set(ids).size).toBe(ids.length);
   for (const p of seed.photos) {
     expect(p.src).toBe(`/images/demo/${p.id}`);
-    expect(p.seriesId).toBe(expected.get(p.id));
-    expect(p.inMarquee).toBe(p.seriesId !== null);
+    if (p.id === 'ph-demo-hero01' || p.id === 'ph-demo-about01') {
+      expect(p.seriesId).toBeNull();
+      expect(p.inMarquee).toBe(false);
+      continue;
+    }
+    const match = /^ph-demo-([wpscg])(\d{2})$/.exec(p.id);
+    expect(match, p.id).not.toBeNull();
+    expect(p.seriesId).toBe(seriesByLetter[match![1]]);
+    expect(p.inMarquee).toBe(true);
   }
 });
 it('demo has no highlighted package (owner decision 2026-12-09)', () =>

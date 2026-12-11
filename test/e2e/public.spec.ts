@@ -1,10 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { maxContent, minContent, seedContent, templateContent } from '../fixtures/content';
+import { marqueePhotos, seriesWithPhotos } from '../../src/lib/content';
 import { uiText } from '../../src/lib/uiText';
 import { galleryPhoto, horizontalOverflow, waitForIntro, withContent } from './helpers';
 
 const text = uiText('id');
+const pad2 = (n: number) => String(n).padStart(2, '0');
+/** Jumlah foto seri Network di konten uji (seed bisa berisi berapa saja foto asli). */
+const networkCount = () => seriesWithPhotos(templateContent()).find((e) => e.series.title === 'Network')!.photos.length;
 const fixtures = { seed: templateContent, max: maxContent, min: minContent };
 const widths = [360, 768, 1440];
 
@@ -84,9 +88,9 @@ test.describe('keyboard', () => {
     await card.focus();
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Network' });
-    await expect(dialog.getByTestId('viewer-counter')).toHaveText('01 / 06');
+    await expect(dialog.getByTestId('viewer-counter')).toHaveText(`01 / ${pad2(networkCount())}`);
     await page.keyboard.press('ArrowRight');
-    await expect(dialog.getByTestId('viewer-counter')).toHaveText('02 / 06');
+    await expect(dialog.getByTestId('viewer-counter')).toHaveText(`02 / ${pad2(networkCount())}`);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(card).toBeFocused();
@@ -112,7 +116,7 @@ test.describe('photos', () => {
   test('the gallery opens a lightbox over every marquee photo', async ({ page }) => {
     await open(page, 1440);
     await (await galleryPhoto(page)).click();
-    await expect(page.getByRole('dialog').getByTestId('viewer-counter')).toHaveText(/\/ 24$/);
+    await expect(page.getByRole('dialog').getByTestId('viewer-counter')).toHaveText(new RegExp(`/ ${pad2(marqueePhotos(templateContent()).length)}$`));
   });
 
   test('a photo that fails to load keeps its box and its alt text', async ({ page }) => {

@@ -7,6 +7,7 @@ import { uiText } from '../../src/lib/uiText';
 import { minContent, templateContent } from '../fixtures/content';
 
 const text = uiText('id');
+const pad2 = (n: number) => String(n).padStart(2, '0');
 
 beforeEach(() => {
   resetContentRequestForTests();
@@ -125,7 +126,8 @@ describe('Work', () => {
     const card = within(work(container)).getByRole('button', { name: text.openSeries('Network') });
     fireEvent.click(card);
     const dialog = screen.getByRole('dialog', { name: 'Network' });
-    expect(within(dialog).getByTestId('viewer-counter').textContent).toBe('01 / 06');
+    const count = seriesWithPhotos(templateContent()).find((e) => e.series.title === 'Network')!.photos.length;
+    expect(within(dialog).getByTestId('viewer-counter').textContent).toBe(`01 / ${pad2(count)}`);
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(card);
@@ -158,6 +160,7 @@ describe('Gallery', () => {
   it('splits the marquee photos into the configured rows on desktop', () => {
     vi.stubGlobal('matchMedia', fakeMatchMedia(false));
     const c = templateContent();
+    c.gallery.rows = 3;
     const { container } = render(<App initialContent={c} />);
     expect(gallery(container).querySelectorAll('[data-gallery-row]')).toHaveLength(3);
     expect(within(gallery(container)).getAllByRole('button')).toHaveLength(marqueePhotos(c).length);
@@ -179,7 +182,7 @@ describe('Gallery', () => {
     const { container } = render(<App initialContent={c} />);
     const g = within(gallery(container));
     expect(g.getByRole('button', { name: text.openPhoto('Akad di Lembang') })).toBeTruthy();
-    expect(g.getByRole('button', { name: text.openPhoto('02 / 24') })).toBeTruthy();
+    expect(g.getByRole('button', { name: text.openPhoto(`02 / ${pad2(photos.length)}`) })).toBeTruthy();
   });
 
   it('opens the lightbox over all marquee photos, at the clicked one', () => {
@@ -188,7 +191,7 @@ describe('Gallery', () => {
     const photos = marqueePhotos(c);
     const { container } = render(<App initialContent={c} />);
     fireEvent.click(within(gallery(container)).getByRole('button', { name: text.openPhoto(photos[4].alt) }));
-    expect(within(screen.getByRole('dialog')).getByTestId('viewer-counter').textContent).toBe('05 / 24');
+    expect(within(screen.getByRole('dialog')).getByTestId('viewer-counter').textContent).toBe(`05 / ${pad2(photos.length)}`);
   });
 });
 

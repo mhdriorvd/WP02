@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import { maxContent, minContent, templateContent } from '../fixtures/content';
-import { formatStat, marqueePhotos } from '../../src/lib/content';
+import { formatStat, marqueePhotos, seriesWithPhotos } from '../../src/lib/content';
 import { galleryPhoto, horizontalOverflow, openPage, scrollToY, waitForIntro, withContent } from './helpers';
 import { uiText } from '../../src/lib/uiText';
 
@@ -291,7 +291,8 @@ test.describe('viewer', () => {
     await button.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 1000 });
-    await expect(page.getByTestId('viewer-counter')).toHaveText('01 / 06');
+    const count = seriesWithPhotos(templateContent()).find((e) => e.series.title === 'Network')!.photos.length;
+    await expect(page.getByTestId('viewer-counter')).toHaveText(`01 / ${String(count).padStart(2, '0')}`);
     await page.waitForTimeout(900);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden({ timeout: 1000 });

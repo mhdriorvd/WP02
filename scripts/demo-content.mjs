@@ -102,7 +102,7 @@ export const demoContent = {
     label: 'Gallery',
     heading: 'Documentation from my work',
     intro: 'Click or tap a photo to see it at full size.',
-    rows: 3,
+    rows: 2,
     speed: 'slow',
   },
   services: {
