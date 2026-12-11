@@ -40,8 +40,6 @@ export const T = {
   statusDirty: 'Ada perubahan yang belum disimpan',
   logoutDirty: 'Ada perubahan yang belum disimpan. Keluar dan buang perubahan itu?',
   screenPending: 'Layar ini menyusul.',
-  tempTagline: 'Tagline',
-  tempHeroPhoto: 'Foto hero',
 
   savedNotice: 'Tersimpan. Situs sudah memakai isi terbaru.',
   notSaved: 'Belum disimpan.',
@@ -80,6 +78,15 @@ export const T = {
   focusValue: (x: number, y: number) => `Fokus ${x}% dari kiri, ${y}% dari atas`,
   cropWide: 'Layar lebar 16:9',
   cropTall: 'HP 9:16',
+
+  up: 'Naik',
+  down: 'Turun',
+  remove: 'Hapus',
+  moveUp: (label: string) => `Naikkan ${label}`,
+  moveDown: (label: string) => `Turunkan ${label}`,
+  removeItem: (label: string) => `Hapus ${label}`,
+  confirmRemove: (label: string) => `Hapus ${label}? Perubahan ini baru tersimpan setelah kamu menekan Simpan.`,
+  maxItems: (max: number) => `Maksimal ${max}`,
 
   required: 'wajib',
   counter: (n: number, max: number) => `${n}/${max}`,

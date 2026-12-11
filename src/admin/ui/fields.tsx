@@ -1,6 +1,6 @@
 // Field formulir dasar. Nilai, batas, dan tanda wajib dibaca dari draft dan registri `FIELDS`, jadi layar cukup
 // menyebut jalurnya dan labelnya.
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { pathAttr, useEditor } from '../EditorContext';
 import { FIELDS } from '../fields';
 import { getIn, pathKey, type Path } from '../paths';
@@ -95,6 +95,45 @@ export function TextField({ path, label, help, multiline, rows = 4, placeholder,
       ) : (
         <input {...common} type={type} inputMode={inputMode} onChange={(e) => set(path, e.target.value)} />
       )}
+    </FieldFrame>
+  );
+}
+
+/**
+ * Angka (misalnya nilai stat). Teks yang bukan angka tetap disimpan apa adanya di draft supaya validator menandainya
+ * saat Simpan, bukan diam-diam diubah jadi 0.
+ */
+export function NumberField({ path, label, help }: { path: Path; label: string; help?: ReactNode }) {
+  const { draft, set, errorFor } = useEditor();
+  const id = `f-${pathAttr(path)}`;
+  const raw = getIn(draft, path);
+  const error = errorFor(path);
+  const [text, setText] = useState(raw === undefined || raw === null ? '' : String(raw));
+  const parse = (t: string): number | string => {
+    const n = Number(t.trim().replace(',', '.'));
+    return t.trim() !== '' && Number.isFinite(n) ? n : t;
+  };
+  // Nilai berubah dari luar (pulihkan cadangan, urutan daftar): tampilkan nilai itu.
+  useEffect(() => {
+    if (parse(text) !== raw) setText(raw === undefined || raw === null ? '' : String(raw));
+    // `text` sengaja tidak jadi dependensi: yang diikuti hanya perubahan nilai di draft.
+  }, [raw]);
+  return (
+    <FieldFrame id={id} label={label} help={help} error={error}>
+      <input
+        id={id}
+        data-path={pathAttr(path)}
+        type="text"
+        inputMode="decimal"
+        value={text}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, help, error)}
+        onChange={(e) => {
+          setText(e.target.value);
+          set(path, parse(e.target.value));
+        }}
+        className={inputClass}
+      />
     </FieldFrame>
   );
 }
