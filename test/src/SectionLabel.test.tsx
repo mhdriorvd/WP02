@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { SectionLabel } from '../../src/components/SectionLabel';
 import { SiteProvider } from '../../src/components/SiteContext';
-import { seedContent } from '../fixtures/content';
+import { templateContent } from '../fixtures/content';
 
 const config = { imageBaseUrl: '', templateVersion: 'test', supportContact: '' };
 
 function renderLabel() {
   return render(
-    <SiteProvider content={seedContent()} config={config}>
+    <SiteProvider content={templateContent()} config={config}>
       <SectionLabel id="work" label="Karya" />
     </SiteProvider>,
   );

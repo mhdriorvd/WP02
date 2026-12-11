@@ -18,10 +18,10 @@ import {
   visibleSections,
   whatsappUrl,
 } from '../../src/lib/content';
-import { maxContent, minContent, seedContent } from '../fixtures/content';
+import { maxContent, minContent, seedContent, templateContent } from '../fixtures/content';
 
 function withContact(patch: Partial<PortfolioContent['contact']>, visible = true): PortfolioContent {
-  const c = seedContent();
+  const c = templateContent();
   c.contact = { ...c.contact, ...patch, visible };
   return c;
 }
@@ -35,20 +35,22 @@ describe('fixtures', () => {
 
 describe('series and sections', () => {
   it('skips series without photos and ignores a cover from another series', () => {
-    const c = seedContent();
+    const c = templateContent();
     c.work.series[0].coverPhotoId = 'ph-demo-p01';
     for (const p of c.photos) if (p.seriesId === 'se-street') p.seriesId = null;
     const entries = seriesWithPhotos(c);
-    expect(entries.map((e) => e.series.id)).toEqual(['se-wedding', 'se-portrait', 'se-commercial']);
+    const expected = c.work.series.map((s) => s.id).filter((id) => id !== 'se-street');
+    expect(expected).toHaveLength(3);
+    expect(entries.map((e) => e.series.id)).toEqual(expected);
     expect(entries[0].cover.id).toBe('ph-demo-w01');
   });
 
   it('shows every section for the seed and hides empty ones', () => {
-    expect(visibleSections(seedContent())).toEqual(['about', 'work', 'gallery', 'services', 'contact']);
-    const noSeries = seedContent();
+    expect(visibleSections(templateContent())).toEqual(['about', 'work', 'gallery', 'services', 'contact']);
+    const noSeries = templateContent();
     for (const p of noSeries.photos) p.seriesId = null;
     expect(visibleSections(noSeries)).not.toContain('work');
-    const noMarquee = seedContent();
+    const noMarquee = templateContent();
     for (const p of noMarquee.photos) p.inMarquee = false;
     expect(marqueePhotos(noMarquee)).toEqual([]);
     expect(visibleSections(noMarquee)).not.toContain('gallery');
@@ -56,10 +58,10 @@ describe('series and sections', () => {
   });
 
   it('numbers chapters from the hero and orders the menu like PRD §9.1', () => {
-    expect(sectionNumber(seedContent(), 'home')).toBe('01 / 06');
-    expect(sectionNumber(seedContent(), 'gallery')).toBe('04 / 06');
+    expect(sectionNumber(templateContent(), 'home')).toBe('01 / 06');
+    expect(sectionNumber(templateContent(), 'gallery')).toBe('04 / 06');
     expect(sectionNumber(minContent(), 'contact')).toBe('02 / 02');
-    expect(navItems(seedContent()).map((n) => n.id)).toEqual(['work', 'gallery', 'about', 'services', 'contact']);
+    expect(navItems(templateContent()).map((n) => n.id)).toEqual(['work', 'gallery', 'about', 'services', 'contact']);
     expect(navItems(minContent())).toEqual([{ id: 'contact', href: '#contact' }]);
   });
 });
@@ -88,7 +90,7 @@ describe('tokens and links', () => {
     const none = contactActions(withContact({ whatsappNumber: '', email: '', instagramHandle: '', instagramUrl: '' }));
     expect(none).toEqual({ whatsapp: '', email: '', instagram: '' });
     const seed = contactActions(seedContent());
-    expect(seed.whatsapp).toMatch(/^https:\/\/wa\.me\/6281200000000\?text=Halo%20Rio/);
+    expect(seed.whatsapp).toMatch(/^https:\/\/wa\.me\/6281200000000\?text=Hi%20Rio/);
     // Konten awal tidak punya Instagram (tidak ada di CV owner), jadi tidak ada tautan kosong.
     expect(seed.instagram).toBe('');
     expect(contactActions(withContact({ instagramHandle: 'contoh.demo' })).instagram).toBe('https://www.instagram.com/contoh.demo/');
@@ -102,9 +104,9 @@ describe('tokens and links', () => {
       href: 'mailto:a@b.co',
       external: false,
     });
-    expect(resolveCta('contact', seedContent())).toEqual({ href: '#contact', external: false });
-    expect(resolveCta('whatsapp', seedContent())?.external).toBe(true);
-    const workHidden = seedContent();
+    expect(resolveCta('contact', templateContent())).toEqual({ href: '#contact', external: false });
+    expect(resolveCta('whatsapp', templateContent())?.external).toBe(true);
+    const workHidden = templateContent();
     workHidden.work.visible = false;
     expect(resolveCta('work', workHidden)).toBeNull();
     for (const target of ['work', 'contact', 'whatsapp'] as const)
@@ -150,7 +152,7 @@ describe('formatting', () => {
   });
 
   it('composes the quick form message from filled fields only', () => {
-    const msg = quickFormMessage({ name: 'Dimas', eventType: 'Prewedding', date: '', location: 'Bandung' }, seedContent(), 'id');
+    const msg = quickFormMessage({ name: 'Dimas', eventType: 'Prewedding', date: '', location: 'Bandung' }, templateContent(), 'id');
     expect(msg).toContain('Halo Rio');
     expect(msg).toContain('Nama: Dimas');
     expect(msg).toContain('Lokasi: Bandung');

@@ -1,14 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
-import { maxContent, minContent, seedContent } from '../fixtures/content';
+import { maxContent, minContent, seedContent, templateContent } from '../fixtures/content';
 import { uiText } from '../../src/lib/uiText';
 import { galleryPhoto, horizontalOverflow, waitForIntro, withContent } from './helpers';
 
 const text = uiText('id');
-const fixtures = { seed: seedContent, max: maxContent, min: minContent };
+const fixtures = { seed: templateContent, max: maxContent, min: minContent };
 const widths = [360, 768, 1440];
 
-async function open(page: Page, width: number, content = seedContent()) {
+async function open(page: Page, width: number, content = templateContent()) {
   await page.setViewportSize({ width, height: width < 768 ? 780 : 900 });
   await withContent(page, content);
   await page.goto('/');
@@ -56,10 +56,10 @@ test.describe('keyboard', () => {
 
   test('a series opens, steps and closes from the keyboard', async ({ page }) => {
     await open(page, 1440);
-    const card = page.getByRole('button', { name: text.openSeries('Deep Cleaning') });
+    const card = page.getByRole('button', { name: text.openSeries('IT rollout, Nias') });
     await card.focus();
     await page.keyboard.press('Enter');
-    const dialog = page.getByRole('dialog', { name: 'Deep Cleaning' });
+    const dialog = page.getByRole('dialog', { name: 'IT rollout, Nias' });
     await expect(dialog.getByTestId('viewer-counter')).toHaveText('01 / 06');
     await page.keyboard.press('ArrowRight');
     await expect(dialog.getByTestId('viewer-counter')).toHaveText('02 / 06');
@@ -116,7 +116,8 @@ test.describe('accessibility', () => {
 });
 
 test('/admin shows the admin placeholder, not the public page', async ({ page }) => {
+  // /admin tidak memakai konten sisipan tes: teksnya mengikuti bahasa seed asli.
   await page.goto('/admin');
-  await expect(page.getByText(text.adminPlaceholder)).toBeVisible();
+  await expect(page.getByText(uiText(seedContent().meta.lang).adminPlaceholder)).toBeVisible();
   await expect(page.locator('#home')).toHaveCount(0);
 });

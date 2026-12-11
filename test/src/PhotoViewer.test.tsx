@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { PhotoViewer, type ViewerItem } from '../../src/components/PhotoViewer';
 import { uiText } from '../../src/lib/uiText';
-import { seedContent } from '../fixtures/content';
+import { templateContent } from '../fixtures/content';
 
 const text = uiText('id');
-const photos = seedContent().photos.slice(0, 3);
+const photos = templateContent().photos.slice(0, 3);
 const items: ViewerItem[] = photos.map((photo, i) => ({ photo, caption: `Foto ${i + 1}`, group: 'Wedding' }));
 
 function counter() {

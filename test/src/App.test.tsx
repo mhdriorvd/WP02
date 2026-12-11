@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { App, resetContentRequestForTests } from '../../src/App';
 import { formatStat, marqueePhotos, seriesWithPhotos } from '../../src/lib/content';
 import { uiText } from '../../src/lib/uiText';
-import { minContent, seedContent } from '../fixtures/content';
+import { minContent, templateContent } from '../fixtures/content';
 
 const text = uiText('id');
 
@@ -19,13 +19,13 @@ afterEach(() => {
 
 describe('App shell', () => {
   it('renders the page immediately from inline content', () => {
-    render(<App initialContent={seedContent()} />);
+    render(<App initialContent={templateContent()} />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Rio');
     expect(screen.queryByText(text.loading)).toBeNull();
   });
 
   it('shows loading, then the page, when content comes from the network', async () => {
-    const seed = JSON.stringify(seedContent());
+    const seed = JSON.stringify(templateContent());
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(seed, { status: 200 })));
     render(<App />);
     expect(screen.getByRole('status').textContent).toBe(text.loading);
@@ -40,13 +40,13 @@ describe('App shell', () => {
 
   it('renders the admin placeholder on /admin instead of the public page', () => {
     window.history.pushState({}, '', '/admin');
-    const { container } = render(<App initialContent={seedContent()} />);
+    const { container } = render(<App initialContent={templateContent()} />);
     expect(within(container).getByText(text.adminPlaceholder)).toBeTruthy();
     expect(container.querySelector('#home')).toBeNull();
   });
 
   it('applies the accent from content', () => {
-    const c = seedContent();
+    const c = templateContent();
     c.theme.accent = 'steel';
     render(<App initialContent={c} />);
     expect(document.body.style.getPropertyValue('--accent')).toBe('#7FA7C9');
@@ -57,7 +57,7 @@ describe('About', () => {
   const about = (container: HTMLElement) => container.querySelector('#about') as HTMLElement;
 
   it('shows every stat with its formatted value', () => {
-    const c = seedContent();
+    const c = templateContent();
     const { container } = render(<App initialContent={c} />);
     const items = within(about(container)).getAllByRole('listitem');
     expect(items).toHaveLength(c.about.stats.length);
@@ -65,14 +65,14 @@ describe('About', () => {
   });
 
   it('renders no stat list when there are no stats', () => {
-    const c = seedContent();
+    const c = templateContent();
     c.about.stats = [];
     const { container } = render(<App initialContent={c} />);
     expect(within(about(container)).queryByRole('list')).toBeNull();
   });
 
   it('is left out entirely when hidden', () => {
-    const c = seedContent();
+    const c = templateContent();
     c.about.visible = false;
     const { container } = render(<App initialContent={c} />);
     expect(about(container)).toBeNull();
@@ -83,7 +83,7 @@ describe('Work', () => {
   const work = (container: HTMLElement) => container.querySelector('#work') as HTMLElement;
 
   it('renders one button per series that has photos', () => {
-    const c = seedContent();
+    const c = templateContent();
     const { container } = render(<App initialContent={c} />);
     const names = within(work(container))
       .getAllByRole('button')
@@ -93,10 +93,10 @@ describe('Work', () => {
   });
 
   it('opens the series viewer at its first photo, and returns focus to the card', () => {
-    const { container } = render(<App initialContent={seedContent()} />);
-    const card = within(work(container)).getByRole('button', { name: text.openSeries('Deep Cleaning') });
+    const { container } = render(<App initialContent={templateContent()} />);
+    const card = within(work(container)).getByRole('button', { name: text.openSeries('IT rollout, Nias') });
     fireEvent.click(card);
-    const dialog = screen.getByRole('dialog', { name: 'Deep Cleaning' });
+    const dialog = screen.getByRole('dialog', { name: 'IT rollout, Nias' });
     expect(within(dialog).getByTestId('viewer-counter').textContent).toBe('01 / 06');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -104,7 +104,7 @@ describe('Work', () => {
   });
 
   it('links on to the gallery only when the gallery is shown', () => {
-    const c = seedContent();
+    const c = templateContent();
     const { container } = render(<App initialContent={c} />);
     // Dua tautan: di ujung trek yang di-pin dan di bawah trek; CSS menampilkan salah satunya (lihat e2e motion).
     const links = within(work(container)).getAllByRole('link', { name: text.toGallery });
@@ -129,7 +129,7 @@ describe('Gallery', () => {
 
   it('splits the marquee photos into the configured rows on desktop', () => {
     vi.stubGlobal('matchMedia', fakeMatchMedia(false));
-    const c = seedContent();
+    const c = templateContent();
     const { container } = render(<App initialContent={c} />);
     expect(gallery(container).querySelectorAll('[data-gallery-row]')).toHaveLength(3);
     expect(within(gallery(container)).getAllByRole('button')).toHaveLength(marqueePhotos(c).length);
@@ -137,13 +137,13 @@ describe('Gallery', () => {
 
   it('uses at most two rows on a phone', () => {
     vi.stubGlobal('matchMedia', fakeMatchMedia(true));
-    const { container } = render(<App initialContent={seedContent()} />);
+    const { container } = render(<App initialContent={templateContent()} />);
     expect(gallery(container).querySelectorAll('[data-gallery-row]')).toHaveLength(2);
   });
 
   it('names photos without alt text by caption, then by position', () => {
     vi.stubGlobal('matchMedia', fakeMatchMedia(false));
-    const c = seedContent();
+    const c = templateContent();
     const photos = marqueePhotos(c);
     for (const p of c.photos) p.alt = '';
     const withCaption = c.photos.find((p) => p.id === photos[0].id)!;
@@ -156,7 +156,7 @@ describe('Gallery', () => {
 
   it('opens the lightbox over all marquee photos, at the clicked one', () => {
     vi.stubGlobal('matchMedia', fakeMatchMedia(false));
-    const c = seedContent();
+    const c = templateContent();
     const photos = marqueePhotos(c);
     const { container } = render(<App initialContent={c} />);
     fireEvent.click(within(gallery(container)).getByRole('button', { name: text.openPhoto(photos[4].alt) }));
@@ -168,14 +168,14 @@ describe('Services', () => {
   const services = (container: HTMLElement) => container.querySelector('#services') as HTMLElement;
 
   it('lists every package without a highlight label by default', () => {
-    const c = seedContent();
+    const c = templateContent();
     const { container } = render(<App initialContent={c} />);
     expect(services(container).querySelectorAll('[data-package]')).toHaveLength(c.services.packages.length);
     expect(services(container).querySelector('[data-highlight]')).toBeNull();
   });
 
   it('shows the highlight label only on a highlighted package', () => {
-    const c = seedContent();
+    const c = templateContent();
     c.services.packages[1] = { ...c.services.packages[1], highlighted: true, highlightLabel: 'Paling dipilih' };
     const { container } = render(<App initialContent={c} />);
     const labels = services(container).querySelectorAll('[data-highlight]');
@@ -184,7 +184,7 @@ describe('Services', () => {
   });
 
   it('labels a package CTA by the channel it really opens', () => {
-    const c = seedContent();
+    const c = templateContent();
     c.services.packages[0].ctaLabel = '';
     c.contact.whatsappNumber = '';
     c.contact.email = 'halo@contoh.com';
@@ -194,7 +194,7 @@ describe('Services', () => {
   });
 
   it('sends the package name along in the WhatsApp message', () => {
-    const c = seedContent();
+    const c = templateContent();
     const first = c.services.packages[0];
     const { container } = render(<App initialContent={c} />);
     const cta = within(services(container)).getByRole('link', { name: first.ctaLabel });
@@ -206,7 +206,7 @@ describe('Contact', () => {
   const contact = (container: HTMLElement) => container.querySelector('#contact') as HTMLElement;
 
   it('offers WhatsApp and Instagram, without an empty mail link', () => {
-    const c = seedContent();
+    const c = templateContent();
     c.contact.instagramHandle = 'contoh.demo';
     const { container } = render(<App initialContent={c} />);
     const wa = within(contact(container)).getByRole('link', { name: new RegExp(text.whatsappButton) });
@@ -230,7 +230,7 @@ describe('Contact', () => {
   });
 
   it('renders the quick form only when it is switched on', () => {
-    const c = seedContent();
+    const c = templateContent();
     const { container } = render(<App initialContent={c} />);
     expect(contact(container).querySelector('form')).toBeNull();
     cleanup();

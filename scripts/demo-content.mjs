@@ -1,6 +1,7 @@
 // Sumber seed: objek konten tanpa `photos` (daftar foto dibuat make-demo.mjs dari file yang dirender).
 // Semua teks disalin apa adanya dari docs/superpowers/specs/2026-12-09-wp02-demo-copy.md (disetujui owner).
-// Jangan ubah teks di sini tanpa memperbarui dokumen itu. Persona: M. Rio Rivalda (data dari CV owner, 2026-12-10).
+// Jangan ubah teks di sini tanpa memperbarui dokumen itu. Persona: M. Rio Rivalda, portofolio untuk HRD dalam
+// bahasa Inggris (data dari CV owner, 2026-12-11). Tidak ada fakta di luar CV.
 // Nomor WhatsApp dan email asli sengaja tidak di-commit (repo publik): nomor di bawah adalah placeholder.
 // Id seri dan foto (se-wedding, ph-demo-w01, …) adalah sisa persona lama dan tidak tampil; dipertahankan agar
 // nama file placeholder dan id di R2 tidak berubah.
@@ -11,15 +12,15 @@ const SCHEMA_VERSION = 1;
 export const demoContent = {
   schemaVersion: SCHEMA_VERSION,
   meta: {
-    lang: 'id',
+    lang: 'en',
     fullName: 'M. Rio Rivalda',
     location: 'Medan, Indonesia',
-    siteTitle: 'M. Rio Rivalda, service laptop dan pembuatan website di Medan',
+    siteTitle: 'M. Rio Rivalda, IT Support and web programmer in Medan',
     siteDescription:
-      'Service dan deep cleaning laptop, serta pembuatan website. Dikerjakan langsung oleh lulusan Informatika yang pernah menjadi IT Support di BRI.',
+      'Informatics graduate with over six years in Indonesian banks, including IT Support at BRI and an IT rollout across 12 BRI offices in Nias.',
     ogPhotoId: '',
     siteUrl: '',
-    footerText: '© {year} M. Rio Rivalda. Foto di situs ini masih contoh.',
+    footerText: '© {year} M. Rio Rivalda. Photos on this site are placeholders.',
     showFooterAdminLink: false,
     cv: { visible: false, url: '' },
   },
@@ -32,136 +33,134 @@ export const demoContent = {
     nameLine1: 'M. Rio',
     nameLine2: 'Rivalda',
     tagline:
-      'Service dan deep cleaning untuk laptop yang lambat, panas, atau berisik. Website untuk usaha yang butuh halaman sendiri.',
-    primaryCta: { label: 'Lihat pekerjaan', target: 'work' },
-    secondaryCta: { label: 'Tanya lewat WhatsApp', target: 'whatsapp', visible: true },
+      'Informatics graduate, cum laude, with over six years in Indonesian banks, including 15 months as IT Support at BRI.',
+    primaryCta: { label: 'See my work', target: 'work' },
+    secondaryCta: { label: 'Contact me', target: 'contact', visible: true },
     cornerLabel: '',
   },
   about: {
     visible: true,
-    label: 'Tentang',
-    heading: 'Sebelum membuka jasa ini, saya IT Support di BRI',
+    label: 'About',
+    heading: 'Over six years in banking, with my focus on IT',
     paragraphs: [
-      'Saya lulus S1 Informatika dari Universitas Potensi Utama, Medan, dengan predikat cum laude. Lebih dari enam tahun saya bekerja di bank. Di BRI Gunungsitoli saya menjadi IT Support: memasang dan memperbaiki PC, printer, jaringan, ATM, CRM, dan mesin EDC.',
-      'Di Kepulauan Nias saya ikut memasang infrastruktur IT untuk 12 kantor BRI, dari PC dan CCTV sampai access point dan Starlink. Untuk website, saya menulis HTML, CSS, JavaScript, dan PHP. Laptop dan website pelanggan saya kerjakan sendiri.',
+      "I hold a bachelor's degree in Informatics from Universitas Potensi Utama in Medan (2023, GPA 3.70 out of 4.00, cum laude) and a Networking Security certification. Before university I studied computer and network engineering at SMK Tritech Informatika, where I won second place in the 2019 vocational competency test for MikroTik installation.",
+      "I started in March 2020 as Back Office Support at Bank BTPN in Medan, verifying pensioner data and processing pension payments. After a period as a teller at Bank SMBC Indonesia, I worked as IT Support at BRI's Gunungsitoli branch from December 2024 to March 2026. There I installed and repaired hardware, software, ATMs, CRMs, and EDC machines and supported branch staff. My latest role was Micro Business Marketing at BRI's Stabat branch, from April to July 2026.",
+      'My technical skills cover LAN, SD-WAN, and V-SAT networks, troubleshooting PCs, CCTV, ATMs, CRMs, EDC machines, and banking apps, web programming in HTML, CSS, JavaScript, and PHP, and data work in Microsoft Office. Outside work I handled public relations for Centra Mitra Remaja and led the Red Cross youth unit (PMR) at my vocational school.',
     ],
     portraitPhotoId: 'ph-demo-about01',
-    // Angka dari CV owner: proyek infrastruktur IT 12 kantor BRI Kepulauan Nias (224 CCTV), 6+ tahun di perbankan.
+    // Angka dari CV owner: proyek infrastruktur IT 12 kantor BRI Kepulauan Nias (60 PC, 224 CCTV), 6+ tahun di perbankan.
     stats: [
-      { id: 'st1', value: 12, suffix: '', label: 'Kantor BRI di Nias' },
-      { id: 'st2', value: 224, suffix: '', label: 'CCTV terpasang di Nias' },
-      { id: 'st3', value: 6, suffix: '+', label: 'Tahun di perbankan' },
+      { id: 'st1', value: 6, suffix: '+', label: 'Years in banking' },
+      { id: 'st2', value: 12, suffix: '', label: 'BRI offices in Nias' },
+      { id: 'st3', value: 60, suffix: '', label: 'PCs installed in Nias' },
+      { id: 'st4', value: 224, suffix: '', label: 'CCTV cameras in Nias' },
     ],
   },
   work: {
     visible: true,
-    label: 'Pekerjaan',
-    heading: 'Contoh pekerjaan',
-    intro: 'Setiap kartu berisi foto dari satu jenis pekerjaan. Klik kartu untuk melihat semua fotonya dalam ukuran penuh.',
+    label: 'Work',
+    heading: 'Projects and skills',
+    intro: 'Each card holds photos from one area of my work. Open a card to see its photos at full size.',
     // coverPhotoId '' = foto pertama seri.
     series: [
       {
         id: 'se-wedding',
-        slug: 'deep-cleaning',
-        title: 'Deep Cleaning',
+        slug: 'it-rollout-nias',
+        title: 'IT rollout, Nias',
         description:
-          'Laptop dibongkar, debu di kipas dan heatsink dibersihkan, pasta termal diganti, lalu dirakit dan dites lagi.',
+          'IT infrastructure for 12 BRI offices in the Nias Islands: 60 PCs, 30 printers, 224 CCTV cameras, 26 access points, 12 Starlink units, and 6 ATMs.',
+        meta: 'BRI, 12 offices',
+        coverPhotoId: '',
+      },
+      // Kartu kedua di trek desktop sempit: judul satu kata pendek dan meta kosong agar tetap satu baris.
+      {
+        id: 'se-commercial',
+        slug: 'web',
+        title: 'Web',
+        description: 'Web programming in HTML, CSS, JavaScript, and PHP.',
         meta: '',
         coverPhotoId: '',
       },
       {
         id: 'se-portrait',
-        slug: 'service-laptop',
-        title: 'Service Laptop',
-        description: 'Laptop yang lambat, sering hang, atau bermasalah di software: instal ulang, driver, dan upgrade SSD atau RAM.',
-        meta: '',
+        slug: 'atm-crm-edc',
+        title: 'ATM, CRM & EDC',
+        description:
+          'Installing and troubleshooting ATMs, CRMs, and EDC machines, and analysing ATM and CRM expansion with the partners involved.',
+        meta: 'BRI Gunungsitoli',
         coverPhotoId: '',
       },
       {
         id: 'se-street',
-        slug: 'website',
-        title: 'Website',
-        description: 'Situs profil usaha, katalog produk, dan landing page, ditulis dengan HTML, CSS, JavaScript, dan PHP.',
-        meta: '',
-        coverPhotoId: '',
-      },
-      {
-        id: 'se-commercial',
-        slug: 'jaringan-cctv',
-        title: 'Jaringan & CCTV',
-        description: 'Instalasi LAN, access point, dan CCTV, termasuk proyek infrastruktur IT untuk 12 kantor BRI di Kepulauan Nias.',
-        meta: '',
+        slug: 'networking',
+        title: 'Networking',
+        description:
+          'Installing and troubleshooting LAN, SD-WAN, and V-SAT connections. Second place in the 2019 vocational test for MikroTik installation.',
+        meta: 'LAN, SD-WAN, V-SAT',
         coverPhotoId: '',
       },
     ],
   },
   gallery: {
     visible: true,
-    label: 'Galeri',
-    heading: 'Dokumentasi pekerjaan',
-    intro: 'Klik atau ketuk foto untuk melihat ukuran penuh.',
+    label: 'Gallery',
+    heading: 'Photos from my work',
+    intro: 'Click or tap a photo to see it at full size.',
     rows: 3,
     speed: 'slow',
   },
   services: {
-    visible: true,
-    label: 'Layanan',
-    heading: 'Yang bisa saya kerjakan',
-    intro:
-      'Biaya tergantung kondisi laptop atau kebutuhan website. Kirim pesan lewat WhatsApp, saya balas dengan perkiraan biaya sebelum mulai mengerjakan.',
-    // Tanpa harga (keputusan owner 2026-12-10): setiap paket mengarah ke WhatsApp. Tanpa paket yang disorot.
+    // Disembunyikan (keputusan 2026-12-11): situs ini portofolio untuk HRD, bukan jasa. Setiap paket selalu memuat
+    // tautan WhatsApp "interested in the … package", yang tidak cocok untuk daftar keahlian.
+    visible: false,
+    label: 'Skills',
+    heading: 'Technical skills',
+    intro: '',
     packages: [
       {
         id: 'pk1',
-        name: 'Deep cleaning laptop',
-        price: 'Tanya via WA',
+        name: 'IT support',
+        price: '',
         description: '',
-        features: [
-          'Bongkar, bersihkan kipas dan heatsink',
-          'Ganti pasta termal',
-          'Bersihkan keyboard dan bodi',
-          'Cek suhu setelah dirakit',
-        ],
+        features: ['Hardware and software', 'CCTV', 'ATM and CRM', 'EDC', 'Banking apps'],
         highlighted: false,
         highlightLabel: '',
-        ctaLabel: 'Tanya deep cleaning',
+        ctaLabel: '',
       },
       {
         id: 'pk2',
-        name: 'Service laptop',
-        price: 'Tanya via WA',
+        name: 'Networking',
+        price: '',
         description: '',
-        features: ['Cek kerusakan hardware dan software', 'Instal ulang Windows dan driver', 'Upgrade SSD dan RAM'],
+        features: ['LAN', 'SD-WAN', 'V-SAT'],
         highlighted: false,
         highlightLabel: '',
-        ctaLabel: 'Tanya service laptop',
+        ctaLabel: '',
       },
       {
         id: 'pk3',
-        name: 'Pembuatan website',
-        price: 'Tanya via WA',
+        name: 'Web programming',
+        price: '',
         description: '',
-        features: ['Profil usaha, katalog, atau landing page', 'Rapi dibuka di HP dan laptop', 'HTML, CSS, JavaScript, PHP'],
+        features: ['HTML', 'CSS', 'JavaScript', 'PHP'],
         highlighted: false,
         highlightLabel: '',
-        ctaLabel: 'Tanya pembuatan website',
+        ctaLabel: '',
       },
     ],
     note: '',
   },
   contact: {
     visible: true,
-    label: 'Kontak',
-    heading: 'Ceritakan keluhan laptop atau kebutuhan website',
-    intro:
-      'Kirim merek dan tipe laptop beserta keluhannya, atau jenis website yang dibutuhkan, lewat WhatsApp. Saya balas dengan perkiraan biaya dan waktu pengerjaan.',
-    availability: 'Menerima pekerjaan baru',
+    label: 'Contact',
+    heading: 'Open to IT Support and web programming roles',
+    intro: 'I am based in Medan. For interviews or questions about my experience, message me on WhatsApp.',
+    availability: 'Open to new roles',
     // Placeholder (repo publik): email dan nomor WhatsApp asli diisi owner saat deploy atau lewat CMS.
     email: '',
     whatsappNumber: '6281200000000',
     // {name} = nama depan dari fullName tanpa inisial ("M. Rio Rivalda" → "Rio").
-    whatsappMessage:
-      'Halo {name}, saya mau tanya. Layanan: … Merek dan tipe laptop, atau jenis website: … Keluhan atau kebutuhan: …',
+    whatsappMessage: 'Hi {name}, my name is … from … I would like to talk with you about the … role.',
     instagramHandle: '',
     instagramUrl: '',
     tiktokUrl: '',

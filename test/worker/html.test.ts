@@ -13,7 +13,7 @@ const inline = (t: string, id: string) => JSON.parse(t.match(new RegExp(`<script
 describe('html rewrite', () => {
   it('injects lang, accent, title, og image (absolute md)', async () => {
     const { r, t } = await html();
-    expect(t).toContain('<html lang="id" data-accent="tungsten">');
+    expect(t).toContain('<html lang="en" data-accent="tungsten">');
     // HTMLRewriter mempertahankan ` />` dari tag aslinya; hanya penutup tag yang disesuaikan (Task 9 Step 4).
     expect(t).toMatch(/<meta property="og:image" content="https:\/\/site\.test\/images\/demo\/ph-demo-hero01-md\.webp" \/>/);
     expect(r.headers.get('Cache-Control')).toBe('no-cache');

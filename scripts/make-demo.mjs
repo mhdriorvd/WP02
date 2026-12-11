@@ -104,7 +104,7 @@ function photoSpecs() {
       hue: '#2A2723',
       label: 'DEMO · HERO',
       frame: '01',
-      alt: 'Foto contoh untuk hero',
+      alt: 'Placeholder photo for the hero',
     },
     {
       id: 'ph-demo-about01',
@@ -113,7 +113,7 @@ function photoSpecs() {
       hue: '#2F2A25',
       label: 'DEMO · ABOUT',
       frame: '01',
-      alt: 'Foto contoh untuk potret',
+      alt: 'Placeholder portrait photo',
     },
   ];
   for (let n = 1; n <= FRAMES_PER_SERIES; n++) {
@@ -127,7 +127,7 @@ function photoSpecs() {
         hue: s.hue,
         label: `DEMO · ${title.toUpperCase()}`,
         frame,
-        alt: `Foto contoh seri ${title}, frame ${frame}`,
+        alt: `Placeholder photo, ${title}, frame ${frame}`,
       });
     }
   }

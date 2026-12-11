@@ -7,6 +7,20 @@ export function seedContent(): PortfolioContent {
   return JSON.parse(readFileSync('public/content.json', 'utf8')) as PortfolioContent;
 }
 
+/**
+ * Konten untuk menguji perilaku template: seed dengan UI bahasa Indonesia (bahasa bawaan template) dan semua bagian
+ * tampil. Seed sendiri memakai persona owner (UI bahasa Inggris, Layanan disembunyikan), jadi bukan dasar yang
+ * lengkap untuk tes template. Tes yang memeriksa seed itu sendiri memakai `seedContent()`.
+ */
+export function templateContent(): PortfolioContent {
+  const c = seedContent();
+  c.meta.lang = 'id';
+  c.services.visible = true;
+  // Label CTA per paket agar tes bisa menemukan tautan paket tertentu (seed mengosongkannya).
+  for (const pkg of c.services.packages) pkg.ctaLabel = `Tanya ${pkg.name.toLowerCase()}`;
+  return c;
+}
+
 /** Teks tepat `max` karakter, diawali satu token tanpa spasi (maks 30 karakter) untuk menguji patah kata. */
 export function longText(max: number, word = 'kata'): string {
   const head = 'W'.repeat(Math.min(30, max));
@@ -17,7 +31,7 @@ export function longText(max: number, word = 'kata'): string {
 
 /** Setiap field teks di batas validator, 8 seri, 4 stat, 4 paket × 8 fitur, semua saluran kontak terisi. */
 export function maxContent(): PortfolioContent {
-  const c = seedContent();
+  const c = templateContent();
   c.meta.fullName = longText(60);
   c.meta.location = longText(60);
   c.meta.footerText = `© {year} ${longText(100)}`;
@@ -98,7 +112,7 @@ export function maxContent(): PortfolioContent {
 
 /** Hanya hero dan kontak (dengan email saja); bagian lain disembunyikan. */
 export function minContent(): PortfolioContent {
-  const c = seedContent();
+  const c = templateContent();
   c.about.visible = false;
   c.work.visible = false;
   c.gallery.visible = false;

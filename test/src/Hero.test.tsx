@@ -5,7 +5,7 @@ import type { PortfolioContent } from '../../shared';
 import { SiteProvider } from '../../src/components/SiteContext';
 import { Hero } from '../../src/sections/Hero';
 import { uiText } from '../../src/lib/uiText';
-import { minContent, seedContent } from '../fixtures/content';
+import { minContent, templateContent } from '../fixtures/content';
 
 const text = uiText('id');
 const config = { imageBaseUrl: '', templateVersion: 'test', supportContact: '' };
@@ -23,7 +23,7 @@ afterEach(cleanup);
 
 describe('Hero', () => {
   it('renders both name lines in one h1, and the photo with high priority', () => {
-    const hero = renderHero(seedContent());
+    const hero = renderHero(templateContent());
     const h1 = hero.getByRole('heading', { level: 1 });
     expect(h1.textContent?.replace(/\s+/g, ' ').trim()).toBe('M. Rio Rivalda');
     const img = hero.getByRole('img');
@@ -32,20 +32,27 @@ describe('Hero', () => {
   });
 
   it('links the CTAs to their live targets', () => {
-    const hero = renderHero(seedContent());
-    expect(hero.getByRole('link', { name: 'Lihat pekerjaan' }).getAttribute('href')).toBe('#work');
-    expect(hero.getByRole('link', { name: 'Tanya lewat WhatsApp' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
+    const hero = renderHero(templateContent());
+    expect(hero.getByRole('link', { name: 'See my work' }).getAttribute('href')).toBe('#work');
+    expect(hero.getByRole('link', { name: 'Contact me' }).getAttribute('href')).toBe('#contact');
+  });
+
+  it('sends a WhatsApp CTA straight to wa.me', () => {
+    const c = templateContent();
+    c.hero.secondaryCta = { label: 'Chat', target: 'whatsapp', visible: true };
+    const hero = renderHero(c);
+    expect(hero.getByRole('link', { name: 'Chat' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
   });
 
   it('drops a CTA whose target section is hidden', () => {
-    const c = seedContent();
+    const c = templateContent();
     c.work.visible = false;
     const hero = renderHero(c);
-    expect(hero.queryByRole('link', { name: 'Lihat pekerjaan' })).toBeNull();
+    expect(hero.queryByRole('link', { name: 'See my work' })).toBeNull();
   });
 
   it('shows the CV link only for a safe URL', () => {
-    const c = seedContent();
+    const c = templateContent();
     c.meta.cv = { visible: true, url: 'javascript:alert(1)' };
     expect(renderHero(c).queryByRole('link', { name: text.downloadCv })).toBeNull();
     cleanup();

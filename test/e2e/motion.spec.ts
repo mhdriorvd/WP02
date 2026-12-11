@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
-import { maxContent, minContent, seedContent } from '../fixtures/content';
+import { maxContent, minContent, templateContent } from '../fixtures/content';
 import { formatStat, marqueePhotos } from '../../src/lib/content';
 import { galleryPhoto, horizontalOverflow, openPage, scrollToY, waitForIntro, withContent } from './helpers';
 import { uiText } from '../../src/lib/uiText';
@@ -33,7 +33,7 @@ test.describe('hero and navbar', () => {
   });
 
   test('the curtain still works when the about section is hidden', async ({ page }) => {
-    const content = seedContent();
+    const content = templateContent();
     content.about.visible = false;
     await openPage(page, 1440, content);
     await scrollToY(page, 450);
@@ -92,7 +92,7 @@ test.describe('about', () => {
     await openPage(page, 1440);
     await page.locator('#about ul').evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await page.waitForTimeout(2000);
-    const expected = seedContent().about.stats.map((stat) => formatStat(stat, 'id'));
+    const expected = templateContent().about.stats.map((stat) => formatStat(stat, 'id'));
     await expect(page.locator('#about [data-stat-value]')).toHaveText(expected);
   });
 
@@ -268,7 +268,7 @@ test.describe('viewer', () => {
     const { start } = await workPinRange(page);
     await scrollToY(page, start);
     await page.waitForTimeout(800);
-    const button = page.locator('#work').getByRole('button', { name: text.openSeries('Deep Cleaning') });
+    const button = page.locator('#work').getByRole('button', { name: text.openSeries('IT rollout, Nias') });
     await button.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 1000 });
@@ -391,7 +391,7 @@ test.describe('gallery marquee', () => {
 
   test('tabbing through the gallery reaches each photo once, never a copy', async ({ page }) => {
     await openPage(page, 1440);
-    const photoCount = marqueePhotos(seedContent()).length;
+    const photoCount = marqueePhotos(templateContent()).length;
     await page.locator('#gallery').getByRole('button', { name: text.pauseGallery }).focus();
     const seen = new Set<string>();
     for (let i = 0; i < photoCount; i++) {
@@ -421,7 +421,7 @@ test.describe('gallery marquee', () => {
   test('five marquee photos make a single row without console errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('console', (m) => m.type() === 'error' && !/WebSocket|ws:\/\//.test(m.text()) && errors.push(m.text()));
-    const content = seedContent();
+    const content = templateContent();
     let kept = 0;
     for (const photo of content.photos) photo.inMarquee = photo.inMarquee && kept++ < 5;
     await openPage(page, 1440, content);
@@ -518,7 +518,7 @@ test.describe('reduced motion', () => {
       );
       expect(bad).toEqual([]);
       expect(await page.locator('main h2, #main img, [data-stat-value]').count()).toBeGreaterThan(20);
-      const expected = seedContent().about.stats.map((stat) => formatStat(stat, 'id'));
+      const expected = templateContent().about.stats.map((stat) => formatStat(stat, 'id'));
       await expect(page.locator('#about [data-stat-value]')).toHaveText(expected);
     });
   }
@@ -550,7 +550,7 @@ test.describe('work keyboard', () => {
   test('the link at the end of the pinned track is on screen when it takes focus at 1280×720', async ({ page }) => {
     // Dimuat langsung di 1280×720 (openPage memakai tinggi 900).
     await page.setViewportSize({ width: 1280, height: 720 });
-    await withContent(page, seedContent());
+    await withContent(page, templateContent());
     await page.goto('/');
     await waitForIntro(page);
     // Jalur keyboard nyata: dari hero, Tab melewati setiap kartu, lalu satu Tab lagi ke tautan di ujung trek.

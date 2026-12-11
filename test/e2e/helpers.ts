@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { PortfolioContent } from '../../shared';
-import { seedContent } from '../fixtures/content';
+import { templateContent } from '../fixtures/content';
 
 /**
  * Ganti konten inline halaman `/` dengan `content`: HTML asli diambil dari Worker dev, lalu isi
@@ -37,7 +37,7 @@ export async function waitForIntro(page: Page): Promise<void> {
 }
 
 /** Buka `/` di lebar tertentu dengan konten tertentu, lalu tunggu intro selesai. */
-export async function openPage(page: Page, width: number, content: PortfolioContent = seedContent()): Promise<void> {
+export async function openPage(page: Page, width: number, content: PortfolioContent = templateContent()): Promise<void> {
   await page.setViewportSize({ width, height: width < 768 ? 780 : 900 });
   await withContent(page, content);
   await page.goto('/');

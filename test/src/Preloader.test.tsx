@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
-import { seedContent } from '../fixtures/content';
+import { templateContent } from '../fixtures/content';
 
 /** matchMedia palsu untuk desktop penuh: semua kondisi cocok kecuali reduced motion. */
 function fullMotionMatchMedia(query: string) {
@@ -22,7 +22,7 @@ async function renderPreloader() {
   const { Preloader } = await import('../../src/components/Preloader');
   const { SiteProvider } = await import('../../src/components/SiteContext');
   return render(
-    <SiteProvider content={seedContent()} config={{ imageBaseUrl: '', templateVersion: 'test', supportContact: '' }}>
+    <SiteProvider content={templateContent()} config={{ imageBaseUrl: '', templateVersion: 'test', supportContact: '' }}>
       <Preloader />
     </SiteProvider>,
   );
@@ -60,7 +60,7 @@ describe('Preloader', () => {
     window.history.pushState(null, '', '/admin');
     try {
       const { App } = await import('../../src/App');
-      const { container } = render(<App initialContent={seedContent()} />);
+      const { container } = render(<App initialContent={templateContent()} />);
       expect(container.querySelector('div.fixed')).toBeNull();
     } finally {
       window.history.pushState(null, '', '/');

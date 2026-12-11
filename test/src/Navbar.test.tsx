@@ -6,7 +6,7 @@ import { SiteProvider } from '../../src/components/SiteContext';
 import { Navbar } from '../../src/components/Navbar';
 import { Footer } from '../../src/components/Footer';
 import { uiText } from '../../src/lib/uiText';
-import { minContent, seedContent } from '../fixtures/content';
+import { minContent, templateContent } from '../fixtures/content';
 
 const text = uiText('id');
 const config = { imageBaseUrl: '', templateVersion: 'test', supportContact: '' };
@@ -29,7 +29,7 @@ function scrollTo(y: number) {
 
 describe('Navbar', () => {
   it('hides while scrolling down past the hero and comes back on the way up or on focus', () => {
-    const { container } = renderChrome(seedContent());
+    const { container } = renderChrome(templateContent());
     const header = container.querySelector('header')!;
     scrollTo(0);
     expect(header.getAttribute('data-hidden')).toBe('false');
@@ -48,7 +48,7 @@ describe('Navbar', () => {
   });
 
   it('lists only visible sections, in menu order', () => {
-    renderChrome(seedContent());
+    renderChrome(templateContent());
     const nav = screen.getByRole('navigation', { name: text.mainNav });
     const links = within(nav).getAllByRole('link');
     expect(links.map((a) => a.textContent)).toEqual(['Karya', 'Galeri', 'Tentang', 'Layanan', 'Kontak']);
@@ -62,7 +62,7 @@ describe('Navbar', () => {
   });
 
   it('points the contact button at WhatsApp, and hides it when there is nowhere to go', () => {
-    renderChrome(seedContent());
+    renderChrome(templateContent());
     const button = screen.getByRole('link', { name: text.contactButton });
     expect(button.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/6281200000000/);
     cleanup();
@@ -76,7 +76,7 @@ describe('Navbar', () => {
   });
 
   it('opens the mobile menu as a modal dialog and closes it with Escape', () => {
-    renderChrome(seedContent());
+    renderChrome(templateContent());
     const toggle = screen.getByRole('button', { name: text.menu });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -94,7 +94,7 @@ describe('Navbar', () => {
   });
 
   it('closes the mobile menu when a link is chosen', () => {
-    renderChrome(seedContent());
+    renderChrome(templateContent());
     fireEvent.click(screen.getByRole('button', { name: text.menu }));
     const link = within(screen.getByRole('dialog')).getByRole('link', { name: /Galeri/ });
     fireEvent.click(link);
@@ -111,7 +111,7 @@ describe('Navbar, choosing the section already in the address bar', () => {
     const scroll = vi.fn();
     target.scrollIntoView = scroll;
     document.body.appendChild(target);
-    renderChrome(seedContent());
+    renderChrome(templateContent());
     fireEvent.click(screen.getByRole('button', { name: text.menu }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('link', { name: /Layanan/ }));
     expect(scroll).toHaveBeenCalledTimes(1);
@@ -122,7 +122,7 @@ describe('Navbar, choosing the section already in the address bar', () => {
 
 describe('Footer', () => {
   it('fills the year token and links back to the top', () => {
-    renderChrome(seedContent());
+    renderChrome(templateContent());
     const footer = screen.getByRole('contentinfo');
     expect(footer.textContent).toContain(String(new Date().getFullYear()));
     expect(footer.textContent).not.toContain('{year}');
@@ -130,7 +130,7 @@ describe('Footer', () => {
   });
 
   it('shows the admin link only when enabled', () => {
-    const c = seedContent();
+    const c = templateContent();
     c.meta.showFooterAdminLink = false;
     renderChrome(c);
     expect(screen.queryByRole('link', { name: text.admin })).toBeNull();
