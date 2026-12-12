@@ -256,7 +256,10 @@ describe('Contact', () => {
 
   // Permintaan owner 2026-12-11: kanal Kontak seragam dan kecil; CV diganti Website (teks dulu, link menyusul).
   it('lists every channel the same way, with Website as plain text until its link is filled', () => {
-    const { container } = render(<App initialContent={templateContent()} />);
+    // Seed sudah berisi website owner (2026-12-12); dikosongkan di sini untuk menguji teks sementara.
+    const c = templateContent();
+    c.contact.websiteUrl = '';
+    const { container } = render(<App initialContent={c} />);
     const items = [...contact(container).querySelectorAll('[data-channel]')];
     expect(items.map((li) => li.querySelector('p')!.textContent)).toEqual(['Instagram', 'LinkedIn', text.website]);
     const values = items.map((li) => li.querySelector('[data-channel-value]')!);

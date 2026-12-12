@@ -82,10 +82,11 @@ describe('Hero', () => {
     const c = templateContent();
     let hero = renderHero(c);
     let list = hero.getByRole('list', { name: text.socialLinks });
-    // Seed: Instagram dan LinkedIn yang dikirim owner; Website belum diisi, jadi tidak tampil.
+    // Seed: Instagram, LinkedIn, dan website yang dikirim owner (website sejak 2026-12-12).
     expect(within(list).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('target')])).toEqual([
       ['Instagram', 'https://www.instagram.com/mhdriorvd/', '_blank'],
       ['LinkedIn', 'https://id.linkedin.com/in/mhdriorivalda', '_blank'],
+      [text.website, 'https://mhdriorvd.my.id/', '_blank'],
     ]);
     expect(hero.queryByRole('link', { name: 'Contact me' })).toBeNull();
     cleanup();

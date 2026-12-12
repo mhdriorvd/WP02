@@ -25,7 +25,7 @@ function cardBox(page: Page, index: number) {
 
 test.describe('experience', () => {
   // Laporan owner 2026-12-11: di desktop filter menempel di kolom kiri, jadi bisa diklik saat sudah jauh di bawah daftar.
-  // Daftar menyusut (6 → 2 entri) dan posisi scroll yang sama sudah berada di Skills; halaman harus kembali ke timeline.
+  // Daftar menyusut (7 → 2 entri) dan posisi scroll yang sama sudah berada di Skills; halaman harus kembali ke timeline.
   test('picking a filter deep in the list keeps the timeline on screen, not the next section', async ({ page }) => {
     await openPage(page, 1440);
     const experience = page.locator('#experience');
@@ -51,7 +51,7 @@ test.describe('experience', () => {
     await expect(page.locator('#work')).toHaveAttribute('data-pinned', 'true');
     const experience = page.locator('#experience');
     await experience.getByRole('button', { name: text.showAll(5) }).click();
-    await experience.getByRole('button', { name: text.filterKind.work(4) }).click();
+    await experience.getByRole('button', { name: text.filterKind.work(5) }).click();
     await page.waitForTimeout(300);
     // Klik lewat elemen: navbar bisa sedang bergeser keluar layar.
     await page.locator(`nav[aria-label="${text.mainNav}"] a[href="#work"]`).first().evaluate((a) => (a as HTMLElement).click());

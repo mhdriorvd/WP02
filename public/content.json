@@ -103,6 +103,23 @@
         "logoPhotoId": ""
       },
       {
+        "id": "bri-marketing",
+        "kind": "work",
+        "organization": "PT Bank Rakyat Indonesia",
+        "location": "Stabat branch",
+        "role": "Micro Business Marketing",
+        "start": "2026-04",
+        "end": "2026-07",
+        "duties": [
+          "Managed business portfolio growth through customer acquisition and marketing of banking products.",
+          "Handled the full credit process, from data verification and field surveys to credit capability analysis and disbursement.",
+          "Monitored loans after disbursement and maintained the quality of the customer portfolio.",
+          "Built and maintained good relationships with customers to expand banking business networks."
+        ],
+        "workLink": false,
+        "logoPhotoId": ""
+      },
+      {
         "id": "bri-it-support",
         "kind": "work",
         "organization": "PT Bank Rakyat Indonesia",
@@ -544,7 +561,7 @@
     "instagramHandle": "mhdriorvd",
     "instagramUrl": "",
     "linkedinUrl": "https://id.linkedin.com/in/mhdriorivalda",
-    "websiteUrl": "",
+    "websiteUrl": "https://mhdriorvd.my.id",
     "websitePendingText": "Coming soon",
     "tiktokUrl": "",
     "youtubeUrl": "",

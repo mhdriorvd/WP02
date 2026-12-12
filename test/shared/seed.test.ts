@@ -56,8 +56,12 @@ it('demo photo ids, series and marquee flags match the plan interface', () => {
 it('demo has no highlighted package (owner decision 2026-12-09)', () =>
   expect(seed.services.packages.filter((p: any) => p.highlighted || p.highlightLabel !== '')).toEqual([]));
 
-// Plan 4 (keputusan owner 2026-12-11): di BRI hanya peran IT Support yang tampil; logo dari demo-source/logo-<id>.
-it('seed never mentions the BRI marketing role', () => expect(JSON.stringify(seed)).not.toMatch(/marketing|stabat/i));
+// Keputusan owner 2026-12-11 (hanya IT Support di BRI) diganti 2026-12-12: owner menambah Marketing Bisnis Mikro di BRI KC Stabat.
+it('seed lists the BRI micro business marketing role, April to July 2026', () => {
+  const entry = seed.experience.entries.find((e: any) => e.id === 'bri-marketing');
+  expect(entry).toMatchObject({ kind: 'work', organization: 'PT Bank Rakyat Indonesia', location: 'Stabat branch', role: 'Micro Business Marketing', start: '2026-04', end: '2026-07' });
+  expect(entry.duties).toHaveLength(4);
+});
 // Keputusan owner 2026-12-11: logo kampus dan kantor tidak ditampilkan (fitur logo tetap ada untuk CMS).
 it('seed shows no logos', () => {
   for (const e of [...seed.experience.entries, ...seed.education.entries]) expect(e.logoPhotoId, e.id).toBe('');

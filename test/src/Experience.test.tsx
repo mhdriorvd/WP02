@@ -50,7 +50,7 @@ describe('Experience', () => {
   it('filters by kind with pressed buttons', () => {
     const section = renderExperience()!;
     const group = within(section).getByRole('group', { name: 'Saring pengalaman' });
-    const all = within(group).getByRole('button', { name: 'Semua (6)' });
+    const all = within(group).getByRole('button', { name: 'Semua (7)' });
     expect(all.getAttribute('aria-pressed')).toBe('true');
     const orgs = within(group).getByRole('button', { name: 'Organisasi (2)' });
     fireEvent.click(orgs);
@@ -60,7 +60,7 @@ describe('Experience', () => {
       'Centra Mitra Remaja',
       'PMR 070 SMK Tritech Informatika',
     ]);
-    expect(within(group).getByRole('button', { name: 'Kerja (4)' })).toBeTruthy();
+    expect(within(group).getByRole('button', { name: 'Kerja (5)' })).toBeTruthy();
   });
 
   it('shows two duties and reveals the rest with an accessible toggle', () => {

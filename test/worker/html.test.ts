@@ -220,10 +220,11 @@ describe('html rewrite: meta tags and structured data', () => {
     );
   });
   it('JSON-LD Person from meta, hero eyebrow and the Instagram handle', async () => {
-    // Handle contoh dipasang agar sameAs dari handle teruji; LinkedIn seed dikosongkan supaya hanya Instagram yang diuji.
+    // Handle contoh dipasang agar sameAs dari handle teruji; LinkedIn dan Website seed dikosongkan supaya hanya Instagram yang diuji.
     const c = seedContent();
     c.contact.instagramHandle = 'contoh.demo';
     c.contact.linkedinUrl = '';
+    c.contact.websiteUrl = '';
     expect(c.contact.instagramUrl).toBe('');
     await putContent(c);
     let { t } = await html();

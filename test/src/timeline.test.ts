@@ -61,6 +61,7 @@ describe('ordering and grouping', () => {
     const sorted = sortByRecency(shuffled);
     expect(sorted.map((e) => e.id)).toEqual([
       'berca-it-support',
+      'bri-marketing',
       'bri-it-support',
       'smbc-teller',
       'btpn-back-office',
@@ -85,7 +86,7 @@ describe('ordering and grouping', () => {
   });
 
   it('counts kinds and hides the filter when there is only one kind', () => {
-    expect(kindCounts(seedEntries())).toEqual({ work: 4, organization: 2 });
+    expect(kindCounts(seedEntries())).toEqual({ work: 5, organization: 2 });
     expect(showFilter(seedEntries())).toBe(true);
     expect(showFilter(seedEntries().filter((e) => e.kind === 'work'))).toBe(false);
     expect(showFilter([])).toBe(false);
