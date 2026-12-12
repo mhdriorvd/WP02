@@ -2,7 +2,7 @@
 import type { Env } from '../env';
 import { isAuthenticatedRequest } from './auth';
 
-export const CROSS_ORIGIN_ERROR = 'Permintaan dari situs lain ditolak.';
+export const CROSS_ORIGIN_ERROR = 'Requests from other sites are not allowed.';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -80,9 +80,9 @@ export type BoundedBytes = { ok: true; bytes: Uint8Array } | BoundedFailure;
 export type BoundedText = { ok: true; text: string } | BoundedFailure;
 
 // Objek hasil dibuat baru per panggilan, supaya tidak ada objek modul yang bisa diubah pemanggil.
-const tooLarge = (): BoundedFailure => ({ ok: false, status: 413, error: 'Ukuran data melebihi batas.' });
-const unreadable = (): BoundedFailure => ({ ok: false, status: 400, error: 'Data permintaan tidak bisa dibaca.' });
-const notUtf8 = (): BoundedFailure => ({ ok: false, status: 400, error: 'Data permintaan bukan teks UTF-8 yang valid.' });
+const tooLarge = (): BoundedFailure => ({ ok: false, status: 413, error: 'The request is too large.' });
+const unreadable = (): BoundedFailure => ({ ok: false, status: 400, error: 'The request could not be read.' });
+const notUtf8 = (): BoundedFailure => ({ ok: false, status: 400, error: 'The request is not valid UTF-8 text.' });
 
 /**
  * Baca body sebagai stream dengan penghitung byte dan berhenti (413) begitu melewati `max`, termasuk saat
@@ -200,7 +200,7 @@ export async function requireAuth(req: Request, env: Env): Promise<Response | nu
     return jsonResponse({ error: CROSS_ORIGIN_ERROR }, 403);
   }
   if (!(await isAuthenticatedRequest(req, env))) {
-    return jsonResponse({ error: 'Sesi CMS tidak valid atau sudah berakhir. Masuk lagi dengan passcode.' }, 401);
+    return jsonResponse({ error: 'Your CMS session is invalid or has expired. Sign in again with the passcode.' }, 401);
   }
   return null;
 }

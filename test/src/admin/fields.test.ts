@@ -59,6 +59,6 @@ describe('admin field registry', () => {
     expect(screenOfError('experience.entries[1].end: x')).toBe('experience');
     expect(screenOfError('meta.cv.url: x')).toBe('hero');
     expect(screenOfError('photos[3].alt: x')).toBe('photos');
-    expect(screenOfError('Format JSON tidak valid.')).toBeNull();
+    expect(screenOfError('Invalid JSON format.')).toBeNull();
   });
 });

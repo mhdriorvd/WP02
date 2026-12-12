@@ -27,14 +27,14 @@ const LOGIN_BODY_MAX_BYTES = 4 * 1024;
 export async function handleLogin(request: Request, env: Env): Promise<Response> {
   if (!isSameOriginRequest(request)) return jsonResponse({ error: CROSS_ORIGIN_ERROR }, 403);
   if (!isLoginTransportAllowed(request)) {
-    return jsonResponse({ error: 'Login CMS hanya lewat https. Buka situs dengan alamat https://.' }, 403);
+    return jsonResponse({ error: 'CMS sign-in only works over https. Open the site with an https:// address.' }, 403);
   }
   if (!requireJsonContentType(request)) {
-    return jsonResponse({ error: 'Content-Type harus application/json.' }, 415);
+    return jsonResponse({ error: 'Content-Type must be application/json.' }, 415);
   }
   // Gagal dalam keadaan tertutup: tanpa passcode atau secret sesi yang layak, tidak ada yang bisa masuk.
   if (missingCmsConfig(env).length > 0) {
-    return jsonResponse({ error: 'CMS belum dikonfigurasi. Hubungi pengelola situs.' }, 503);
+    return jsonResponse({ error: 'The CMS is not configured yet. Contact the person who manages this site.' }, 503);
   }
 
   const clientKey = await getClientKey(request, env);
@@ -43,7 +43,7 @@ export async function handleLogin(request: Request, env: Env): Promise<Response>
     console.warn(JSON.stringify({ message: 'cms login rate limited', retryAfterSec: limit.retryAfterSec }));
     const minutes = Math.ceil(limit.retryAfterSec / 60);
     return jsonResponse(
-      { error: `Terlalu banyak percobaan gagal. Coba lagi dalam ${minutes} menit.` },
+      { error: `Too many failed attempts. Try again in ${minutes} minute(s).` },
       429,
       { 'Retry-After': String(limit.retryAfterSec) },
     );
@@ -59,18 +59,18 @@ export async function handleLogin(request: Request, env: Env): Promise<Response>
   try {
     parsed = JSON.parse(body.text);
   } catch {
-    return jsonResponse({ error: 'Format JSON tidak valid.' }, 400);
+    return jsonResponse({ error: 'Invalid JSON format.' }, 400);
   }
   const candidate = isRecord(parsed) && typeof parsed.passcode === 'string' ? parsed.passcode.trim() : '';
-  if (!candidate) return jsonResponse({ error: 'Passcode wajib diisi.' }, 400);
+  if (!candidate) return jsonResponse({ error: 'Passcode is required.' }, 400);
 
   if (!(await verifyPasscodeConstantTime(candidate, configuredPasscode(env)))) {
-    return jsonResponse({ error: 'Passcode salah.' }, 401);
+    return jsonResponse({ error: 'Wrong passcode.' }, 401);
   }
 
   clearAuthFailures(clientKey);
   const token = await createSignedSessionToken(env);
-  if (!token) return jsonResponse({ error: 'CMS belum dikonfigurasi. Hubungi pengelola situs.' }, 503);
+  if (!token) return jsonResponse({ error: 'The CMS is not configured yet. Contact the person who manages this site.' }, 503);
   return jsonResponse({ ok: true }, 200, {
     'Set-Cookie': buildSessionCookieHeader(request, token, SESSION_TTL_SECONDS),
   });

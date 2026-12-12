@@ -33,24 +33,24 @@ describe('Experience screen', () => {
     const c = templateContent();
     c.experience.entries = [job('exp-1', 'Bank', '2024-03', '2024-05')];
     renderEditor(c, <Experience />);
-    expect(screen.getByText('Durasi: 3 bulan')).toBeTruthy();
+    expect(screen.getByText('Duration: 3 months')).toBeTruthy();
   });
 
-  it('"Masih berjalan" clears the end date and hides its picker', () => {
+  it('"Ongoing" clears the end date and hides its picker', () => {
     const c = templateContent();
     c.experience.entries = [job('exp-1', 'Bank', '2024-03', '2024-05')];
     const { draft } = renderEditor(c, <Experience />);
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Masih berjalan' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ongoing' }));
     expect(draft().experience.entries[0].end).toBe('');
-    expect(screen.queryByRole('combobox', { name: 'Bulan selesai' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'End month' })).toBeNull();
   });
 
   it('stores the picked month as YYYY-MM', () => {
     const c = templateContent();
     c.experience.entries = [job('exp-1', 'Bank', '2024-03', '2024-05')];
     const { draft } = renderEditor(c, <Experience />);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Bulan mulai' }), { target: { value: '01' } });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Tahun mulai' }), { target: { value: '2022' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Start month' }), { target: { value: '01' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Start year' }), { target: { value: '2022' } });
     expect(draft().experience.entries[0].start).toBe('2022-01');
   });
 
@@ -58,14 +58,14 @@ describe('Experience screen', () => {
     const c = templateContent();
     c.experience.entries = Array.from({ length: 12 }, (_, i) => job(`exp-${i + 1}`, `Org ${i + 1}`, '2020-01', '2020-02'));
     renderEditor(c, <Experience />);
-    expect((screen.getByRole('button', { name: 'Tambah pengalaman' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Add experience' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('adds a new ongoing entry starting this month with a fresh id', () => {
     const c = templateContent();
     c.experience.entries = [job('exp-1', 'Bank', '2020-01', '2021-01')];
     const { draft } = renderEditor(c, <Experience />);
-    fireEvent.click(screen.getByRole('button', { name: 'Tambah pengalaman' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add experience' }));
     const added = draft().experience.entries[1];
     const now = new Date();
     expect(added.id).toBe('exp-2');
@@ -77,9 +77,9 @@ describe('Experience screen', () => {
     const c = templateContent();
     c.experience.entries = [{ ...job('exp-1', 'Bank', '2020-01', '2021-01'), duties: ['A', 'B'] }];
     const { draft } = renderEditor(c, <Experience />);
-    fireEvent.click(screen.getByRole('button', { name: 'Turunkan tugas 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move duty 1 down' }));
     expect(draft().experience.entries[0].duties).toEqual(['B', 'A']);
-    fireEvent.click(screen.getByRole('button', { name: 'Tambah tugas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add duty' }));
     expect(draft().experience.entries[0].duties).toHaveLength(3);
   });
 });
@@ -90,8 +90,8 @@ describe('Education screen', () => {
     c.education.entries = [school('edu-1', 'Universitas', '2015-08', '2019-08')];
     const { draft } = renderEditor(c, <Education />);
     const entry = screen.getAllByRole('listitem')[0];
-    expect(within(entry).getByText('Status: Lulus')).toBeTruthy();
-    fireEvent.change(within(entry).getByLabelText(/^Pencapaian/), { target: { value: 'IPK 3,8' } });
+    expect(within(entry).getByText('Status: Graduated')).toBeTruthy();
+    fireEvent.change(within(entry).getByLabelText(/^Achievement/), { target: { value: 'IPK 3,8' } });
     expect(draft().education.entries[0].milestone).toBe('IPK 3,8');
   });
 });

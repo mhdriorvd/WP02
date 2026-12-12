@@ -38,7 +38,7 @@ describe('content', () => {
     const c = seedContent(); c.hero.nameLine1 = 'X'.repeat(17);
     const r = await save(c, '"seed"', await login());
     expect(r.status).toBe(422);
-    expect(((await r.json()) as any).error).toBe('hero.nameLine1: maksimal 16 karakter.');
+    expect(((await r.json()) as any).error).toBe('hero.nameLine1: must be at most 16 characters.');
   });
   it('saves, then rejects stale etag with 409', async () => {
     const cookie = await login();
@@ -363,7 +363,7 @@ describe('starter fallback (keputusan lead Task 8, PRD §12.4 langkah 7)', () =>
     expect(r.headers.get('X-Content-Source')).toBe('seed');
     expect(await taglineOf(r)).toBe(seedContent().hero.tagline);
     expect(warned).toHaveLength(1);
-    expect(JSON.parse(warned[0])).toEqual({ message: 'cms starter in R2 unreadable, serving bundled seed', key: 'cms/starter.json', reason: 'JSON tidak valid' });
+    expect(JSON.parse(warned[0])).toEqual({ message: 'cms starter in R2 unreadable, serving bundled seed', key: 'cms/starter.json', reason: 'Invalid JSON' });
   });
   it('a starter that fails validation also falls back to the bundled seed', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);

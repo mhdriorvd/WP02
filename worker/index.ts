@@ -69,7 +69,7 @@ function matchParamRoute(pathname: string): ReadonlyMap<string, Handler> | null 
 
 async function routeCms(request: Request, env: Env, ctx: ExecutionContext, pathname: string): Promise<Response> {
   const methods = CMS_ROUTES.get(pathname) ?? matchParamRoute(pathname);
-  if (!methods) return jsonResponse({ error: 'Endpoint CMS tidak dikenal.' }, 404);
+  if (!methods) return jsonResponse({ error: 'Unknown CMS endpoint.' }, 404);
   return dispatch(methods, request, env, ctx);
 }
 
@@ -85,7 +85,7 @@ async function dispatch(
   if (!handler) {
     const allow = [...methods.keys()];
     if (methods.has('GET')) allow.push('HEAD');
-    return jsonResponse({ error: 'Metode tidak didukung untuk endpoint ini.' }, 405, { Allow: allow.join(', ') });
+    return jsonResponse({ error: 'Method not allowed for this endpoint.' }, 405, { Allow: allow.join(', ') });
   }
   const response = await handler(request, env, ctx);
   if (!isHead) return response;
@@ -148,7 +148,7 @@ export default {
         return withSecurityHeaders(await routeCms(request, env, ctx, pathname), imageBaseFrom(env));
       }
       if (isApiPath(pathname)) {
-        return withSecurityHeaders(jsonResponse({ error: 'Endpoint API tidak dikenal.' }, 404), imageBaseFrom(env));
+        return withSecurityHeaders(jsonResponse({ error: 'Unknown API endpoint.' }, 404), imageBaseFrom(env));
       }
       if (pathname === CONTENT_JSON_PATH) {
         return withSecurityHeaders(await dispatch(CONTENT_JSON_ROUTE, request, env, ctx), imageBaseFrom(env));
@@ -161,7 +161,7 @@ export default {
       return await serveAsset(request, env);
     } catch (error) {
       console.error(JSON.stringify({ message: 'Unhandled error in fetch', path: pathname, error: describeError(error) }));
-      return withSecurityHeaders(jsonResponse({ error: 'Terjadi kesalahan di server.' }, 500), '');
+      return withSecurityHeaders(jsonResponse({ error: 'Something went wrong on the server.' }, 500), '');
     }
   },
 } satisfies ExportedHandler<Env>;

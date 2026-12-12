@@ -7,7 +7,7 @@ describe('hiddenReasons', () => {
     const c = templateContent();
     c.services.visible = true;
     c.services.packages = [];
-    expect(hiddenReasons(c).services).toBe('Bagian ini tidak tampil karena belum ada paket.');
+    expect(hiddenReasons(c).services).toBe('This section is hidden because there are no packages yet.');
   });
 
   it('covers work, gallery, experience, and education', () => {
@@ -20,10 +20,10 @@ describe('hiddenReasons', () => {
     c.experience.entries = [];
     c.education.entries = [];
     const reasons = hiddenReasons(c);
-    expect(reasons.work).toBe('Bagian ini tidak tampil karena belum ada seri dengan foto.');
-    expect(reasons.gallery).toBe('Bagian ini tidak tampil karena belum ada foto galeri.');
-    expect(reasons.experience).toBe('Bagian ini tidak tampil karena belum ada pengalaman.');
-    expect(reasons.education).toBe('Bagian ini tidak tampil karena belum ada pendidikan.');
+    expect(reasons.work).toBe('This section is hidden because no series has photos yet.');
+    expect(reasons.gallery).toBe('This section is hidden because there are no gallery photos yet.');
+    expect(reasons.experience).toBe('This section is hidden because there is no experience yet.');
+    expect(reasons.education).toBe('This section is hidden because there is no education yet.');
   });
 
   it('gives no reason for a section the owner turned off', () => {

@@ -41,19 +41,19 @@ describe('CMS api client', () => {
   });
 
   it('maps HTTP failures to kinds with the server message', async () => {
-    stubFetch(() => json({ error: 'Konten diubah di tempat lain. Muat ulang?' }, 409));
+    stubFetch(() => json({ error: 'The content was changed somewhere else. Reload?' }, 409));
     expect(await saveContent(templateContent(), '"v1"')).toEqual({
       ok: false,
       kind: 'conflict',
-      message: 'Konten diubah di tempat lain. Muat ulang?',
+      message: 'The content was changed somewhere else. Reload?',
     });
-    stubFetch(() => json({ error: 'Sesi CMS tidak valid.' }, 401));
+    stubFetch(() => json({ error: 'Your CMS session is invalid.' }, 401));
     expect(await saveContent(templateContent(), '"v1"')).toMatchObject({ ok: false, kind: 'unauthorized' });
-    stubFetch(() => json({ error: 'hero.tagline: maksimal 140 karakter.' }, 422));
+    stubFetch(() => json({ error: 'hero.tagline: must be at most 140 characters.' }, 422));
     expect(await saveContent(templateContent(), '"v1"')).toMatchObject({ ok: false, kind: 'invalid' });
-    stubFetch(() => json({ error: 'Terlalu banyak percobaan.' }, 429));
-    expect(await login('salah')).toMatchObject({ ok: false, kind: 'rateLimited', message: 'Terlalu banyak percobaan.' });
-    stubFetch(() => json({ error: 'CMS belum dikonfigurasi.' }, 503));
+    stubFetch(() => json({ error: 'Too many attempts.' }, 429));
+    expect(await login('salah')).toMatchObject({ ok: false, kind: 'rateLimited', message: 'Too many attempts.' });
+    stubFetch(() => json({ error: 'The CMS is not configured yet.' }, 503));
     expect(await login('x')).toMatchObject({ ok: false, kind: 'notConfigured' });
     stubFetch(() => new Response('oops', { status: 500 }));
     expect(await getStatus()).toMatchObject({ ok: false, kind: 'server' });
@@ -100,7 +100,7 @@ describe('CMS api client', () => {
     stubFetch(() => new Response('{"nope":true}', { status: 200 }));
     const result = await loadHistoryVersion('2026-12-11T00-00-00-000Z');
     expect(result).toMatchObject({ ok: false, kind: 'invalid' });
-    expect(!result.ok && result.message).toMatch(/^Versi ini tidak bisa dimuat: /);
+    expect(!result.ok && result.message).toMatch(/^This version cannot be loaded: /);
   });
 
   it('resetContent and deleteMedia post JSON bodies', async () => {

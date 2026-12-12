@@ -24,7 +24,7 @@ const WRITE_ORDER: readonly Variant[] = ['sm', 'md', 'lg'];
 const CONTENT_TYPES = { webp: 'image/webp', jpg: 'image/jpeg' } as const;
 type Ext = keyof typeof CONTENT_TYPES;
 
-const INCOMPLETE = 'Data upload tidak lengkap.';
+const INCOMPLETE = 'The upload is incomplete.';
 
 interface UploadFields {
   files: Record<Variant, File>;
@@ -145,11 +145,11 @@ async function writeVariants(env: Env, id: string, fields: UploadFields): Promis
 export async function handleUpload(request: Request, env: Env): Promise<Response> {
   const denied = await requireAuth(request, env);
   if (denied) return denied;
-  if (!isMultipart(request)) return jsonResponse({ error: 'Upload harus multipart/form-data.' }, 415);
+  if (!isMultipart(request)) return jsonResponse({ error: 'Uploads must be multipart/form-data.' }, 415);
 
   const body = await readBoundedBytes(request, UPLOAD_MAX_BODY_BYTES);
   if (!body.ok) {
-    return jsonResponse({ error: body.status === 413 ? 'Ukuran upload terlalu besar.' : INCOMPLETE }, body.status);
+    return jsonResponse({ error: body.status === 413 ? 'The upload is too large.' : INCOMPLETE }, body.status);
   }
   let form: FormData;
   try {
@@ -163,22 +163,22 @@ export async function handleUpload(request: Request, env: Env): Promise<Response
   if (!fields) return jsonResponse({ error: INCOMPLETE }, 400);
   for (const v of CHECK_ORDER) {
     if (fields.files[v].size > UPLOAD_VARIANT_MAX_BYTES[v]) {
-      return jsonResponse({ error: `Ukuran file ${v} terlalu besar.` }, 413);
+      return jsonResponse({ error: `File ${v} is too large.` }, 413);
     }
   }
   for (const v of CHECK_ORDER) {
     if (!(await matchesExt(fields.files[v], fields.ext))) {
-      return jsonResponse({ error: `Isi file ${v} tidak cocok dengan format ${fields.ext}.` }, 422);
+      return jsonResponse({ error: `File ${v} does not match the ${fields.ext} format.` }, 422);
     }
   }
   const maxPhotos = maxPhotosFrom(env);
   if (await quotaReached(env, maxPhotos)) {
-    return jsonResponse({ error: `Batas ${maxPhotos} foto tercapai. Hapus foto lama dulu.` }, 409);
+    return jsonResponse({ error: `The limit of ${maxPhotos} photos has been reached. Delete old photos first.` }, 409);
   }
 
   const id = newPhotoId();
   if (!(await writeVariants(env, id, fields))) {
-    return jsonResponse({ error: 'Upload gagal disimpan. Coba lagi.' }, 500);
+    return jsonResponse({ error: 'The upload could not be saved. Try again.' }, 500);
   }
   const photo: Photo = {
     id,

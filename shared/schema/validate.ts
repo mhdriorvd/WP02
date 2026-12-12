@@ -28,8 +28,8 @@ const IMAGE_SIZE_MAX = 2400;
 const STAT_VALUE_MAX = 10_000_000;
 const URL_MAX = 2048;
 const EMAIL_MAX = 254;
-const ITEM_ID_REASON = 'hanya boleh huruf kecil, angka, dan tanda hubung.';
-const YEAR_MONTH_REASON = 'harus berformat YYYY-MM, misalnya 2024-12.';
+const ITEM_ID_REASON = 'may only contain lowercase letters, digits, and hyphens.';
+const YEAR_MONTH_REASON = 'must use the YYYY-MM format, for example 2024-12.';
 
 type Obj = Record<string, unknown>;
 type Reader<T> = (value: unknown, path: string) => T;
@@ -45,9 +45,9 @@ function fail(path: string, reason: string): never {
   throw new ValidationError(path, reason);
 }
 
-/** Pemisah ribuan gaya Indonesia untuk angka di pesan: 10000000 -> 10.000.000. */
+/** Pemisah ribuan gaya Inggris untuk angka di pesan (admin berbahasa Inggris): 10000000 -> 10,000,000. */
 function fmt(n: number): string {
-  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
 /** Panjang dihitung per code point, jadi satu emoji dihitung satu karakter. */
@@ -83,19 +83,19 @@ function isHttpUrl(s: string): boolean {
 // ---------- pembaca nilai dasar ----------
 
 function readRecord(value: unknown, path: string): Obj {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) fail(path, 'harus berupa objek.');
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) fail(path, 'must be an object.');
   return value as Obj;
 }
 
 function readString(value: unknown, path: string): string {
-  if (typeof value !== 'string') fail(path, 'harus berupa teks.');
+  if (typeof value !== 'string') fail(path, 'must be text.');
   return value.trim();
 }
 
 function readText(value: unknown, path: string, max: number, required = false): string {
   const s = readString(value, path);
-  if (required && s === '') fail(path, 'wajib diisi.');
-  if (tooLong(s, max)) fail(path, `maksimal ${fmt(max)} karakter.`);
+  if (required && s === '') fail(path, 'is required.');
+  if (tooLong(s, max)) fail(path, `must be at most ${fmt(max)} characters.`);
   return s;
 }
 
@@ -114,35 +114,35 @@ function readMatch(value: unknown, path: string, re: RegExp, reason: string, opt
 function readUrl(value: unknown, path: string): string {
   const s = readText(value, path, URL_MAX);
   if (s === '') return s;
-  if (!/^https?:\/\//i.test(s)) fail(path, 'URL harus diawali http:// atau https://.');
+  if (!/^https?:\/\//i.test(s)) fail(path, 'URL must start with http:// or https://.');
   // new URL() diam-diam membuang tab/baris baru; tolak agar yang disimpan sama dengan yang divalidasi.
-  if (/[\s\u0000-\u001f\u007f]/.test(s)) fail(path, 'URL tidak valid.');
-  if (!isHttpUrl(s)) fail(path, 'URL tidak valid.');
+  if (/[\s\u0000-\u001f\u007f]/.test(s)) fail(path, 'URL is not valid.');
+  if (!isHttpUrl(s)) fail(path, 'URL is not valid.');
   return s;
 }
 
 function readBool(value: unknown, path: string): boolean {
-  if (typeof value !== 'boolean') fail(path, 'harus true atau false.');
+  if (typeof value !== 'boolean') fail(path, 'must be true or false.');
   return value;
 }
 
 function readNumber(value: unknown, path: string, min: number, max: number, integer = false): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) fail(path, 'harus berupa angka.');
-  if (integer && !Number.isInteger(value)) fail(path, 'harus bilangan bulat.');
-  if (value < min || value > max) fail(path, `harus antara ${fmt(min)} dan ${fmt(max)}.`);
+  if (typeof value !== 'number' || !Number.isFinite(value)) fail(path, 'must be a number.');
+  if (integer && !Number.isInteger(value)) fail(path, 'must be a whole number.');
+  if (value < min || value > max) fail(path, `must be between ${fmt(min)} and ${fmt(max)}.`);
   return value;
 }
 
 function readOneOf<T extends string | number>(value: unknown, path: string, options: readonly T[]): T {
   const v = typeof value === 'string' ? value.trim() : value;
-  if (!(options as readonly unknown[]).includes(v)) fail(path, `harus salah satu dari: ${options.join(', ')}.`);
+  if (!(options as readonly unknown[]).includes(v)) fail(path, `must be one of: ${options.join(', ')}.`);
   return v as T;
 }
 
 function readList<T>(value: unknown, path: string, min: number, max: number, item: Reader<T>): T[] {
-  if (!Array.isArray(value)) fail(path, 'harus berupa daftar.');
-  if (value.length < min) fail(path, `minimal ${fmt(min)} item.`);
-  if (value.length > max) fail(path, `maksimal ${fmt(max)} item.`);
+  if (!Array.isArray(value)) fail(path, 'must be a list.');
+  if (value.length < min) fail(path, `needs at least ${fmt(min)} ${min === 1 ? 'item' : 'items'}.`);
+  if (value.length > max) fail(path, `can have at most ${fmt(max)} ${max === 1 ? 'item' : 'items'}.`);
   // Array.from (bukan map) agar slot kosong di array jarang tetap diperiksa.
   return Array.from(value, (v, i) => item(v, `${path}[${i}]`));
 }
@@ -150,7 +150,7 @@ function readList<T>(value: unknown, path: string, min: number, max: number, ite
 function assertUnique<T>(items: readonly T[], path: string, key: keyof T & string): void {
   const seen = new Set<unknown>();
   items.forEach((item, i) => {
-    if (seen.has(item[key])) fail(`${path}[${i}].${key}`, 'harus unik.');
+    if (seen.has(item[key])) fail(`${path}[${i}].${key}`, 'must be unique.');
     seen.add(item[key]);
   });
 }
@@ -264,7 +264,7 @@ function readPeriod(f: ReturnType<typeof fields>): { start: string; end: string 
   const start = f.match('start', YEAR_MONTH_RE, YEAR_MONTH_REASON);
   const end = f.match('end', YEAR_MONTH_RE, YEAR_MONTH_REASON, { allowEmpty: true });
   // `YYYY-MM` dengan angka nol di depan bisa dibandingkan sebagai teks.
-  if (end !== '' && end < start) fail(f.at('end'), 'tidak boleh sebelum tanggal mulai.');
+  if (end !== '' && end < start) fail(f.at('end'), 'cannot be before the start date.');
   return { start, end };
 }
 
@@ -309,8 +309,8 @@ function readTimeline<T extends { id: string }>(max: number, item: Reader<T>) {
 function readSeries(value: unknown, path: string): Series {
   const f = fields(value, path);
   return {
-    id: f.match('id', SERIES_ID_RE, 'harus diawali "se-", lalu huruf kecil, angka, atau tanda hubung.'),
-    slug: f.match('slug', SLUG_RE, 'hanya boleh huruf kecil, angka, dan tanda hubung, maksimal 40 karakter.'),
+    id: f.match('id', SERIES_ID_RE, 'must start with "se-", followed by lowercase letters, digits, or hyphens.'),
+    slug: f.match('slug', SLUG_RE, 'may only contain lowercase letters, digits, and hyphens, up to 40 characters.'),
     title: f.text('title', 28, true),
     description: f.text('description', 160),
     meta: f.text('meta', 24),
@@ -343,26 +343,26 @@ function readVariants(value: unknown, path: string): Photo['variants'] {
     md: f.num('md', 1, IMAGE_SIZE_MAX, true),
     lg: f.num('lg', 1, IMAGE_SIZE_MAX, true),
   };
-  if (variants.sm > variants.md || variants.md > variants.lg) fail(path, 'harus memenuhi sm ≤ md ≤ lg.');
+  if (variants.sm > variants.md || variants.md > variants.lg) fail(path, 'must satisfy sm ≤ md ≤ lg.');
   return variants;
 }
 
 function readSeriesRef(value: unknown, path: string): string | null {
   if (value === null) return null;
-  if (typeof value !== 'string') fail(path, 'harus null atau id seri.');
+  if (typeof value !== 'string') fail(path, 'must be null or a series id.');
   return value.trim();
 }
 
 function readPhoto(value: unknown, path: string): Photo {
   const f = fields(value, path);
   const photo: Photo = {
-    id: f.match('id', PHOTO_ID_RE, 'harus diawali "ph-", lalu huruf kecil, angka, atau tanda hubung.'),
-    src: f.match('src', PHOTO_SRC_RE, 'harus berupa path /images/demo/… atau /images/uploads/… tanpa ekstensi.'),
+    id: f.match('id', PHOTO_ID_RE, 'must start with "ph-", followed by lowercase letters, digits, or hyphens.'),
+    src: f.match('src', PHOTO_SRC_RE, 'must be a /images/demo/… or /images/uploads/… path without an extension.'),
     ext: f.oneOf('ext', PHOTO_EXTS),
     variants: f.sub('variants', readVariants),
     w: f.num('w', 1, IMAGE_SIZE_MAX, true),
     h: f.num('h', 1, IMAGE_SIZE_MAX, true),
-    color: f.match('color', HEX_RE, 'harus kode warna hex, misalnya #1A1A1A.'),
+    color: f.match('color', HEX_RE, 'must be a hex colour code, for example #1A1A1A.'),
     alt: f.text('alt', 160),
     caption: f.text('caption', 80),
     seriesId: f.sub('seriesId', readSeriesRef),
@@ -370,9 +370,9 @@ function readPhoto(value: unknown, path: string): Photo {
     focusX: f.num('focusX', 0, 100),
     focusY: f.num('focusY', 0, 100),
   };
-  if (photo.variants.lg !== photo.w) fail(`${f.at('variants')}.lg`, 'harus sama dengan w.');
+  if (photo.variants.lg !== photo.w) fail(`${f.at('variants')}.lg`, 'must equal w.');
   // Nama file di R2 berasal dari src, sedangkan pembersihan media membaca id: keduanya harus sama.
-  if (photo.src.slice(photo.src.lastIndexOf('/') + 1) !== photo.id) fail(f.at('src'), 'harus diakhiri id foto ini.');
+  if (photo.src.slice(photo.src.lastIndexOf('/') + 1) !== photo.id) fail(f.at('src'), 'must end with this photo\'s id.');
   return photo;
 }
 
@@ -380,7 +380,7 @@ function readPhotos(value: unknown, path: string, maxPhotos: number): Photo[] {
   const photos = readList(value, path, 0, maxPhotos, readPhoto);
   assertUnique(photos, path, 'id');
   if (photos.filter((p) => p.inMarquee).length > LIMITS.marquee) {
-    fail(path, `maksimal ${fmt(LIMITS.marquee)} foto di marquee.`);
+    fail(path, `can have at most ${fmt(LIMITS.marquee)} gallery photos.`);
   }
   return photos;
 }
@@ -414,7 +414,7 @@ function readPackage(value: unknown, path: string): ServicePackage {
 function readPackages(value: unknown, path: string): ServicePackage[] {
   const packages = readList(value, path, 0, LIMITS.packages, readPackage);
   assertUnique(packages, path, 'id');
-  if (packages.filter((p) => p.highlighted).length > 1) fail(path, 'maksimal satu paket yang disorot.');
+  if (packages.filter((p) => p.highlighted).length > 1) fail(path, 'only one package can be highlighted.');
   return packages;
 }
 
@@ -438,15 +438,15 @@ function readContact(value: unknown, path: string): PortfolioContent['contact'] 
     heading: f.text('heading', 50),
     intro: f.text('intro', 240),
     availability: f.text('availability', 40),
-    email: f.match('email', EMAIL_RE, 'format email tidak valid.', { allowEmpty: true, max: EMAIL_MAX }),
-    whatsappNumber: f.match('whatsappNumber', WHATSAPP_RE, 'harus 8–15 digit angka diawali kode negara tanpa 0 di depan, misalnya 6281234567890.', {
+    email: f.match('email', EMAIL_RE, 'email format is not valid.', { allowEmpty: true, max: EMAIL_MAX }),
+    whatsappNumber: f.match('whatsappNumber', WHATSAPP_RE, 'must be 8–15 digits starting with the country code, without a leading 0, for example 6281234567890.', {
       allowEmpty: true,
     }),
     whatsappMessage: f.text('whatsappMessage', 300),
     instagramHandle: f.match(
       'instagramHandle',
       INSTAGRAM_HANDLE_RE,
-      'hanya boleh huruf, angka, titik, dan garis bawah (tanpa @), maksimal 30 karakter.',
+      'may only contain letters, digits, dots, and underscores (no @), up to 30 characters.',
     ),
     instagramUrl: f.url('instagramUrl'),
     linkedinUrl: f.url('linkedinUrl'),
@@ -468,10 +468,10 @@ function checkReferences(c: PortfolioContent): void {
   const requirePhoto = (id: string, path: string, allowEmpty = false): Photo | null => {
     if (id === '') {
       if (allowEmpty) return null;
-      fail(path, 'wajib diisi.');
+      fail(path, 'is required.');
     }
     const photo = photoById.get(id);
-    if (!photo) fail(path, 'foto tidak ditemukan.');
+    if (!photo) fail(path, 'photo not found.');
     return photo;
   };
 
@@ -483,13 +483,13 @@ function checkReferences(c: PortfolioContent): void {
   c.education.entries.forEach((e, i) => requirePhoto(e.logoPhotoId, `education.entries[${i}].logoPhotoId`, true));
 
   c.photos.forEach((p, i) => {
-    if (p.seriesId !== null && !seriesIds.has(p.seriesId)) fail(`photos[${i}].seriesId`, 'seri tidak ditemukan.');
+    if (p.seriesId !== null && !seriesIds.has(p.seriesId)) fail(`photos[${i}].seriesId`, 'series not found.');
   });
 
   c.work.series.forEach((s, i) => {
     const path = `work.series[${i}].coverPhotoId`;
     const cover = requirePhoto(s.coverPhotoId, path, true);
-    if (cover && cover.seriesId !== s.id) fail(path, 'foto bukan bagian dari seri ini.');
+    if (cover && cover.seriesId !== s.id) fail(path, 'photo is not part of this series.');
   });
 }
 
@@ -497,14 +497,14 @@ function checkReferences(c: PortfolioContent): void {
 
 /**
  * Memvalidasi konten dan membangunnya ulang hanya dari field yang dikenal (kunci asing dibuang,
- * semua string di-trim). Error berformat `"<path>: <pesan>"`, misalnya `"hero.nameLine1: maksimal 16 karakter."`.
+ * semua string di-trim). Error berformat `"<path>: <pesan>"`, misalnya `"hero.nameLine1: must be at most 16 characters."`.
  * `maxPhotos` yang bukan bilangan bulat positif diabaikan (dipakai `LIMITS.photosDefault`).
  */
 export function validateContent(input: unknown, opts: { maxPhotos?: number } = {}): ValidationResult {
   try {
-    if (hasForbiddenKey(input)) fail('', 'berisi nama properti terlarang.');
+    if (hasForbiddenKey(input)) fail('', 'contains a forbidden property name.');
     const f = fields(input, '');
-    if (f.raw('schemaVersion') !== CURRENT_SCHEMA_VERSION) fail('schemaVersion', `harus ${CURRENT_SCHEMA_VERSION}.`);
+    if (f.raw('schemaVersion') !== CURRENT_SCHEMA_VERSION) fail('schemaVersion', `must be ${CURRENT_SCHEMA_VERSION}.`);
 
     const requested = opts.maxPhotos;
     const maxPhotos =

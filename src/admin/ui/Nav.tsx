@@ -1,7 +1,7 @@
 import { SCREENS, type ScreenId } from '../fields';
 import { T } from '../text';
 
-const GROUPS = [null, 'Halaman', 'Foto', 'Situs', 'Bantuan & Sistem'] as const;
+const GROUPS = [null, 'Page', 'Photos', 'Site', 'Help & system'] as const;
 
 /** Daftar layar admin, dikelompokkan seperti spec CMS §5. */
 export function Nav({ current, onGo }: { current: ScreenId; onGo(screen: ScreenId): void }) {

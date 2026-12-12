@@ -27,10 +27,10 @@ export async function handleSaveContent(request: Request, env: Env): Promise<Res
   const denied = await requireAuth(request, env);
   if (denied) return denied;
   if (!requireJsonContentType(request)) {
-    return jsonResponse({ error: 'Content-Type harus application/json.' }, 415);
+    return jsonResponse({ error: 'Content-Type must be application/json.' }, 415);
   }
   const ifMatch = normalizeEtag(request.headers.get('If-Match') ?? '');
-  if (!ifMatch) return jsonResponse({ error: 'Muat ulang editor sebelum menyimpan.' }, 428);
+  if (!ifMatch) return jsonResponse({ error: 'Reload the editor before saving.' }, 428);
 
   const body = await readBoundedText(request, LIMITS.contentBytes);
   if (!body.ok) return jsonResponse({ error: body.error }, body.status);
@@ -39,7 +39,7 @@ export async function handleSaveContent(request: Request, env: Env): Promise<Res
   try {
     raw = JSON.parse(body.text);
   } catch {
-    return jsonResponse({ error: 'Format JSON tidak valid.' }, 400);
+    return jsonResponse({ error: 'Invalid JSON format.' }, 400);
   }
   const migrated = migrateContent(raw);
   if (!migrated.ok) return jsonResponse({ error: migrated.error }, 422);
@@ -49,7 +49,7 @@ export async function handleSaveContent(request: Request, env: Env): Promise<Res
   const result = await writeContent(env, validated.content, ifMatch);
   if (!result.ok) {
     console.log(JSON.stringify({ message: 'cms content save conflict' }));
-    return jsonResponse({ error: 'Konten diubah di tempat lain. Muat ulang?' }, 409);
+    return jsonResponse({ error: 'The content was changed somewhere else. Reload?' }, 409);
   }
   console.log(JSON.stringify({ message: 'cms content saved', etag: result.etag }));
   return jsonResponse({ ok: true, etag: result.etag });

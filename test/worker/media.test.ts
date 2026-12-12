@@ -330,7 +330,7 @@ describe('media list: details', () => {
 });
 
 describe('media delete: details', () => {
-  const INVALID = 'Daftar foto yang akan dihapus tidak valid.';
+  const INVALID = 'The list of photos to delete is not valid.';
 
   it('400 for a missing, empty, oversized, or malformed id list; nothing deleted', async () => {
     const p = await uploadPhoto();
@@ -378,7 +378,7 @@ describe('media delete: details', () => {
     await env.CMS_BUCKET.put('cms/content.json', '{"schemaVersion":1,"meta":');
     const r = await authed('/api/cms/media/delete', { ids: [orphan.id] });
     expect(r.status).toBe(409);
-    expect(await errorOf(r)).toBe('Konten situs tidak terbaca. Pulihkan dari riwayat dulu sebelum menghapus foto.');
+    expect(await errorOf(r)).toBe('The site content cannot be read. Restore it from history before deleting photos.');
     await putStarter();
     expect((await authed('/api/cms/media/delete', { ids: [orphan.id] })).status).toBe(409);
     expect(await uploadKeys()).toEqual(keysOf(orphan.id).sort());
@@ -427,7 +427,7 @@ describe('media delete: details', () => {
 });
 
 describe('reset: details', () => {
-  const CONFIRM = 'Ketik RESET untuk konfirmasi.';
+  const CONFIRM = 'Type RESET to confirm.';
   const reset = () => authed('/api/cms/reset', { confirm: 'RESET' });
 
   it('with a valid starter: writes it as cms/content.json, archives the old version, keeps uploads', async () => {
@@ -471,7 +471,7 @@ describe('reset: details', () => {
       const before = await (await env.CMS_BUCKET.get('cms/content.json'))!.text();
       const r = await reset();
       expect(r.status).toBe(409);
-      expect(await errorOf(r)).toBe('Konten awal situs tidak terbaca. Hubungi pengelola situs.');
+      expect(await errorOf(r)).toBe('The starter content cannot be read. Contact the person who manages this site.');
       const after = (await env.CMS_BUCKET.get('cms/content.json'))!;
       expect(after.httpEtag).toBe(etag);
       expect(await after.text()).toBe(before);
@@ -506,7 +506,7 @@ describe('reset: details', () => {
 });
 
 describe('history API: details', () => {
-  const NOT_FOUND = 'Versi riwayat tidak ditemukan.';
+  const NOT_FOUND = 'History version not found.';
 
   it('lists only id and savedAt, newest first, no-store; needs a session', async () => {
     let etag = await saveWith([]);
@@ -564,7 +564,7 @@ describe('history API: details', () => {
     for (const p of ['/api/cms/history/', `${path}/x`, '/api/cms/history/a/b']) {
       const r = await authed(p);
       expect(r.status, p).toBe(404);
-      expect(await errorOf(r)).toBe('Endpoint CMS tidak dikenal.');
+      expect(await errorOf(r)).toBe('Unknown CMS endpoint.');
     }
   });
   it('isHistoryId matches the store format only', () => {
@@ -578,7 +578,7 @@ describe('history API: details', () => {
 // ---------- Review fixes (Task 8) ----------
 
 const INDEX_KEY = 'cms/history/index.json';
-const CONFLICT = 'Konten diubah di tempat lain. Muat ulang?';
+const CONFLICT = 'The content was changed somewhere else. Reload?';
 const uploadId = (n: number) => `ph-${String(n).padStart(12, '0')}`;
 const resetNow = (over: Partial<Env> = {}) =>
   login().then((cookie) => call('/api/cms/reset', { method: 'POST', headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: 'RESET' }) }, over));
@@ -730,7 +730,7 @@ describe('review fixes 3–5: starter state in media', () => {
     await env.CMS_BUCKET.put(STARTER_KEY, '{"rusak":');
     const r = await mediaDelete([p.id]);
     expect(r.status).toBe(409);
-    expect(await errorOf(r)).toBe('Konten awal situs tidak terbaca. Perbaiki dulu sebelum menghapus foto.');
+    expect(await errorOf(r)).toBe('The starter content cannot be read. Fix it before deleting photos.');
     expect(await uploadKeys()).toEqual(keysOf(p.id).sort());
   });
   it('media reads cms/starter.json once, reusing what readContent already read', async () => {

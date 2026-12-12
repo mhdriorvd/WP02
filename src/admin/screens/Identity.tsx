@@ -25,7 +25,7 @@ function SharePreview() {
   const title = meta.siteTitle || meta.fullName;
   return (
     <figure className="grid gap-2">
-      <figcaption className="text-sm text-muted">Pratinjau saat tautan dibagikan</figcaption>
+      <figcaption className="text-sm text-muted">Preview when the link is shared</figcaption>
       <div data-testid="share-preview" className="max-w-sm border border-line bg-surface">
         {photo && (
           <img
@@ -50,34 +50,34 @@ export function Identity() {
   const favicon = faviconDataUrl(draft.meta.fullName, draft.theme.accent);
   return (
     <>
-      <Section title="Identitas">
-        <TextField path={['meta', 'fullName']} label="Nama lengkap" placeholder="Nama lengkap" />
-        <TextField path={['meta', 'brand']} label="Tulisan logo di navbar" help="Kosong berarti memakai nama lengkap." />
-        <TextField path={['meta', 'location']} label="Lokasi" placeholder="Kota, Provinsi" />
+      <Section title="Identity">
+        <TextField path={['meta', 'fullName']} label="Full name" placeholder="Full name" />
+        <TextField path={['meta', 'brand']} label="Logo text in the navbar" help="Empty means the full name is used." />
+        <TextField path={['meta', 'location']} label="Location" placeholder="City, Province" />
         <SelectField
           path={['meta', 'lang']}
-          label="Bahasa situs"
+          label="Site language"
           options={LANG_OPTIONS}
-          help="Bahasa tombol dan teks bawaan situs. Isi yang kamu ketik sendiri tidak ikut diterjemahkan."
+          help="The language of the site's buttons and built-in text. Text you type yourself is not translated."
         />
       </Section>
 
-      <Section title="Mesin pencari dan kartu share">
-        <TextField path={['meta', 'siteTitle']} label="Judul situs" help="Tampil di tab browser dan hasil pencarian." />
-        <TextField path={['meta', 'siteDescription']} label="Deskripsi situs" multiline rows={3} help="Satu atau dua kalimat untuk hasil pencarian dan kartu share." />
+      <Section title="Search engines and share card">
+        <TextField path={['meta', 'siteTitle']} label="Site title" help="Shown in the browser tab and in search results." />
+        <TextField path={['meta', 'siteDescription']} label="Site description" multiline rows={3} help="One or two sentences for search results and the share card." />
         <TextField
           path={['meta', 'siteUrl']}
-          label="URL situs"
+          label="Site URL"
           type="url"
           inputMode="url"
           placeholder="https://"
-          help="Alamat lengkap situs, misalnya https://namakamu.com."
+          help="The full site address, for example https://yourname.com."
         />
-        <PhotoPicker path={['meta', 'ogPhotoId']} label="Gambar share" allowEmpty help="Kosong berarti memakai foto hero." />
+        <PhotoPicker path={['meta', 'ogPhotoId']} label="Share image" allowEmpty help="Empty means the hero photo is used." />
         <SharePreview />
       </Section>
 
-      <Section title="Favicon" intro="Ikon kecil di tab browser, dibuat otomatis dari inisial nama dan warna aksen.">
+      <Section title="Favicon" intro="The small icon in the browser tab, made automatically from your initials and the accent color.">
         <div className="flex items-end gap-4">
           <img src={favicon} alt="" className="size-8" />
           <img src={favicon} alt="" className="size-16" />

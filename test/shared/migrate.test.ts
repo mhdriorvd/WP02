@@ -3,18 +3,18 @@ import { it, expect } from 'vitest';
 import { migrateContent, validateContent, CURRENT_SCHEMA_VERSION, MIGRATIONS } from '../../shared';
 import { validContent } from './fixtures';
 it('passes current version through', () => expect(migrateContent({ schemaVersion: CURRENT_SCHEMA_VERSION, a: 1 })).toEqual({ ok: true, content: { schemaVersion: CURRENT_SCHEMA_VERSION, a: 1 } }));
-it('rejects missing version', () => expect(migrateContent({})).toEqual({ ok: false, error: 'schemaVersion: tidak dikenal.' }));
+it('rejects missing version', () => expect(migrateContent({})).toEqual({ ok: false, error: 'schemaVersion: unknown.' }));
 it('rejects newer version', () => expect(migrateContent({ schemaVersion: 99 }).ok).toBe(false));
 
 // Tes tambahan: input bukan objek, pesan versi, dan jalannya registry MIGRATIONS.
 it('rejects non-object input', () => {
-  for (const raw of [null, undefined, [], 'konten', 1]) expect(migrateContent(raw)).toEqual({ ok: false, error: '(root): harus berupa objek.' });
+  for (const raw of [null, undefined, [], 'konten', 1]) expect(migrateContent(raw)).toEqual({ ok: false, error: '(root): must be an object.' });
 });
 it('rejects non-numeric and non-integer versions', () => {
-  for (const schemaVersion of ['1', null, 1.5, Number.NaN]) expect(migrateContent({ schemaVersion })).toEqual({ ok: false, error: 'schemaVersion: tidak dikenal.' });
+  for (const schemaVersion of ['1', null, 1.5, Number.NaN]) expect(migrateContent({ schemaVersion })).toEqual({ ok: false, error: 'schemaVersion: unknown.' });
 });
-it('names the newer-version error', () => expect(migrateContent({ schemaVersion: CURRENT_SCHEMA_VERSION + 1 })).toEqual({ ok: false, error: 'schemaVersion: versi konten lebih baru dari template.' }));
-it('rejects an older version without a migration path', () => expect(migrateContent({ schemaVersion: 0 })).toEqual({ ok: false, error: 'schemaVersion: tidak dikenal.' }));
+it('names the newer-version error', () => expect(migrateContent({ schemaVersion: CURRENT_SCHEMA_VERSION + 1 })).toEqual({ ok: false, error: 'schemaVersion: the content is newer than this template.' }));
+it('rejects an older version without a migration path', () => expect(migrateContent({ schemaVersion: 0 })).toEqual({ ok: false, error: 'schemaVersion: unknown.' }));
 it('runs migrations in order and stamps each version', () => {
   const trail: unknown[] = [];
   MIGRATIONS[-1] = (c) => { trail.push(c.schemaVersion); return { ...c, a: 'x' }; };
@@ -30,7 +30,7 @@ it('runs migrations in order and stamps each version', () => {
 it('turns a throwing migration into an error instead of throwing', () => {
   MIGRATIONS[0] = () => { throw new TypeError('boom'); };
   try {
-    expect(migrateContent({ schemaVersion: 0 })).toEqual({ ok: false, error: 'schemaVersion: migrasi dari versi 0 gagal.' });
+    expect(migrateContent({ schemaVersion: 0 })).toEqual({ ok: false, error: 'schemaVersion: migration from version 0 failed.' });
   } finally {
     delete MIGRATIONS[0];
   }

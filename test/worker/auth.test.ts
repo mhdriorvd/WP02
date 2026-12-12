@@ -50,7 +50,7 @@ describe('auth', () => {
     const j: any = await (await call('/api/cms/status', { headers: { Cookie: cookie } })).json();
     expect(j.authenticated).toBe(true);
   });
-  it('error messages are Indonesian', async () => expect(((await (await post({ passcode: 'salah' })).json()) as any).error).toBe('Passcode salah.'));
+  it('error messages are Indonesian', async () => expect(((await (await post({ passcode: 'salah' })).json()) as any).error).toBe('Wrong passcode.'));
   it('CSP has no Google Fonts', async () => expect((await call('/api/cms/status')).headers.get('Content-Security-Policy')).not.toContain('googleapis'));
 });
 
@@ -113,7 +113,7 @@ describe('readBoundedText', () => {
       const req = new Request(ORIGIN + '/x', { method: 'POST', body: new Uint8Array(bytes) });
       const r = await readBoundedText(req, 4096);
       expect(r).toMatchObject({ ok: false, status: 400 });
-      expect(r.ok ? '' : r.error).toBe('Data permintaan bukan teks UTF-8 yang valid.');
+      expect(r.ok ? '' : r.error).toBe('The request is not valid UTF-8 text.');
     }
   });
   it('decodes multi-byte UTF-8 split across chunks and allows exactly max bytes', async () => {
@@ -131,7 +131,7 @@ describe('readBoundedText', () => {
     const { stream } = countingStream(64, 0x20);
     const big = await call('/api/cms/auth', { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.1' }, body: stream });
     expect(big.status).toBe(413);
-    expect(((await big.json()) as { error: string }).error).toBe('Ukuran data melebihi batas.');
+    expect(((await big.json()) as { error: string }).error).toBe('The request is too large.');
     const bad = await call('/api/cms/auth', { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '198.51.100.2' }, body: new Uint8Array([0x7b, 0xff, 0x7d]) });
     expect(bad.status).toBe(400);
   });
@@ -145,7 +145,7 @@ describe('config, sessions, and passcode', () => {
       const r = await call('/api/cms/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passcode: PASSCODE }) }, { CMS_SESSION_SECRET });
       expect(r.status).toBe(503);
       expect(r.headers.get('Set-Cookie')).toBeNull();
-      expect(((await r.json()) as { error: string }).error).toBe('CMS belum dikonfigurasi. Hubungi pengelola situs.');
+      expect(((await r.json()) as { error: string }).error).toBe('The CMS is not configured yet. Contact the person who manages this site.');
       const s = await call('/api/cms/status', {}, { CMS_SESSION_SECRET });
       const text = await s.text();
       expect(JSON.parse(text)).toMatchObject({ writable: false, authenticated: false, missingConfig: ['CMS_SESSION_SECRET'] });
@@ -183,7 +183,7 @@ describe('config, sessions, and passcode', () => {
   it('login over plain http is refused on public hosts, allowed on local dev hosts', async () => {
     const refused = await loginAt('http://site.test/api/cms/auth');
     expect(refused.status).toBe(403);
-    expect(((await refused.json()) as { error: string }).error).toBe('Login CMS hanya lewat https. Buka situs dengan alamat https://.');
+    expect(((await refused.json()) as { error: string }).error).toBe('CMS sign-in only works over https. Open the site with an https:// address.');
     expect(refused.headers.get('Set-Cookie')).toBeNull();
     for (const url of ['http://localhost:5173', 'http://127.0.0.1:8787', 'http://[::1]:5173', 'http://192.168.1.20:5173', 'http://10.0.0.5:5173', 'http://172.20.1.1:5173']) {
       expect((await loginAt(`${url}/api/cms/auth`)).status).toBe(200);
@@ -318,7 +318,7 @@ describe('router', () => {
     for (const path of ['/api/cms/nope', '/api/cms', '/api/cms/status/']) {
       const r = await call(path);
       expect(r.status).toBe(404);
-      expect(await r.json()).toEqual({ error: 'Endpoint CMS tidak dikenal.' });
+      expect(await r.json()).toEqual({ error: 'Unknown CMS endpoint.' });
       expect(r.headers.get('X-Content-Type-Options')).toBe('nosniff');
     }
   });
@@ -327,7 +327,7 @@ describe('router', () => {
       const r = await call(path);
       expect(r.status).toBe(404);
       expect(r.headers.get('Content-Type')).toContain('application/json');
-      expect(await r.json()).toEqual({ error: 'Endpoint API tidak dikenal.' });
+      expect(await r.json()).toEqual({ error: 'Unknown API endpoint.' });
       expect(r.headers.get('X-Content-Type-Options')).toBe('nosniff');
     }
   });
@@ -351,7 +351,7 @@ describe('router', () => {
     expect(r.status).toBe(500);
     expect(r.headers.get('Content-Type')).toContain('application/json');
     expect(r.headers.get('X-Content-Type-Options')).toBe('nosniff');
-    expect(await r.json()).toEqual({ error: 'Terjadi kesalahan di server.' });
+    expect(await r.json()).toEqual({ error: 'Something went wrong on the server.' });
     expect(logged).toHaveLength(1);
     expect(JSON.parse(logged[0])).toEqual({ message: 'Unhandled error in fetch', path: '/', error: 'Error: assets down' });
     expect(logged[0]).not.toContain('abc.def');
@@ -409,7 +409,7 @@ describe('login rate limit', () => {
     const blocked = await post({ passcode: PASSCODE }, ip);
     expect(blocked.status).toBe(429);
     expect(Number(blocked.headers.get('Retry-After'))).toBeGreaterThan(800);
-    expect(((await blocked.json()) as { error: string }).error).toBe('Terlalu banyak percobaan gagal. Coba lagi dalam 15 menit.');
+    expect(((await blocked.json()) as { error: string }).error).toBe('Too many failed attempts. Try again in 15 minute(s).');
 
     const other = { 'CF-Connecting-IP': '203.0.113.9' };
     for (let i = 0; i < 9; i++) await post({ passcode: 'salah' }, other);

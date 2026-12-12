@@ -22,9 +22,9 @@ export const MEDIA_DELETE_MAX_IDS = 100;
 /** 100 id × 18 byte + kerangka JSON ≈ 2 KB; sisanya ruang untuk spasi. */
 const DELETE_BODY_MAX_BYTES = 8 * 1024;
 
-const INVALID_IDS = 'Daftar foto yang akan dihapus tidak valid.';
-const CONTENT_UNREADABLE = 'Konten situs tidak terbaca. Pulihkan dari riwayat dulu sebelum menghapus foto.';
-const STARTER_UNREADABLE = 'Konten awal situs tidak terbaca. Perbaiki dulu sebelum menghapus foto.';
+const INVALID_IDS = 'The list of photos to delete is not valid.';
+const CONTENT_UNREADABLE = 'The site content cannot be read. Restore it from history before deleting photos.';
+const STARTER_UNREADABLE = 'The starter content cannot be read. Fix it before deleting photos.';
 
 interface UploadFile {
   key: string;
@@ -162,7 +162,7 @@ function parseIds(text: string): string[] | null {
 export async function handleMediaDelete(request: Request, env: Env): Promise<Response> {
   const denied = await requireAuth(request, env);
   if (denied) return denied;
-  if (!requireJsonContentType(request)) return jsonResponse({ error: 'Content-Type harus application/json.' }, 415);
+  if (!requireJsonContentType(request)) return jsonResponse({ error: 'Content-Type must be application/json.' }, 415);
   const body = await readBoundedText(request, DELETE_BODY_MAX_BYTES);
   if (!body.ok) return jsonResponse({ error: body.error }, body.status);
   const ids = parseIds(body.text);

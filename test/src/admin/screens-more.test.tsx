@@ -42,7 +42,7 @@ describe('Work screen', () => {
     c.photos = [photo(1, { seriesId: 'se-a' }), photo(2, { seriesId: 'se-a' }), photo(3)];
     vi.stubGlobal('confirm', vi.fn(() => true));
     const { draft } = renderEditor(c, <Work />);
-    fireEvent.click(screen.getByRole('button', { name: 'Hapus seri Seri A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove series Seri A' }));
     expect(draft().work.series).toEqual([]);
     expect(draft().photos.map((p) => p.seriesId)).toEqual([null, null, null]);
   });
@@ -54,7 +54,7 @@ describe('Work screen', () => {
       { id: 'se-b', slug: 'b', title: 'B', description: '', meta: '', coverPhotoId: '' },
     ];
     const { draft } = renderEditor(c, <Work />);
-    const titles = screen.getAllByLabelText(/^Judul seri/);
+    const titles = screen.getAllByLabelText(/^Series title/);
     fireEvent.change(titles[1], { target: { value: 'Jaringan!' } });
     expect(draft().work.series[1].slug).toBe('jaringan-2');
   });
@@ -66,13 +66,13 @@ describe('Gallery screen', () => {
     c.photos = Array.from({ length: LIMITS.marquee + 1 }, (_, i) => photo(i + 1, { inMarquee: i < LIMITS.marquee }));
     const { draft } = renderEditor(c, <Gallery />);
     expect(screen.getByText(`${LIMITS.marquee}/${LIMITS.marquee}`)).toBeTruthy();
-    const boxes = screen.getAllByRole('checkbox', { name: /^Foto \d+ di galeri$/ }) as HTMLInputElement[];
+    const boxes = screen.getAllByRole('checkbox', { name: /^Photo \d+ in the gallery$/ }) as HTMLInputElement[];
     const last = boxes[boxes.length - 1];
     expect(last.checked).toBe(false);
     expect(last.disabled).toBe(true);
     fireEvent.click(boxes[0]);
     expect(draft().photos.filter((p) => p.inMarquee)).toHaveLength(LIMITS.marquee - 1);
-    expect((screen.getAllByRole('checkbox', { name: /^Foto \d+ di galeri$/ }).at(-1) as HTMLInputElement).disabled).toBe(false);
+    expect((screen.getAllByRole('checkbox', { name: /^Photo \d+ in the gallery$/ }).at(-1) as HTMLInputElement).disabled).toBe(false);
   });
 });
 
@@ -91,7 +91,7 @@ describe('Services screen', () => {
     });
     c.services.packages = [pkg('pkg-1', true), pkg('pkg-2', false)];
     const { draft } = renderEditor(c, <Services />);
-    fireEvent.click(screen.getAllByRole('switch', { name: 'Sorot paket ini' })[1]);
+    fireEvent.click(screen.getAllByRole('switch', { name: 'Highlight this package' })[1]);
     expect(draft().services.packages.map((p) => p.highlighted)).toEqual([false, true]);
   });
 });
@@ -108,14 +108,14 @@ describe('Appearance and Contact screens', () => {
     c.services.visible = true;
     c.services.packages = [];
     renderEditor(c, <Appearance />);
-    expect(screen.getByText('Bagian ini tidak tampil karena belum ada paket.')).toBeTruthy();
+    expect(screen.getByText('This section is hidden because there are no packages yet.')).toBeTruthy();
   });
 
-  it('warns when Kontak is hidden', () => {
+  it('warns when Contact is hidden', () => {
     const c = templateContent();
     c.contact.visible = false;
     renderEditor(c, <Contact />);
-    expect(screen.getByText('Pengunjung tidak akan punya cara menghubungimu.')).toBeTruthy();
+    expect(screen.getByText('Visitors will have no way to contact you.')).toBeTruthy();
   });
 
   it('offers a WhatsApp test link only for a valid number', () => {
@@ -123,6 +123,6 @@ describe('Appearance and Contact screens', () => {
     c.contact.whatsappNumber = '6281234567890';
     c.contact.whatsappMessage = '';
     renderEditor(c, <Contact />);
-    expect(screen.getByRole('link', { name: 'Tes buka WhatsApp' }).getAttribute('href')).toBe('https://wa.me/6281234567890');
+    expect(screen.getByRole('link', { name: 'Test opening WhatsApp' }).getAttribute('href')).toBe('https://wa.me/6281234567890');
   });
 });

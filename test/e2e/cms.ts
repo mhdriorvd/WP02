@@ -39,7 +39,7 @@ export async function mockCms(page: Page, opts: MockCmsOptions = {}): Promise<Mo
   const reply = (route: Route, status: number, body: unknown, headers: Record<string, string> = {}) =>
     route.fulfill({ status, contentType: 'application/json', headers, body: JSON.stringify(body) });
   const expired = (route: Route) =>
-    reply(route, 401, { error: 'Sesi CMS tidak valid atau sudah berakhir. Masuk lagi dengan passcode.' });
+    reply(route, 401, { error: 'Your CMS session is invalid or has expired. Sign in again with the passcode.' });
 
   await page.route('**/api/cms/**', async (route) => {
     const request = route.request();
@@ -64,7 +64,7 @@ export async function mockCms(page: Page, opts: MockCmsOptions = {}): Promise<Mo
     }
     if (path === '/api/cms/auth') {
       const body = request.postDataJSON() as { passcode?: string };
-      if (body.passcode !== PASSCODE) return reply(route, 401, { error: 'Passcode salah.' });
+      if (body.passcode !== PASSCODE) return reply(route, 401, { error: 'Wrong passcode.' });
       authenticated = true;
       return reply(route, 200, { ok: true });
     }
@@ -83,7 +83,7 @@ export async function mockCms(page: Page, opts: MockCmsOptions = {}): Promise<Mo
         authenticated = false;
         return expired(route);
       }
-      if (next === 409) return reply(route, 409, { error: 'Konten diubah di tempat lain. Muat ulang?' });
+      if (next === 409) return reply(route, 409, { error: 'The content was changed somewhere else. Reload?' });
       content = request.postDataJSON() as PortfolioContent;
       version += 1;
       return reply(route, 200, { ok: true, etag: `"v${version}"` });
@@ -101,7 +101,7 @@ export async function mockCms(page: Page, opts: MockCmsOptions = {}): Promise<Mo
     }
     if (path === '/api/cms/media/delete') return reply(route, 200, { deleted: [], skipped: [] });
     if (path === '/api/cms/history') return reply(route, 200, { versions: [] });
-    if (path.startsWith('/api/cms/history/')) return reply(route, 404, { error: 'Versi tidak ditemukan.' });
+    if (path.startsWith('/api/cms/history/')) return reply(route, 404, { error: 'History version not found.' });
     if (path === '/api/cms/reset') {
       version += 1;
       return reply(route, 200, { ok: true, etag: `"v${version}"` });

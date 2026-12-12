@@ -20,7 +20,7 @@ export type ScreenId =
   | 'backup'
   | 'guide';
 
-export type ScreenGroup = 'Halaman' | 'Foto' | 'Situs' | 'Bantuan & Sistem';
+export type ScreenGroup = 'Page' | 'Photos' | 'Site' | 'Help & system';
 
 export interface ScreenInfo {
   id: ScreenId;
@@ -30,21 +30,21 @@ export interface ScreenInfo {
 
 /** Urutan navigasi. Beranda berdiri sendiri di atas. */
 export const SCREENS: readonly ScreenInfo[] = [
-  { id: 'home', label: 'Beranda', group: null },
-  { id: 'hero', label: 'Hero', group: 'Halaman' },
-  { id: 'about', label: 'Tentang', group: 'Halaman' },
-  { id: 'experience', label: 'Experience', group: 'Halaman' },
-  { id: 'education', label: 'Education', group: 'Halaman' },
-  { id: 'work', label: 'Karya', group: 'Halaman' },
-  { id: 'gallery', label: 'Galeri', group: 'Halaman' },
-  { id: 'services', label: 'Layanan', group: 'Halaman' },
-  { id: 'contact', label: 'Kontak', group: 'Halaman' },
-  { id: 'navFooter', label: 'Navbar & Footer', group: 'Halaman' },
-  { id: 'photos', label: 'Foto', group: 'Foto' },
-  { id: 'identity', label: 'Identitas & SEO', group: 'Situs' },
-  { id: 'appearance', label: 'Tampilan', group: 'Situs' },
-  { id: 'guide', label: 'Panduan', group: 'Bantuan & Sistem' },
-  { id: 'backup', label: 'Cadangan & Reset', group: 'Bantuan & Sistem' },
+  { id: 'home', label: 'Home', group: null },
+  { id: 'hero', label: 'Hero', group: 'Page' },
+  { id: 'about', label: 'About', group: 'Page' },
+  { id: 'experience', label: 'Experience', group: 'Page' },
+  { id: 'education', label: 'Education', group: 'Page' },
+  { id: 'work', label: 'Work', group: 'Page' },
+  { id: 'gallery', label: 'Gallery', group: 'Page' },
+  { id: 'services', label: 'Services', group: 'Page' },
+  { id: 'contact', label: 'Contact', group: 'Page' },
+  { id: 'navFooter', label: 'Navbar & Footer', group: 'Page' },
+  { id: 'photos', label: 'Photos', group: 'Photos' },
+  { id: 'identity', label: 'Identity & SEO', group: 'Site' },
+  { id: 'appearance', label: 'Appearance', group: 'Site' },
+  { id: 'guide', label: 'Guide', group: 'Help & system' },
+  { id: 'backup', label: 'Backup & reset', group: 'Help & system' },
 ];
 
 export interface FieldSpec {

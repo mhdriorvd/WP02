@@ -22,7 +22,7 @@ const same = (a: PortfolioContent, b: PortfolioContent) => JSON.stringify(a) ===
 function formatTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -40,7 +40,7 @@ export default function AdminApp() {
 
   useEffect(() => {
     document.title = T.title;
-    document.documentElement.lang = 'id';
+    document.documentElement.lang = 'en';
   }, []);
 
   const openSession = useCallback(async () => {

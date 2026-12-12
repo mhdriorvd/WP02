@@ -25,7 +25,7 @@ describe('Hero screen', () => {
 
   it('edits the CV link on the Hero screen', () => {
     const { draft } = renderEditor(templateContent(), <Hero />);
-    fireEvent.change(screen.getByLabelText(/^Tautan CV/), { target: { value: 'https://example.com/cv.pdf' } });
+    fireEvent.change(screen.getByLabelText(/^CV link/), { target: { value: 'https://example.com/cv.pdf' } });
     expect(draft().meta.cv.url).toBe('https://example.com/cv.pdf');
   });
 });
@@ -35,15 +35,15 @@ describe('About screen', () => {
     const c = templateContent();
     c.about.stats = [stat('s-1'), stat('s-2'), stat('s-3'), stat('s-4')];
     renderEditor(c, <About />);
-    expect((screen.getByRole('button', { name: 'Tambah stat' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText('Maksimal 4')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Add stat' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('4 at most')).toBeTruthy();
   });
 
   it('adds a stat with a fresh id', () => {
     const c = templateContent();
     c.about.stats = [stat('stat-1')];
     const { draft } = renderEditor(c, <About />);
-    fireEvent.click(screen.getByRole('button', { name: 'Tambah stat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add stat' }));
     expect(draft().about.stats.map((s) => s.id)).toEqual(['stat-1', 'stat-2']);
   });
 
@@ -53,10 +53,10 @@ describe('About screen', () => {
     const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
     vi.stubGlobal('confirm', confirm);
     const { draft } = renderEditor(c, <About />);
-    fireEvent.click(screen.getByRole('button', { name: 'Hapus paragraf 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove paragraph 1' }));
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(draft().about.paragraphs).toEqual(['Satu', 'Dua']);
-    fireEvent.click(screen.getByRole('button', { name: 'Hapus paragraf 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove paragraph 1' }));
     expect(draft().about.paragraphs).toEqual(['Dua']);
   });
 
@@ -64,7 +64,7 @@ describe('About screen', () => {
     const c = templateContent();
     c.about.stats = [stat('s-1'), stat('s-2')];
     const { draft } = renderEditor(c, <About />);
-    fireEvent.click(screen.getByRole('button', { name: 'Turunkan stat 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move stat 1 down' }));
     expect(draft().about.stats.map((s) => s.id)).toEqual(['s-2', 's-1']);
   });
 });
@@ -79,7 +79,7 @@ describe('Identity and Navbar & Footer screens', () => {
 
   it('edits the footer text', () => {
     const { draft } = renderEditor(templateContent(), <NavFooter />);
-    fireEvent.change(screen.getByLabelText(/^Teks footer/), { target: { value: '© {year} {name}' } });
+    fireEvent.change(screen.getByLabelText(/^Footer text/), { target: { value: '© {year} {name}' } });
     expect(draft().meta.footerText).toBe('© {year} {name}');
   });
 });

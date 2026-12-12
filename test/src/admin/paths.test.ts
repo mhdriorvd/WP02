@@ -25,13 +25,13 @@ describe('admin paths', () => {
   });
 
   it('parseErrorPath splits a validator error into path and message', () => {
-    expect(parseErrorPath('experience.entries[1].end: tidak boleh sebelum tanggal mulai.')).toEqual({
+    expect(parseErrorPath('experience.entries[1].end: cannot be before the start date.')).toEqual({
       path: ['experience', 'entries', 1, 'end'],
       key: 'experience.entries[].end',
-      message: 'tidak boleh sebelum tanggal mulai.',
+      message: 'cannot be before the start date.',
     });
-    expect(parseErrorPath('about.paragraphs[0]: wajib diisi.')?.path).toEqual(['about', 'paragraphs', 0]);
-    expect(parseErrorPath('Format JSON tidak valid.')).toBeNull();
+    expect(parseErrorPath('about.paragraphs[0]: is required.')?.path).toEqual(['about', 'paragraphs', 0]);
+    expect(parseErrorPath('Invalid JSON format.')).toBeNull();
   });
 
   it('newItemId makes an id that is not taken yet', () => {

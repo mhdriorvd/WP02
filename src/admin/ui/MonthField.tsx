@@ -7,7 +7,7 @@ import { getIn, type Path } from '../paths';
 import { T } from '../text';
 import { inputClass } from './fields';
 
-const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const FIRST_YEAR = 1950;
 const LAST_YEAR = 2099;
 const YEARS = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, i) => String(LAST_YEAR - i));
@@ -21,7 +21,7 @@ export function thisMonth(now = new Date()): string {
 
 interface MonthPickerProps {
   value: string;
-  which: 'mulai' | 'selesai';
+  which: 'start' | 'end';
   path: Path;
   error: string | null;
   onChange(value: string): void;
@@ -36,14 +36,14 @@ function MonthPicker({ value, which, path, error, onChange }: MonthPickerProps) 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2">
       <select
-        aria-label={`Bulan ${which}`}
+        aria-label={`${which === 'start' ? 'Start' : 'End'} month`}
         data-path={pathAttr(path)}
         value={month}
         aria-invalid={error ? true : undefined}
         onChange={(e) => write(year, e.target.value)}
         className={inputClass}
       >
-        {!month && <option value="">Bulan</option>}
+        {!month && <option value="">Month</option>}
         {MONTHS.map((name, i) => (
           <option key={name} value={pad(i + 1)}>
             {name}
@@ -51,13 +51,13 @@ function MonthPicker({ value, which, path, error, onChange }: MonthPickerProps) 
         ))}
       </select>
       <select
-        aria-label={`Tahun ${which}`}
+        aria-label={`${which === 'start' ? 'Start' : 'End'} year`}
         value={year}
         aria-invalid={error ? true : undefined}
         onChange={(e) => write(e.target.value, month)}
         className={inputClass}
       >
-        {!year && <option value="">Tahun</option>}
+        {!year && <option value="">Year</option>}
         {YEARS.map((y) => (
           <option key={y} value={y}>
             {y}
@@ -83,7 +83,7 @@ export function MonthField({ startPath, endPath, label }: MonthFieldProps) {
   const startError = errorFor(startPath);
   const endError = errorFor(endPath);
   const duration = YM_RE.test(start) && (ongoing || YM_RE.test(end)) && (ongoing || monthIndex(end) >= monthIndex(start))
-    ? formatDuration(monthsInclusive(start, end, new Date()), 'id')
+    ? formatDuration(monthsInclusive(start, end, new Date()), 'en')
     : null;
 
   const toggleOngoing = (checked: boolean) => {
@@ -99,7 +99,7 @@ export function MonthField({ startPath, endPath, label }: MonthFieldProps) {
       <legend className="pb-1.5 font-medium">{label}</legend>
       <div className="grid gap-1.5">
         <span className="text-sm text-muted">{T.periodStart}</span>
-        <MonthPicker value={start} which="mulai" path={startPath} error={startError} onChange={(v) => set(startPath, v)} />
+        <MonthPicker value={start} which="start" path={startPath} error={startError} onChange={(v) => set(startPath, v)} />
         {startError && <p className="text-sm font-medium text-[#ff8a75]">{startError}</p>}
       </div>
       <label className="flex min-h-11 cursor-pointer items-center gap-3">
@@ -114,7 +114,7 @@ export function MonthField({ startPath, endPath, label }: MonthFieldProps) {
       {!ongoing && (
         <div className="grid gap-1.5">
           <span className="text-sm text-muted">{T.periodEnd}</span>
-          <MonthPicker value={end} which="selesai" path={endPath} error={endError} onChange={(v) => set(endPath, v)} />
+          <MonthPicker value={end} which="end" path={endPath} error={endError} onChange={(v) => set(endPath, v)} />
         </div>
       )}
       {endError && <p className="text-sm font-medium text-[#ff8a75]">{endError}</p>}

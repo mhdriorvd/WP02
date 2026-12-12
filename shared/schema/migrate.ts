@@ -34,7 +34,7 @@ export const MIGRATIONS: Record<number, Migration> = {
   }),
 };
 
-const UNKNOWN_VERSION: MigrationResult = { ok: false, error: 'schemaVersion: tidak dikenal.' };
+const UNKNOWN_VERSION: MigrationResult = { ok: false, error: 'schemaVersion: unknown.' };
 
 /**
  * Membawa konten mentah (hasil `JSON.parse`) ke `CURRENT_SCHEMA_VERSION`. Isi konten tidak
@@ -43,13 +43,13 @@ const UNKNOWN_VERSION: MigrationResult = { ok: false, error: 'schemaVersion: tid
  */
 export function migrateContent(raw: unknown): MigrationResult {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
-    return { ok: false, error: '(root): harus berupa objek.' };
+    return { ok: false, error: '(root): must be an object.' };
   }
   let content = raw as Record<string, unknown>;
   const declared = Object.hasOwn(content, 'schemaVersion') ? content.schemaVersion : undefined;
   if (typeof declared !== 'number' || !Number.isInteger(declared)) return UNKNOWN_VERSION;
   if (declared > CURRENT_SCHEMA_VERSION) {
-    return { ok: false, error: 'schemaVersion: versi konten lebih baru dari template.' };
+    return { ok: false, error: 'schemaVersion: the content is newer than this template.' };
   }
 
   for (let version = declared; version < CURRENT_SCHEMA_VERSION; version++) {
@@ -57,7 +57,7 @@ export function migrateContent(raw: unknown): MigrationResult {
     try {
       content = { ...MIGRATIONS[version](content), schemaVersion: version + 1 };
     } catch {
-      return { ok: false, error: `schemaVersion: migrasi dari versi ${version} gagal.` };
+      return { ok: false, error: `schemaVersion: migration from version ${version} failed.` };
     }
   }
   return { ok: true, content };

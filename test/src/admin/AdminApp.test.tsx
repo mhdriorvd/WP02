@@ -42,12 +42,12 @@ describe('AdminApp', () => {
   it('shows the server message when the passcode is wrong', async () => {
     stubApi({
       '/api/cms/status': () => json({ writable: true, authenticated: false, supportContact: '' }),
-      '/api/cms/auth': () => json({ error: 'Passcode salah.' }, 401),
+      '/api/cms/auth': () => json({ error: 'Wrong passcode.' }, 401),
     });
     render(<AdminApp />);
     fireEvent.change(await screen.findByLabelText(T.passcode), { target: { value: 'keliru' } });
     fireEvent.click(screen.getByRole('button', { name: T.loginButton }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Passcode salah.');
+    expect((await screen.findByRole('alert')).textContent).toBe('Wrong passcode.');
   });
 
   it('points to the installer when no support contact is set', async () => {

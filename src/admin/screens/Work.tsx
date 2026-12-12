@@ -44,7 +44,7 @@ function SeriesPhotos({ series, index }: { series: Series; index: number }) {
   const { draft, update } = useEditor();
   const [open, setOpen] = useState(false);
   const members = draft.photos.filter((p) => p.seriesId === series.id);
-  const titleOf = (id: string | null) => draft.work.series.find((s) => s.id === id)?.title || 'seri lain';
+  const titleOf = (id: string | null) => draft.work.series.find((s) => s.id === id)?.title || 'another series';
   const queue = useUploadQueue((uploaded) =>
     update((c) => ({ ...c, photos: [...c.photos, { ...libraryPhoto(uploaded), seriesId: series.id }] })),
   );
@@ -56,12 +56,12 @@ function SeriesPhotos({ series, index }: { series: Series; index: number }) {
 
   return (
     <div className="grid gap-3">
-      <p className="font-medium">{`Foto seri (${members.length})`}</p>
+      <p className="font-medium">{`Series photos (${members.length})`}</p>
       {members.length === 0 ? (
-        <p className="text-sm text-muted">Belum ada foto. Seri tanpa foto tidak tampil di situs.</p>
+        <p className="text-sm text-muted">No photos yet. A series without photos does not show on the site.</p>
       ) : (
         <div className="grid gap-2">
-          <p className="text-sm text-muted">Pilih sampul. Tanpa pilihan, foto pertama menjadi sampul.</p>
+          <p className="text-sm text-muted">Choose a cover. Without a choice, the first photo is the cover.</p>
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
             {members.map((p, i) => {
               const isCover = series.coverPhotoId === p.id || (series.coverPhotoId === '' && i === 0);
@@ -70,7 +70,7 @@ function SeriesPhotos({ series, index }: { series: Series; index: number }) {
                   <button
                     type="button"
                     aria-pressed={isCover}
-                    aria-label={`Jadikan sampul: ${p.alt || `foto ${i + 1}`}`}
+                    aria-label={`Use as cover: ${p.alt || `photo ${i + 1}`}`}
                     onClick={() => setCover(p.id)}
                     className="block w-full outline-offset-2 aria-pressed:outline-2 aria-pressed:outline-text"
                   >
@@ -84,10 +84,10 @@ function SeriesPhotos({ series, index }: { series: Series; index: number }) {
       )}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setOpen(true)} className="btn-line px-4">
-          Atur foto seri
+          Manage series photos
         </button>
         <label className="btn-line cursor-pointer px-4">
-          Unggah ke seri ini
+          Upload to this series
           <input
             type="file"
             accept={ACCEPT_ATTR}
@@ -104,10 +104,10 @@ function SeriesPhotos({ series, index }: { series: Series; index: number }) {
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title={`Foto untuk seri ${series.title || index + 1}`}
+        title={`Photos for series ${series.title || index + 1}`}
         className="m-auto max-h-[85svh] w-[min(48rem,calc(100vw-2rem))] overflow-y-auto"
       >
-        <p className="text-sm text-muted">Satu foto hanya bisa masuk satu seri. Mencentang foto dari seri lain memindahkannya ke sini.</p>
+        <p className="text-sm text-muted">A photo can only belong to one series. Checking a photo from another series moves it here.</p>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {draft.photos.map((p, i) => (
             <li key={p.id}>
@@ -116,13 +116,13 @@ function SeriesPhotos({ series, index }: { series: Series; index: number }) {
                 <span className="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
-                    aria-label={`Foto ${i + 1} di seri ini`}
+                    aria-label={`Photo ${i + 1} in this series`}
                     checked={p.seriesId === series.id}
                     onChange={(e) => update((c) => setSeriesPhoto(c, p.id, e.target.checked ? series.id : null))}
                     className="size-5 shrink-0 accent-[var(--text)]"
                   />
                   <span className="min-w-0 truncate text-muted">
-                    {p.seriesId && p.seriesId !== series.id ? `Di ${titleOf(p.seriesId)}` : p.alt || `Foto ${i + 1}`}
+                    {p.seriesId && p.seriesId !== series.id ? `In ${titleOf(p.seriesId)}` : p.alt || `Photo ${i + 1}`}
                   </span>
                 </span>
               </label>
@@ -130,7 +130,7 @@ function SeriesPhotos({ series, index }: { series: Series; index: number }) {
           ))}
         </ul>
         <button type="button" onClick={() => setOpen(false)} className="btn-line justify-self-start px-4">
-          Selesai
+          Done
         </button>
       </Modal>
     </div>
@@ -143,7 +143,7 @@ function SeriesFields({ path, series, index }: { path: Path; series: Series; ind
     <div className="grid gap-5">
       <TextField
         path={[...path, 'title']}
-        label="Judul seri"
+        label="Series title"
         afterChange={(title) =>
           update((c) => ({
             ...c,
@@ -156,8 +156,8 @@ function SeriesFields({ path, series, index }: { path: Path; series: Series; ind
           }))
         }
       />
-      <TextField path={[...path, 'meta']} label="Keterangan singkat" help="Misalnya tahun atau jenis proyek." />
-      <TextField path={[...path, 'description']} label="Deskripsi" multiline rows={3} />
+      <TextField path={[...path, 'meta']} label="Short caption" help="For example the year or the type of project." />
+      <TextField path={[...path, 'description']} label="Description" multiline rows={3} />
       <SeriesPhotos series={series} index={index} />
     </div>
   );
@@ -167,19 +167,19 @@ export function Work() {
   const { update } = useEditor();
   return (
     <>
-      <Section title="Judul">
+      <Section title="Heading">
         <SectionHeadFields section="work" />
-        <TextField path={['work', 'intro']} label="Kalimat pembuka" multiline rows={3} />
+        <TextField path={['work', 'intro']} label="Intro text" multiline rows={3} />
       </Section>
 
-      <Section title="Seri" intro="Setiap seri berisi beberapa foto. Seri tanpa foto tidak tampil.">
+      <Section title="Series" intro="Each series holds several photos. A series without photos is hidden.">
         <ListEditor<Series>
           path={['work', 'series']}
           max={LIMITS.series}
           reorder
-          itemLabel={(s, i) => `seri ${s.title.trim() || i + 1}`}
-          addLabel="Tambah seri"
-          empty="Belum ada seri."
+          itemLabel={(s, i) => `series ${s.title.trim() || i + 1}`}
+          addLabel="Add series"
+          empty="No series yet."
           create={(items) => {
             const id = newItemId('se', items.map((s) => s.id));
             return { id, slug: uniqueSlug(id.replace(/^se-/, 'seri-'), items.map((s) => s.slug)), title: '', description: '', meta: '', coverPhotoId: '' };

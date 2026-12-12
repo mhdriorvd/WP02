@@ -20,7 +20,7 @@ export async function handleHistoryVersion(request: Request, env: Env, id: strin
   const denied = await requireAuth(request, env);
   if (denied) return denied;
   const object = isHistoryId(id) ? await readHistoryVersion(env, id) : null;
-  if (!object) return jsonResponse({ error: 'Versi riwayat tidak ditemukan.' }, 404);
+  if (!object) return jsonResponse({ error: 'History version not found.' }, 404);
   return new Response(object.body, {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   });

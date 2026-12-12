@@ -11,18 +11,18 @@ import { recencyOrder } from './Experience';
 export function Education() {
   return (
     <>
-      <Section title="Judul">
+      <Section title="Heading">
         <SectionHeadFields section="education" />
       </Section>
 
-      <Section title="Riwayat" intro="Urutan mengikuti tanggal, sama seperti di situs: yang terbaru di atas.">
+      <Section title="History" intro="Entries are sorted by date, the same as on the site: newest first.">
         <ListEditor<EducationEntry>
           path={['education', 'entries']}
           max={LIMITS.education}
           displayOrder={recencyOrder}
-          itemLabel={(e, i) => `pendidikan ${e.institution.trim() || i + 1}`}
-          addLabel="Tambah pendidikan"
-          empty="Belum ada riwayat pendidikan."
+          itemLabel={(e, i) => `education ${e.institution.trim() || i + 1}`}
+          addLabel="Add education"
+          empty="No education history yet."
           create={(items) => ({
             id: newItemId('edu', items.map((e) => e.id)),
             institution: '',
@@ -36,28 +36,28 @@ export function Education() {
           })}
           render={(p, entry) => (
             <div className="grid gap-5">
-              <TextField path={[...p, 'institution']} label="Sekolah atau kampus" />
-              <TextField path={[...p, 'degree']} label="Gelar atau jurusan" />
-              <TextField path={[...p, 'location']} label="Lokasi" placeholder="Kota" />
-              <MonthField startPath={[...p, 'start']} endPath={[...p, 'end']} label="Periode" />
+              <TextField path={[...p, 'institution']} label="School or university" />
+              <TextField path={[...p, 'degree']} label="Degree or major" />
+              <TextField path={[...p, 'location']} label="Location" placeholder="City" />
+              <MonthField startPath={[...p, 'start']} endPath={[...p, 'end']} label="Period" />
               <p className="text-sm text-muted">
-                {`Status: ${educationStatus(entry.end, new Date()) === 'graduated' ? 'Lulus' : 'Sedang berjalan'}`}
+                {`Status: ${educationStatus(entry.end, new Date()) === 'graduated' ? 'Graduated' : 'In progress'}`}
               </p>
-              <TextField path={[...p, 'milestone']} label="Pencapaian" help="Satu baris di kaki kartu, misalnya IPK 3,80 atau cum laude." />
+              <TextField path={[...p, 'milestone']} label="Achievement" help="One line at the bottom of the card, for example GPA 3.80 or cum laude." />
               <div className="grid gap-2">
-                <p className="font-medium">Sorotan</p>
+                <p className="font-medium">Highlights</p>
                 <ListEditor<string>
                   path={[...p, 'highlights']}
                   max={LIMITS.highlights}
                   reorder
-                  itemLabel={(_, i) => `sorotan ${i + 1}`}
-                  addLabel="Tambah sorotan"
-                  empty="Belum ada sorotan, misalnya mata kuliah atau kegiatan penting."
+                  itemLabel={(_, i) => `highlight ${i + 1}`}
+                  addLabel="Add highlight"
+                  empty="No highlights yet, for example key courses or activities."
                   create={() => ''}
-                  render={(hp, _, i) => <TextField path={hp} label={`Sorotan ${i + 1}`} />}
+                  render={(hp, _, i) => <TextField path={hp} label={`Highlight ${i + 1}`} />}
                 />
               </div>
-              <PhotoPicker path={[...p, 'logoPhotoId']} label="Logo" allowEmpty help="Boleh kosong." />
+              <PhotoPicker path={[...p, 'logoPhotoId']} label="Logo" allowEmpty help="Optional." />
             </div>
           )}
         />

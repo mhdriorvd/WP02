@@ -65,7 +65,7 @@ function notModified(object: R2Object, ext: keyof typeof CONTENT_TYPES): Respons
 }
 
 function notFound(isHead: boolean): Response {
-  const response = jsonResponse({ error: 'Foto tidak ditemukan.' }, 404);
+  const response = jsonResponse({ error: 'Photo not found.' }, 404);
   return isHead ? new Response(null, { status: 404, headers: response.headers }) : response;
 }
 
@@ -78,7 +78,7 @@ function notFound(isHead: boolean): Response {
 export async function handleUploadedImage(request: Request, env: Env, pathname: string): Promise<Response> {
   const isHead = request.method === 'HEAD';
   if (!isHead && request.method !== 'GET') {
-    return jsonResponse({ error: 'Metode tidak didukung untuk endpoint ini.' }, 405, { Allow: 'GET, HEAD' });
+    return jsonResponse({ error: 'Method not allowed for this endpoint.' }, 405, { Allow: 'GET, HEAD' });
   }
   const name = fileNameFrom(pathname);
   const file = name === null ? null : parseUploadFileName(name);

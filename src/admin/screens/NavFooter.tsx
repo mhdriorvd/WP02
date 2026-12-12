@@ -3,26 +3,26 @@ import { Section, TextField, ToggleField } from '../ui/fields';
 export function NavFooter() {
   return (
     <>
-      <Section title="Navbar" intro="Tulisan logo diatur di layar Identitas & SEO.">
+      <Section title="Navbar" intro="The logo text is set on the Identity & SEO screen.">
         <TextField
           path={['meta', 'contactButton']}
-          label="Tulisan tombol kontak"
-          help="Tombol di kanan atas. Kosong berarti memakai teks bawaan (Hubungi atau Contact)."
+          label="Contact button text"
+          help="The button at the top right. Empty means the default text (Hubungi or Contact, by site language)."
         />
       </Section>
 
       <Section title="Footer">
         <TextField
           path={['meta', 'footerText']}
-          label="Teks footer"
-          help="{year} diganti tahun berjalan dan {name} diganti nama lengkap secara otomatis."
+          label="Footer text"
+          help="{year} becomes the current year and {name} becomes the full name automatically."
         />
         <ToggleField
           path={['meta', 'showFooterAdminLink']}
-          label="Tampilkan tautan admin di footer"
-          help="Bila disembunyikan, halaman ini tetap bisa dibuka lewat alamat /admin."
+          label="Show the admin link in the footer"
+          help="When hidden, this page still opens at the /admin address."
         />
-        <TextField path={['meta', 'adminLinkLabel']} label="Tulisan tautan admin" help="Kosong berarti Admin." />
+        <TextField path={['meta', 'adminLinkLabel']} label="Admin link text" help="Empty means Admin." />
       </Section>
     </>
   );

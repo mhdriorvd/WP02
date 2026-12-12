@@ -57,7 +57,7 @@ test.describe('admin', () => {
     await page.locator('[data-path="hero.tagline"]').fill(TAGLINE);
     await page.getByRole('button', { name: T.save, exact: true }).click();
 
-    await expect(page.getByText('Konten diubah di tempat lain. Muat ulang?')).toBeVisible();
+    await expect(page.getByText('The content was changed somewhere else. Reload?')).toBeVisible();
     await expect(page.getByText(T.statusDirty)).toBeVisible();
     const backup = await page.evaluate(() => localStorage.getItem('wp02-cms-backup'));
     expect(backup).toContain(TAGLINE);
@@ -139,12 +139,12 @@ test.describe('admin', () => {
     const cms = await mockCms(page, { content });
     await logIn(page);
     await openScreen(page, 'Experience');
-    await page.getByRole('combobox', { name: 'Tahun selesai' }).selectOption('2019');
+    await page.getByRole('combobox', { name: 'End year' }).selectOption('2019');
     await openScreen(page, 'Hero');
     await page.getByRole('button', { name: T.save, exact: true }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: 'Experience' })).toBeVisible();
-    await expect(page.locator('main').getByText('tidak boleh sebelum tanggal mulai', { exact: false })).toBeVisible();
+    await expect(page.locator('main').getByText('cannot be before the start date', { exact: false })).toBeVisible();
     await expect(page.locator('[data-path="experience.entries.0.end"]')).toBeFocused();
     expect(cms.contentPosts()).toHaveLength(0);
   });

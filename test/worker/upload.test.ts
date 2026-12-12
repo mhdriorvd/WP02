@@ -117,7 +117,7 @@ describe('upload: bounded body', () => {
     expect(probe.headers.get('Content-Length')).toBeNull();
     const r = await call('/api/cms/upload', { method: 'POST', headers: { Cookie: await login(), 'Content-Type': contentType }, body: stream });
     expect(r.status).toBe(413);
-    expect(await errorOf(r)).toBe('Ukuran upload terlalu besar.');
+    expect(await errorOf(r)).toBe('The upload is too large.');
     expect(counter.pulled).toBeLessThan(counter.total);
     expect(await stored()).toEqual([]);
   });
@@ -129,7 +129,7 @@ describe('upload: bounded body', () => {
       body,
     });
     expect(r.status).toBe(413);
-    expect(await errorOf(r)).toBe('Ukuran upload terlalu besar.');
+    expect(await errorOf(r)).toBe('The upload is too large.');
     expect(await stored()).toEqual([]);
   });
   it('413 on a declared Content-Length over 6 MB, before reading', async () => {
@@ -153,7 +153,7 @@ describe('upload: field checks', () => {
   it('415 when the body is not multipart/form-data', async () => {
     const r = await call('/api/cms/upload', { method: 'POST', headers: { Cookie: await login(), 'Content-Type': 'application/json' }, body: '{}' });
     expect(r.status).toBe(415);
-    expect(await errorOf(r)).toBe('Upload harus multipart/form-data.');
+    expect(await errorOf(r)).toBe('Uploads must be multipart/form-data.');
   });
   it('400 on a malformed multipart body', async () => {
     const r = await call('/api/cms/upload', {
@@ -162,7 +162,7 @@ describe('upload: field checks', () => {
       body: 'bukan multipart sama sekali',
     });
     expect(r.status).toBe(400);
-    expect(await errorOf(r)).toBe('Data upload tidak lengkap.');
+    expect(await errorOf(r)).toBe('The upload is incomplete.');
   });
   it('400 for missing, string-instead-of-file, and invalid fields; nothing written', async () => {
     const missing = form();
@@ -193,30 +193,30 @@ describe('upload: field checks', () => {
     for (const f of cases) {
       const r = await upload(f);
       expect(r.status).toBe(400);
-      expect(await errorOf(r)).toBe('Data upload tidak lengkap.');
+      expect(await errorOf(r)).toBe('The upload is incomplete.');
     }
     expect(await stored()).toEqual([]);
   });
   it('413 names the oversize variant', async () => {
     const lg = await upload(form({ lg: fakeImage('webp', 4_194_305) }));
     expect(lg.status).toBe(413);
-    expect(await errorOf(lg)).toBe('Ukuran file lg terlalu besar.');
+    expect(await errorOf(lg)).toBe('File lg is too large.');
     const sm = await upload(form({ sm: fakeImage('webp', 307_201) }));
-    expect(await errorOf(sm)).toBe('Ukuran file sm terlalu besar.');
+    expect(await errorOf(sm)).toBe('File sm is too large.');
     expect(await stored()).toEqual([]);
   });
   it('422 names the variant and ext; empty, PNG, and too-short files are rejected', async () => {
     const r = await upload(form({ sm: fakeImage('jpg', 40_000) }));
-    expect(await errorOf(r)).toBe('Isi file sm tidak cocok dengan format webp.');
+    expect(await errorOf(r)).toBe('File sm does not match the webp format.');
     const png = new Uint8Array(1000);
     png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     for (const bad of [new Uint8Array(0), png, fakeImage('webp', 12).slice(0, 11)]) {
       const res = await upload(form({ lg: bad }));
       expect(res.status).toBe(422);
-      expect(await errorOf(res)).toBe('Isi file lg tidak cocok dengan format webp.');
+      expect(await errorOf(res)).toBe('File lg does not match the webp format.');
     }
     const jpgExt = await upload(form({}, { ext: 'jpg' }));
-    expect(await errorOf(jpgExt)).toBe('Isi file lg tidak cocok dengan format jpg.');
+    expect(await errorOf(jpgExt)).toBe('File lg does not match the jpg format.');
     expect(await stored()).toEqual([]);
   });
   it('size is checked before magic bytes (oversize md with wrong bytes → 413)', async () => {
@@ -289,12 +289,12 @@ describe('upload: quota', () => {
     const before = (await stored()).sort();
     const r = await limited(form());
     expect(r.status).toBe(409);
-    expect(await errorOf(r)).toBe('Batas 1 foto tercapai. Hapus foto lama dulu.');
+    expect(await errorOf(r)).toBe('The limit of 1 photos has been reached. Delete old photos first.');
     expect((await stored()).sort()).toEqual(before);
   });
   it('the 409 at MAX_PHOTOS 0 writes nothing', async () => {
     const r = await call('/api/cms/upload', { method: 'POST', headers: { Cookie: await login() }, body: form() }, { MAX_PHOTOS: '0' });
-    expect(await errorOf(r)).toBe('Batas 0 foto tercapai. Hapus foto lama dulu.');
+    expect(await errorOf(r)).toBe('The limit of 0 photos has been reached. Delete old photos first.');
     expect(await stored()).toEqual([]);
   });
   it('list paging is bounded: an endless listing fails closed with 409 and no put', async () => {
@@ -332,7 +332,7 @@ describe('upload: failed write', () => {
     spy.mockRestore();
     expect(r.status).toBe(500);
     expect(r.headers.get('Content-Type')).toContain('application/json');
-    expect(await errorOf(r)).toBe('Upload gagal disimpan. Coba lagi.');
+    expect(await errorOf(r)).toBe('The upload could not be saved. Try again.');
     expect(calls.delete).toHaveLength(1);
     expect(calls.delete[0]).toHaveLength(3);
     expect(await stored()).toEqual([]);
@@ -395,7 +395,7 @@ describe('upload: review fixes (Task 7)', () => {
   it('422 when only md has the wrong format (under its size limit)', async () => {
     const r = await upload(form({ md: fakeImage('jpg', 250_000) }));
     expect(r.status).toBe(422);
-    expect(await errorOf(r)).toBe('Isi file md tidak cocok dengan format webp.');
+    expect(await errorOf(r)).toBe('File md does not match the webp format.');
     expect(await stored()).toEqual([]);
   });
   it('a throwing list() gives JSON 500 and writes nothing', async () => {
@@ -418,7 +418,7 @@ describe('upload: review fixes (Task 7)', () => {
       body: 'ini bukan multipart',
     });
     expect(r.status).toBe(400);
-    expect(await errorOf(r)).toBe('Data upload tidak lengkap.');
+    expect(await errorOf(r)).toBe('The upload is incomplete.');
     expect(await stored()).toEqual([]);
   });
 });

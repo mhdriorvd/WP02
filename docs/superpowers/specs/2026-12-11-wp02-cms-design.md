@@ -57,7 +57,7 @@ Navigasi dan perilaku umum mengikuti spesifikasi induk §10.3:
 - aksen hanya di tombol Simpan; tanpa emoji;
 - teks kosong dan error menyebut penyebab dan langkah berikutnya.
 
-Bahasa UI admin: Indonesia (keputusan Claude: pembeli di Indonesia, sama dengan spesifikasi induk). Bahasa situs publik tetap dipilih lewat `meta.lang`.
+Bahasa UI admin: Inggris (keputusan pemilik 2026-12-12, menggantikan keputusan awal "Indonesia"). Semua label, bantuan, tombol, pesan error Worker API, dan pesan validator/migrasi berbahasa Inggris; tidak ada campuran bahasa di layar admin. Bahasa situs publik tetap dipilih lewat `meta.lang`.
 
 Daftar layar di bawah menggantikan tabel §10.3. Kolom "Field" menyebut bagian dari `PortfolioContent` yang diedit di layar itu.
 

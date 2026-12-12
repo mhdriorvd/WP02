@@ -100,7 +100,7 @@ export function maxHistoryFrom(env: Env): number {
 }
 
 type ParsedContent = { ok: true; content: PortfolioContent } | { ok: false; error: string };
-const NOT_JSON = 'JSON tidak valid';
+const NOT_JSON = 'Invalid JSON';
 
 /** JSON mentah, atau `{ ok: false }` bila teks bukan JSON. */
 function parseJson(text: string): { ok: true; raw: unknown } | { ok: false } {
